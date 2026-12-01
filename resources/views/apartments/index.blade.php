@@ -25,10 +25,10 @@
 
     <!-- Filters & Action Button Row -->
     <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pt-2">
-        <!-- 3 Filter Dropdowns -->
-        <form method="GET" action="{{ route('apartments.index') }}" class="flex flex-wrap items-center gap-3 sm:gap-4 flex-1">
+        <!-- Filter Controls -->
+        <form method="GET" action="{{ route('apartments.index') }}" class="flex flex-wrap items-center gap-3 flex-1">
             <!-- Tòa · BuildingId -->
-            <div class="w-full sm:w-[260px]">
+            <div class="w-full sm:w-[210px]">
                 <label for="buildingIdSelect" class="sr-only">
                     Tòa · BuildingId
                 </label>
@@ -50,21 +50,21 @@
             </div>
 
             <!-- Tầng · FloorId -->
-            <div class="w-full sm:w-[260px]">
+            <div class="w-full sm:w-[170px]">
                 <label for="floorIdSelect" class="sr-only">
                     Tầng · FloorId
                 </label>
                 <div class="relative">
                     <select
                         id="floorIdSelect"
-                        name="floor_id"
+                        name="floor_number"
                         onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả tầng</option>
-                        @foreach ($floors as $f)
-                            <option value="{{ $f->FloorId }}" {{ request('floor_id') == $f->FloorId ? 'selected' : '' }}>
-                                Tầng {{ $f->FloorNumber }}
+                        @foreach ($floorNumbers as $floorNum)
+                            <option value="{{ $floorNum }}" {{ (string) request('floor_number') === (string) $floorNum ? 'selected' : '' }}>
+                                Tầng {{ $floorNum }}
                             </option>
                         @endforeach
                     </select>
@@ -72,7 +72,7 @@
             </div>
 
             <!-- Trạng thái · Status -->
-            <div class="w-full sm:w-[260px]">
+            <div class="w-full sm:w-[210px]">
                 <label for="statusSelect" class="sr-only">
                     Trạng thái · Status
                 </label>
@@ -89,6 +89,34 @@
                         <option value="SUSPENDED" {{ request('status') === 'SUSPENDED' ? 'selected' : '' }}>Ngừng hoạt động (SUSPENDED)</option>
                     </select>
                 </div>
+            </div>
+
+            <!-- Tìm kiếm số căn hộ / mô tả -->
+            <div class="flex-1 min-w-[200px]">
+                <label for="keywordInput" class="sr-only">Tìm số căn hộ hoặc mô tả</label>
+                <input
+                    id="keywordInput"
+                    type="text"
+                    name="keyword"
+                    value="{{ request('keyword') }}"
+                    placeholder="Tìm số căn hộ, mô tả..."
+                    class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9ca3af] focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c]"
+                />
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button
+                    type="submit"
+                    class="h-[40px] px-4 bg-white hover:bg-[#f9fafb] border border-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors cursor-pointer"
+                >
+                    Tìm
+                </button>
+                <a
+                    href="{{ route('apartments.index') }}"
+                    class="h-[40px] px-4 bg-[#f3f4f6] hover:bg-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors inline-flex items-center justify-center"
+                >
+                    Đặt lại
+                </a>
             </div>
         </form>
 
@@ -107,7 +135,7 @@
     <!-- Data Table (Bảng dữ liệu) -->
     <div class="bg-white border border-[#e5e7eb] rounded-[14px] overflow-x-auto shadow-none" data-name="Bảng dữ liệu">
         <!-- Table Header (Tiêu đề cột) -->
-        <div class="bg-[#f2f6f4] border-b border-[#e5e7eb] flex h-[44px] items-center text-[#374151] text-[12px] font-semibold select-none px-4">
+        <div class="bg-[#f2f6f4] border-b border-[#e5e7eb] flex h-[44px] items-center text-[#374151] text-[12px] font-semibold select-none px-4 min-w-[780px]">
             <div class="w-[70px] min-w-[70px]">
                 ID
             </div>
@@ -120,10 +148,10 @@
             <div class="w-[180px] min-w-[180px]">
                 Trạng thái
             </div>
-            <div class="flex-1">
+            <div class="flex-1 min-w-[180px]">
                 Mô tả
             </div>
-            <div class="w-[220px] min-w-[220px] text-[#0e4d3c]">
+            <div class="w-[140px] min-w-[140px] text-[#0e4d3c]">
                 Thao tác
             </div>
         </div>
@@ -131,10 +159,10 @@
         <!-- Table Rows -->
         @forelse ($apartments as $apt)
             <div
-                class="border-b last:border-b-0 border-[#e5e7eb] flex h-[52px] items-center text-[#374151] text-[13.5px] hover:bg-[#f9fbfa] transition-colors cursor-pointer px-4"
+                class="border-b last:border-b-0 border-[#e5e7eb] flex h-[52px] items-center text-[#374151] text-[13.5px] hover:bg-[#f9fbfa] transition-colors cursor-pointer px-4 min-w-[780px]"
                 onclick="if(!event.target.closest('a') && !event.target.closest('button')) openApartmentDrawer({{ $apt->ApartmentId }})"
             >
-                <div class="w-[70px] min-w-[70px] font-normal">
+                <div class="w-[70px] min-w-[70px] font-normal font-mono text-[#6b7280]">
                     {{ $apt->ApartmentId }}
                 </div>
                 <div class="w-[140px] min-w-[140px] font-semibold text-[#111827]">
@@ -148,16 +176,16 @@
                         type="button"
                         onclick="event.stopPropagation(); openStatusApartmentModal({{ $apt->ApartmentId }})"
                         title="Thay đổi trạng thái"
-                        class="inline-block px-2.5 py-1 text-xs font-semibold rounded-[6px] transition-opacity cursor-pointer {{ $apt->Status === 'OCCUPIED' ? 'text-[#0e4d3c] bg-[#e4efe9]' : ($apt->Status === 'VACANT' ? 'text-[#8f5316] bg-[#fff4db]' : 'text-[#6b7280] bg-[#f3f4f6]') }}"
+                        class="inline-block px-2.5 py-1 text-xs font-semibold rounded-[6px] transition-opacity cursor-pointer {{ $apt->Status === 'OCCUPIED' ? 'text-[#0e4d3c] bg-[#e4efe9]' : (in_array($apt->Status, ['VACANT', 'AVAILABLE']) ? 'text-[#8f5316] bg-[#fff4db]' : 'text-[#6b7280] bg-[#f3f4f6]') }}"
                     >
                         {{ $apt->status_label }}
                         <span class="sr-only">{{ $apt->Status }}</span>
                     </button>
                 </div>
-                <div class="flex-1 font-normal text-[#6b7280] truncate pr-4">
+                <div class="flex-1 min-w-[180px] font-normal text-[#6b7280] truncate pr-4">
                     {{ $apt->Description ?? '—' }}
                 </div>
-                <div class="w-[220px] min-w-[220px] flex items-center gap-1.5 text-[13px]">
+                <div class="w-[140px] min-w-[140px] flex items-center gap-1.5 text-[13px]">
                     <button
                         type="button"
                         onclick="event.stopPropagation(); openApartmentDrawer({{ $apt->ApartmentId }})"
@@ -190,10 +218,10 @@
         @endforelse
     </div>
 
-    <!-- Hàng thông tin & Phân trang (1–8 / 40 căn hộ · Chọn bản ghi để mở drawer) -->
+    <!-- Hàng thông tin & Phân trang -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
         <div class="text-[13px] text-[#6b7280]">
-            {{ $apartments->firstItem() ?? 1 }}–{{ $apartments->lastItem() ?? count($apartments) }} / {{ $apartments->total() ?? 40 }} căn hộ · <span class="font-medium text-[#111827]">Chọn bản ghi để mở drawer</span>
+            {{ $apartments->firstItem() ?? 0 }}–{{ $apartments->lastItem() ?? 0 }} / {{ $apartments->total() }} căn hộ · <span class="font-medium text-[#111827]">Chọn bản ghi để mở drawer</span>
         </div>
 
         @include('layouts.partials.pagination', ['paginator' => $apartments])
@@ -216,74 +244,70 @@
     $apartmentsJson = [];
     foreach ($apartments as $apt) {
         $residentsList = [];
-        if (!empty($apt->residents)) {
-            foreach ($apt->residents as $res) {
-                $residentsList[] = [
-                    'name' => $res->user->FullName ?? 'Nguyễn An',
-                    'startDate' => $res->StartDate ? \Carbon\Carbon::parse($res->StartDate)->format('d/m/Y') : '01/01/2024',
-                    'status' => $res->Status ?? 'ACTIVE',
-                ];
-            }
-        }
-        if (empty($residentsList)) {
+        foreach ($apt->residents as $res) {
             $residentsList[] = [
-                'name' => 'Nguyễn An',
-                'startDate' => '01/01/2024',
-                'status' => 'ACTIVE',
+                'id' => $res->ApartmentResidentId,
+                'name' => $res->user->FullName ?? '—',
+                'startDate' => $res->StartDate ? \Carbon\Carbon::parse($res->StartDate)->format('d/m/Y') : '—',
+                'status' => $res->Status ?? 'ACTIVE',
             ];
         }
 
         $vehiclesList = [];
-        if (!empty($apt->vehicles)) {
-            foreach ($apt->vehicles as $v) {
-                $vehiclesList[] = "{$v->LicensePlate} / {$v->VehicleType}";
-            }
-        }
-        if (empty($vehiclesList)) {
-            $vehiclesList[] = '29A-10001 / MOTORBIKE';
+        foreach ($apt->vehicles as $v) {
+            $vehiclesList[] = [
+                'id' => $v->VehicleId,
+                'plate' => $v->LicensePlate,
+                'type' => $v->VehicleType,
+                'typeLabel' => $v->type_label,
+                'createdAt' => $v->CreatedAt ? \Carbon\Carbon::parse($v->CreatedAt)->format('d/m/Y') : '—',
+            ];
         }
 
         $meterParts = [];
-        $meterPeriod = '02/2026';
-        if (!empty($apt->meterReadings)) {
-            $elec = $apt->meterReadings->first(fn($m) => str_contains(strtolower($m->feeType->Name ?? ''), 'điện'));
-            $water = $apt->meterReadings->first(fn($m) => str_contains(strtolower($m->feeType->Name ?? ''), 'nước'));
+        $meterPeriod = '—';
+        if ($apt->meterReadings->isNotEmpty()) {
+            $latestPeriod = $apt->meterReadings->sortByDesc('BillingPeriod')->first()?->BillingPeriod;
+            $meterPeriod = $latestPeriod ?? '—';
+            $periodReadings = $latestPeriod ? $apt->meterReadings->where('BillingPeriod', $latestPeriod) : $apt->meterReadings;
+
+            $elec = $periodReadings->first(fn ($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'điện'));
+            $water = $periodReadings->first(fn ($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'nước'));
             if ($elec) {
-                $meterPeriod = $elec->BillingPeriod ?? '02/2026';
-                $meterParts[] = "Điện: " . (int)$elec->PreviousReading . " → " . (int)$elec->CurrentReading . " = " . (int)$elec->Consumption;
+                $meterParts[] = 'Điện: '.(int) $elec->PreviousReading.' → '.(int) $elec->CurrentReading.' = '.(int) $elec->Consumption;
             }
             if ($water) {
-                $meterParts[] = "Nước: " . (int)$water->PreviousReading . " → " . (int)$water->CurrentReading . " = " . (int)$water->Consumption;
+                $meterParts[] = 'Nước: '.(int) $water->PreviousReading.' → '.(int) $water->CurrentReading.' = '.(int) $water->Consumption;
             }
         }
-        $meterSummary = count($meterParts) > 0 ? implode(' / ', $meterParts) : 'Điện: 103 → 142 = 39 / Nước: 41 → 48 = 7';
+        $meterSummary = count($meterParts) > 0 ? implode(' / ', $meterParts) : 'Chưa có chỉ số điện/nước.';
 
-        $debtNote = 'NỢ PHÍ: 1.685.000 đ · InvoiceId 1 và 21; mỗi kỳ 842.500 đ, Status UNPAID';
-        if (!empty($apt->invoices)) {
-            $unpaid = $apt->invoices->whereIn('Status', ['UNPAID', 'OVERDUE']);
-            if ($unpaid->isNotEmpty()) {
-                $totalDebt = $unpaid->sum('TotalAmount');
-                $invoiceIds = $unpaid->pluck('InvoiceId')->join(' và ');
-                $perPeriod = number_format($unpaid->first()->TotalAmount ?? 842500, 0, ',', '.');
-                $statuses = $unpaid->pluck('Status')->unique()->join(', ');
-                $debtNote = "NỢ PHÍ: " . number_format($totalDebt, 0, ',', '.') . " đ · InvoiceId {$invoiceIds}; mỗi kỳ {$perPeriod} đ, Status {$statuses}";
-            } else {
-                $debtNote = 'Không có nợ phí phát sinh.';
-            }
+        $unpaid = $apt->invoices->whereIn('Status', ['UNPAID', 'OVERDUE']);
+        if ($unpaid->isNotEmpty()) {
+            $totalDebt = $unpaid->sum('TotalAmount');
+            $invoiceIds = $unpaid->pluck('InvoiceId')->join(', ');
+            $statuses = $unpaid->pluck('Status')->unique()->join(', ');
+            $debtNote = 'NỢ PHÍ: '.number_format($totalDebt, 0, ',', '.')." đ · InvoiceId {$invoiceIds} ({$statuses})";
+        } else {
+            $debtNote = 'Không có nợ phí phát sinh.';
         }
 
         $apartmentsJson[$apt->ApartmentId] = [
             'ApartmentId' => $apt->ApartmentId,
             'ApartmentNumber' => $apt->ApartmentNumber,
-            'FloorId' => $apt->FloorId ?? 1,
-            'Status' => $apt->Status ?? 'OCCUPIED',
-            'Description' => $apt->Description ?? ("Căn hộ tầng " . ($apt->FloorId ?? 1) . ", số {$apt->ApartmentNumber}"),
+            'FloorId' => $apt->FloorId,
+            'FloorNumber' => $apt->floor->FloorNumber ?? $apt->FloorId,
+            'BuildingName' => $apt->floor->building->BuildingName ?? '—',
+            'Status' => $apt->Status ?? 'VACANT',
+            'StatusLabel' => $apt->status_label,
+            'Description' => $apt->Description,
             'residents' => $residentsList,
             'vehicles' => $vehiclesList,
             'meterPeriod' => $meterPeriod,
             'meterSummary' => $meterSummary,
             'debtNote' => $debtNote,
-            'auditInfo' => "CreatedAt: " . ($apt->CreatedAt ?? 'tự sinh') . " · UpdatedAt: " . ($apt->UpdatedAt ?? 'NULL') . " · IsDeleted: " . (!empty($apt->IsDeleted) ? 'TRUE' : 'FALSE') . " · DeletedAt: " . ($apt->DeletedAt ?? 'NULL'),
+            'hasDebt' => $unpaid->isNotEmpty(),
+            'auditInfo' => 'CreatedAt: '.($apt->CreatedAt ?? '—').' · UpdatedAt: '.($apt->UpdatedAt ?? '—').' · IsDeleted: '.(! empty($apt->IsDeleted) ? 'TRUE' : 'FALSE'),
         ];
     }
 @endphp
@@ -295,68 +319,60 @@
         const data = window.apartmentsMap ? window.apartmentsMap[apartmentId] : null;
         if (!data) return;
 
-        // Title & Subtitle
         document.getElementById('drawer-title').textContent = `Căn hộ ${data.ApartmentNumber}`;
-        document.getElementById('drawer-subtitle').textContent = `ApartmentId = ${data.ApartmentId} · FloorId = ${data.FloorId} · ${data.Status}`;
+        document.getElementById('drawer-subtitle').textContent =
+            `ApartmentId = ${data.ApartmentId} · Tầng ${data.FloorNumber} (${data.BuildingName}) · ${data.StatusLabel}`;
 
-        // Nhóm trường
         document.getElementById('drawer-apartment-number').textContent = data.ApartmentNumber;
         document.getElementById('drawer-apartment-desc').textContent = data.Description || '—';
 
-        // Cư dân
         const resContainer = document.getElementById('drawer-residents-list');
         if (data.residents && data.residents.length > 0) {
             resContainer.innerHTML = data.residents.map(r => `
-                <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
-                    <div class="w-[260px] min-w-[260px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
+                <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[44px] items-center text-[13px] text-[#374151]">
+                    <div class="w-[260px] min-w-[260px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827]">
                         ${r.name || '—'}
                     </div>
-                    <div class="w-[190px] min-w-[190px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                    <div class="w-[190px] min-w-[190px] px-3 border-r border-[#E5E7EB] h-full flex items-center text-[#6B7280]">
                         ${r.startDate || '—'}
                     </div>
                     <div class="flex-1 px-3 h-full flex items-center">
-                        <span class="inline-block px-2 py-0.5 text-xs font-semibold ${r.status === 'ACTIVE' ? 'bg-[#e6f5ec] text-[#16734b]' : 'bg-gray-100 text-[#52697c]'}">
-                            ${r.status || 'ACTIVE'}
+                        <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] ${r.status === 'ACTIVE' ? 'bg-[#E4EFE9] text-[#0E4D3C]' : 'bg-gray-100 text-[#6B7280]'}">
+                            ${r.status === 'ACTIVE' ? 'Đang cư trú' : 'Đã rời đi'}
                         </span>
                     </div>
                 </div>
             `).join('');
         } else {
             resContainer.innerHTML = `
-                <div class="p-4 text-center text-[13px] text-[#52697c]">
+                <div class="p-4 text-center text-[13px] text-[#6B7280]">
                     Chưa có cư dân liên kết
                 </div>
             `;
         }
 
-        // Xe
         const vehContainer = document.getElementById('drawer-vehicles-list');
         if (data.vehicles && data.vehicles.length > 0) {
-            vehContainer.textContent = data.vehicles.join(' · ');
+            vehContainer.textContent = data.vehicles.map(v => `${v.plate} / ${v.typeLabel}`).join(' · ');
         } else {
             vehContainer.textContent = 'Không có phương tiện đăng ký';
         }
 
-        // Chỉ số Điện / Nước
         const meterTitle = document.getElementById('drawer-meter-title');
         const meterReadings = document.getElementById('drawer-meter-readings');
-        meterTitle.textContent = `ĐIỆN / NƯỚC · ${data.meterPeriod || '02/2026'}`;
-        meterReadings.textContent = data.meterSummary || 'Điện: 103 → 142 = 39 / Nước: 41 → 48 = 7';
+        meterTitle.textContent = data.meterPeriod && data.meterPeriod !== '—' ? `ĐIỆN / NƯỚC · ${data.meterPeriod}` : 'ĐIỆN / NƯỚC';
+        meterReadings.textContent = data.meterSummary;
 
-        // Ghi chú Nợ phí
         const debtNote = document.getElementById('drawer-debt-note');
-        if (data.debtNote && !data.debtNote.includes('Không có')) {
-            debtNote.className = 'p-3 bg-[#fef7f7] border border-[#fed7d7] text-[13px] text-[#c53030]';
-            debtNote.textContent = data.debtNote;
+        if (data.hasDebt) {
+            debtNote.className = 'p-3.5 bg-[#FEF3C7] border border-[#FDE68A] rounded-[8px] text-[13px] text-[#92400E] font-medium';
         } else {
-            debtNote.className = 'p-3 bg-[#e6f5ec] border border-[#c3e6cb] text-[13px] text-[#16734b]';
-            debtNote.textContent = data.debtNote || 'Không có nợ phí phát sinh.';
+            debtNote.className = 'p-3.5 bg-[#E6F5EC] border border-[#C3E6CB] rounded-[8px] text-[13px] text-[#16734B] font-medium';
         }
+        debtNote.textContent = data.debtNote;
 
-        // Audit info
         document.getElementById('drawer-audit-note').textContent = data.auditInfo;
 
-        // Slide in Drawer & Fade in Backdrop
         window.currentDrawerApartmentId = apartmentId;
         const backdrop = document.getElementById('drawer-backdrop');
         const drawer = document.getElementById('apartment-detail-drawer');
@@ -365,7 +381,6 @@
         drawer.classList.remove('translate-x-full');
         drawer.classList.add('translate-x-0');
 
-        // Update URL query parameter without full reload
         const currentUrl = new URL(window.location.href);
         currentUrl.searchParams.set('selected_id', apartmentId);
         window.history.replaceState({}, '', currentUrl);
@@ -374,6 +389,7 @@
     function closeApartmentDrawer() {
         const backdrop = document.getElementById('drawer-backdrop');
         const drawer = document.getElementById('apartment-detail-drawer');
+        if (!backdrop || !drawer) return;
         backdrop.classList.remove('opacity-100', 'pointer-events-auto');
         backdrop.classList.add('opacity-0', 'pointer-events-none');
         drawer.classList.remove('translate-x-0');
@@ -387,6 +403,9 @@
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
             closeApartmentDrawer();
+            if (typeof closeCreateApartmentModal === 'function') closeCreateApartmentModal();
+            if (typeof closeEditApartmentModal === 'function') closeEditApartmentModal();
+            if (typeof closeStatusApartmentModal === 'function') closeStatusApartmentModal();
         }
     });
 </script>

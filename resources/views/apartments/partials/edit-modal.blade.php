@@ -1,7 +1,8 @@
 <!-- Modal Popup: Chỉnh sửa căn hộ (13 · SCR-APT-05 · 688px) -->
 <div
     id="editApartmentModal"
-    class="{{ ($errors->any() && old('_method') === 'PUT') || isset($editApartment) ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-[#000000]/40 backdrop-blur-xs p-4 overflow-y-auto"
+    onclick="if (event.target === this) closeEditApartmentModal()"
+    class="{{ ($errors->any() && old('_method') === 'PUT' && old('_form') === 'edit_apartment') || isset($editApartment) ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-[#000000]/40 backdrop-blur-xs p-4 overflow-y-auto"
     aria-labelledby="editModalApartmentTitle"
     role="dialog"
     aria-modal="true"
@@ -29,10 +30,14 @@
                 </button>
             </div>
             <h2 id="editModalApartmentTitle" class="text-[20px] font-bold text-[#111827] mt-1">
-                Chỉnh sửa căn hộ {{ isset($editApartment) ? $editApartment->ApartmentNumber : '0101' }}
+                Chỉnh sửa căn hộ {{ isset($editApartment) ? $editApartment->ApartmentNumber : '—' }}
             </h2>
             <p id="editModalApartmentSubtitle" class="text-[13px] text-[#6B7280] mt-0.5">
-                ApartmentId = {{ isset($editApartment) ? $editApartment->ApartmentId : '1' }} · FloorId = {{ isset($editApartment) ? $editApartment->FloorId : '1' }} · Status = {{ isset($editApartment) ? $editApartment->Status : 'OCCUPIED' }}
+                @if (isset($editApartment))
+                    ApartmentId = {{ $editApartment->ApartmentId }} · Tầng {{ $editApartment->floor->FloorNumber ?? $editApartment->FloorId }} · {{ $editApartment->status_label }}
+                @else
+                    —
+                @endif
             </p>
         </div>
 
@@ -44,6 +49,7 @@
         >
             @csrf
             @method('PUT')
+            <input type="hidden" name="_form" value="edit_apartment">
 
             <div class="px-6 py-5 space-y-4 max-h-[calc(85vh-150px)] overflow-y-auto" data-name="Nội dung">
                 <!-- Số căn hộ · ApartmentNumber * -->
@@ -55,15 +61,15 @@
                         type="text"
                         id="editModalApartmentNumber"
                         name="ApartmentNumber"
-                        value="{{ old('ApartmentNumber', isset($editApartment) ? $editApartment->ApartmentNumber : '0101') }}"
+                        value="{{ old('_form') === 'edit_apartment' ? old('ApartmentNumber') : (isset($editApartment) ? $editApartment->ApartmentNumber : '') }}"
                         required
                         maxlength="20"
                         placeholder="Nhập tối đa 20 ký tự"
                         class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors"
                     >
-                    @error('ApartmentNumber')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                    @enderror
+                    @if ($errors->has('ApartmentNumber') && old('_form') === 'edit_apartment')
+                        <p class="text-xs text-red-600 mt-1">{{ $errors->first('ApartmentNumber') }}</p>
+                    @endif
                 </div>
 
                 <!-- Trạng thái · Status * -->
@@ -83,9 +89,9 @@
                             <option value="SUSPENDED" {{ old('Status', isset($editApartment) ? $editApartment->Status : 'OCCUPIED') === 'SUSPENDED' ? 'selected' : '' }}>Ngừng hoạt động (SUSPENDED)</option>
                         </select>
                     </div>
-                    @error('Status')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                    @enderror
+                    @if ($errors->has('Status') && old('_form') === 'edit_apartment')
+                        <p class="text-xs text-red-600 mt-1">{{ $errors->first('Status') }}</p>
+                    @endif
                 </div>
 
                 <!-- CƯ DÂN · ApartmentResident → User -->
@@ -93,15 +99,15 @@
                     <div class="text-[12px] font-semibold uppercase text-[#334b5d] tracking-wide mb-2">
                         CƯ DÂN · ApartmentResident → User
                     </div>
-                    <div class="border border-[#d9e4ec] overflow-hidden">
+                    <div class="border border-[#d9e4ec] rounded-[8px] overflow-hidden">
                         <div class="bg-[#e4edf3] border-b border-[#d9e4ec] flex h-[38px] items-center text-[12px] font-semibold text-[#334b5d]">
                             <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
                                 Họ tên
                             </div>
-                            <div class="w-[170px] min-w-[170px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                            <div class="w-[150px] min-w-[150px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
                                 Ngày vào
                             </div>
-                            <div class="w-[140px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                            <div class="w-[130px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
                                 Cư trú
                             </div>
                             <div class="flex-1 px-3 h-full flex items-center">
@@ -110,45 +116,34 @@
                         </div>
 
                         <div id="editModalResidentsList">
-                            @if (isset($editApartment) && $editApartment->residents && $editApartment->residents->isNotEmpty())
+                            @if (isset($editApartment) && $editApartment->residents->isNotEmpty())
                                 @foreach ($editApartment->residents as $res)
                                     <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
                                         <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
                                             {{ $res->user->FullName ?? '—' }}
                                         </div>
-                                        <div class="w-[170px] min-w-[170px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                            {{ $res->StartDate ? \Carbon\Carbon::parse($res->StartDate)->format('d/m/Y') : '01/01/2024' }}
+                                        <div class="w-[150px] min-w-[150px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                                            {{ $res->StartDate ? \Carbon\Carbon::parse($res->StartDate)->format('d/m/Y') : '—' }}
                                         </div>
-                                        <div class="w-[140px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                            <span class="inline-block px-2 py-0.5 text-xs font-semibold {{ $res->Status === 'ACTIVE' ? 'bg-[#e6f5ec] text-[#16734b]' : 'bg-gray-100 text-[#52697c]' }}">
+                                        <div class="w-[130px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                                            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[4px] {{ $res->Status === 'ACTIVE' ? 'bg-[#e6f5ec] text-[#16734b]' : 'bg-gray-100 text-[#52697c]' }}">
                                                 {{ $res->Status }}
                                             </span>
                                         </div>
                                         <div class="flex-1 px-3 h-full flex items-center">
-                                            <button type="button" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
+                                            <button
+                                                type="button"
+                                                onclick="removeApartmentResident({{ $editApartment->ApartmentId }}, {{ $res->ApartmentResidentId }}, this)"
+                                                class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer"
+                                            >
                                                 Khai trừ
                                             </button>
                                         </div>
                                     </div>
                                 @endforeach
                             @else
-                                <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
-                                    <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
-                                        Nguyễn An
-                                    </div>
-                                    <div class="w-[170px] min-w-[170px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                        01/01/2024
-                                    </div>
-                                    <div class="w-[140px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                        <span class="inline-block px-2 py-0.5 text-xs font-semibold bg-[#e6f5ec] text-[#16734b]">
-                                            ACTIVE
-                                        </span>
-                                    </div>
-                                    <div class="flex-1 px-3 h-full flex items-center">
-                                        <button type="button" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
-                                            Khai trừ
-                                        </button>
-                                    </div>
+                                <div class="p-3 text-center text-[13px] text-[#52697c]">
+                                    Chưa có cư dân liên kết
                                 </div>
                             @endif
                         </div>
@@ -160,15 +155,15 @@
                     <div class="text-[12px] font-semibold uppercase text-[#334b5d] tracking-wide mb-2">
                         XE THUỘC CĂN HỘ · Vehicle
                     </div>
-                    <div class="border border-[#d9e4ec] overflow-hidden">
+                    <div class="border border-[#d9e4ec] rounded-[8px] overflow-hidden">
                         <div class="bg-[#e4edf3] border-b border-[#d9e4ec] flex h-[38px] items-center text-[12px] font-semibold text-[#334b5d]">
                             <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
                                 Biển số xe
                             </div>
-                            <div class="w-[170px] min-w-[170px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                            <div class="w-[150px] min-w-[150px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
                                 Ngày đăng ký
                             </div>
-                            <div class="w-[140px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                            <div class="w-[130px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
                                 Loại xe
                             </div>
                             <div class="flex-1 px-3 h-full flex items-center">
@@ -177,41 +172,32 @@
                         </div>
 
                         <div id="editModalVehiclesList">
-                            @if (isset($editApartment) && $editApartment->vehicles && $editApartment->vehicles->isNotEmpty())
+                            @if (isset($editApartment) && $editApartment->vehicles->isNotEmpty())
                                 @foreach ($editApartment->vehicles as $v)
                                     <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
                                         <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
                                             {{ $v->LicensePlate }}
                                         </div>
-                                        <div class="w-[170px] min-w-[170px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                            01/01/2024
+                                        <div class="w-[150px] min-w-[150px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                                            {{ $v->CreatedAt ? \Carbon\Carbon::parse($v->CreatedAt)->format('d/m/Y') : '—' }}
                                         </div>
-                                        <div class="w-[140px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                            {{ $v->VehicleType === 'CAR' ? 'Ô tô' : 'Xe máy' }}
+                                        <div class="w-[130px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                                            {{ $v->type_label }}
                                         </div>
                                         <div class="flex-1 px-3 h-full flex items-center">
-                                            <button type="button" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
+                                            <button
+                                                type="button"
+                                                onclick="removeApartmentVehicle({{ $editApartment->ApartmentId }}, {{ $v->VehicleId }}, this)"
+                                                class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer"
+                                            >
                                                 Khai trừ
                                             </button>
                                         </div>
                                     </div>
                                 @endforeach
                             @else
-                                <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
-                                    <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
-                                        29A-10001
-                                    </div>
-                                    <div class="w-[170px] min-w-[170px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                        01/01/2024
-                                    </div>
-                                    <div class="w-[140px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                        Xe máy
-                                    </div>
-                                    <div class="flex-1 px-3 h-full flex items-center">
-                                        <button type="button" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
-                                            Khai trừ
-                                        </button>
-                                    </div>
+                                <div class="p-3 text-center text-[13px] text-[#52697c]">
+                                    Không có phương tiện đăng ký
                                 </div>
                             @endif
                         </div>
@@ -230,10 +216,10 @@
                         maxlength="500"
                         placeholder="Nhập mô tả, có thể để trống"
                         class="w-full p-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors resize-y"
-                    >{{ old('Description', isset($editApartment) ? $editApartment->Description : 'Căn hộ tầng 1, số 01') }}</textarea>
-                    @error('Description')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                    @enderror
+                    >{{ old('_form') === 'edit_apartment' ? old('Description') : (isset($editApartment) ? $editApartment->Description : '') }}</textarea>
+                    @if ($errors->has('Description') && old('_form') === 'edit_apartment')
+                        <p class="text-xs text-red-600 mt-1">{{ $errors->first('Description') }}</p>
+                    @endif
                 </div>
             </div>
 
@@ -262,20 +248,17 @@
         const data = window.apartmentsMap ? window.apartmentsMap[apartmentId] : null;
         if (!data) return;
 
-        // Form action URL
         const form = document.getElementById('editApartmentForm');
         if (form) {
             form.action = `/apartments/${apartmentId}`;
         }
 
-        // Header & Subtitle
         const title = document.getElementById('editModalApartmentTitle');
         if (title) title.textContent = `Chỉnh sửa căn hộ ${data.ApartmentNumber}`;
 
         const subtitle = document.getElementById('editModalApartmentSubtitle');
-        if (subtitle) subtitle.textContent = `ApartmentId = ${data.ApartmentId} · FloorId = ${data.FloorId} · Status = ${data.Status}`;
+        if (subtitle) subtitle.textContent = `ApartmentId = ${data.ApartmentId} · Tầng ${data.FloorNumber} (${data.BuildingName}) · ${data.StatusLabel}`;
 
-        // Field inputs
         const aptInput = document.getElementById('editModalApartmentNumber');
         if (aptInput) aptInput.value = data.ApartmentNumber;
 
@@ -285,7 +268,6 @@
         const descTextarea = document.getElementById('editModalDescription');
         if (descTextarea) descTextarea.value = data.Description || '';
 
-        // Cư dân list
         const resList = document.getElementById('editModalResidentsList');
         if (resList) {
             if (data.residents && data.residents.length > 0) {
@@ -294,16 +276,16 @@
                         <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
                             ${r.name || '—'}
                         </div>
-                        <div class="w-[170px] min-w-[170px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                        <div class="w-[150px] min-w-[150px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
                             ${r.startDate || '—'}
                         </div>
-                        <div class="w-[140px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                            <span class="inline-block px-2 py-0.5 text-xs font-semibold ${r.status === 'ACTIVE' ? 'bg-[#e6f5ec] text-[#16734b]' : 'bg-gray-100 text-[#52697c]'}">
+                        <div class="w-[130px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[4px] ${r.status === 'ACTIVE' ? 'bg-[#e6f5ec] text-[#16734b]' : 'bg-gray-100 text-[#52697c]'}">
                                 ${r.status || 'ACTIVE'}
                             </span>
                         </div>
                         <div class="flex-1 px-3 h-full flex items-center">
-                            <button type="button" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
+                            <button type="button" onclick="removeApartmentResident(${apartmentId}, ${r.id}, this)" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
                                 Khai trừ
                             </button>
                         </div>
@@ -318,33 +300,27 @@
             }
         }
 
-        // Xe list
         const vehList = document.getElementById('editModalVehiclesList');
         if (vehList) {
             if (data.vehicles && data.vehicles.length > 0) {
-                vehList.innerHTML = data.vehicles.map(v => {
-                    const parts = v.split(' / ');
-                    const plate = parts[0] || v;
-                    const type = parts[1] || 'MOTORBIKE';
-                    return `
-                        <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
-                            <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
-                                ${plate}
-                            </div>
-                            <div class="w-[170px] min-w-[170px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                01/01/2024
-                            </div>
-                            <div class="w-[140px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                ${type === 'CAR' ? 'Ô tô' : 'Xe máy'}
-                            </div>
-                            <div class="flex-1 px-3 h-full flex items-center">
-                                <button type="button" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
-                                    Khai trừ
-                                </button>
-                            </div>
+                vehList.innerHTML = data.vehicles.map(v => `
+                    <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
+                        <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
+                            ${v.plate}
                         </div>
-                    `;
-                }).join('');
+                        <div class="w-[150px] min-w-[150px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                            ${v.createdAt || '—'}
+                        </div>
+                        <div class="w-[130px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+                            ${v.typeLabel || v.type}
+                        </div>
+                        <div class="flex-1 px-3 h-full flex items-center">
+                            <button type="button" onclick="removeApartmentVehicle(${apartmentId}, ${v.id}, this)" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
+                                Khai trừ
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
             } else {
                 vehList.innerHTML = `
                     <div class="p-3 text-center text-[13px] text-[#52697c]">
@@ -370,10 +346,59 @@
         }
     }
 
-    // Đóng khi click ngoài hộp thoại modal
-    document.getElementById('editApartmentModal')?.addEventListener('click', function(e) {
-        if (e.target === this) {
-            closeEditApartmentModal();
+    async function removeApartmentResident(apartmentId, residentId, btn) {
+        if (!confirm('Xác nhận khai trừ cư dân này khỏi căn hộ?')) return;
+        await executeApartmentDetach(`/apartments/${apartmentId}/residents/${residentId}`, btn, 'editModalResidentsList', 'Chưa có cư dân liên kết');
+    }
+
+    async function removeApartmentVehicle(apartmentId, vehicleId, btn) {
+        if (!confirm('Xác nhận khai trừ phương tiện này khỏi căn hộ?')) return;
+        await executeApartmentDetach(`/apartments/${apartmentId}/vehicles/${vehicleId}`, btn, 'editModalVehiclesList', 'Không có phương tiện đăng ký');
+    }
+
+    async function executeApartmentDetach(url, btn, listContainerId, emptyText) {
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Đang xử lý...';
         }
-    });
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(url, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                if (window.showToast) window.showToast(data.message || 'Thao tác không thành công.', 'error');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Khai trừ';
+                }
+                return;
+            }
+
+            if (window.showToast) window.showToast(data.message || 'Đã khai trừ thành công!', 'success');
+
+            const row = btn?.closest('.flex.h-\\[44px\\]');
+            const container = document.getElementById(listContainerId);
+            if (row) row.remove();
+            if (container && container.children.length === 0) {
+                container.innerHTML = `<div class="p-3 text-center text-[13px] text-[#52697c]">${emptyText}</div>`;
+            }
+
+            if (typeof window.refreshPageContent === 'function') {
+                await window.refreshPageContent();
+            }
+        } catch (err) {
+            if (window.showToast) window.showToast('Lỗi kết nối máy chủ.', 'error');
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Khai trừ';
+            }
+        }
+    }
 </script>

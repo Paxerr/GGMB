@@ -25,7 +25,9 @@ class UpdateBuildingRequest extends FormRequest
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('Building', 'BuildingName')->ignore($buildingId, 'BuildingId'),
+                Rule::unique('Building', 'BuildingName')
+                    ->where('IsDeleted', false)
+                    ->ignore($buildingId, 'BuildingId'),
             ],
         ];
     }

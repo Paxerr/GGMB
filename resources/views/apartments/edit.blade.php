@@ -117,7 +117,7 @@
                                         </span>
                                     </div>
                                     <div class="flex-1 px-3 h-full flex items-center">
-                                        <button type="button" class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">
+                                        <button type="button" onclick="detachFromStandaloneEdit('/apartments/{{ $apartment->ApartmentId }}/residents/{{ $res->ApartmentResidentId }}', this)" class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">
                                             Khai trừ
                                         </button>
                                     </div>
@@ -159,13 +159,13 @@
                                         {{ $v->LicensePlate }}
                                     </div>
                                     <div class="w-[170px] min-w-[170px] px-3 border-r border-[#E5E7EB] h-full flex items-center text-[#6B7280]">
-                                        01/01/2024
+                                        {{ $v->CreatedAt ? \Carbon\Carbon::parse($v->CreatedAt)->format('d/m/Y') : '—' }}
                                     </div>
                                     <div class="w-[140px] min-w-[140px] px-3 border-r border-[#E5E7EB] h-full flex items-center">
-                                        {{ $v->VehicleType === 'CAR' ? 'Ô tô' : 'Xe máy' }}
+                                        {{ $v->type_label }}
                                     </div>
                                     <div class="flex-1 px-3 h-full flex items-center">
-                                        <button type="button" class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">
+                                        <button type="button" onclick="detachFromStandaloneEdit('/apartments/{{ $apartment->ApartmentId }}/vehicles/{{ $v->VehicleId }}', this)" class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">
                                             Khai trừ
                                         </button>
                                     </div>
@@ -216,4 +216,32 @@
         </form>
     </div>
 </div>
+
+<script>
+    async function detachFromStandaloneEdit(url, btn) {
+        if (!confirm('Xác nhận khai trừ khỏi căn hộ này?')) return;
+        if (btn) btn.disabled = true;
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(url, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            if (res.ok) {
+                window.location.reload();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                alert(data.message || 'Thao tác không thành công.');
+                if (btn) btn.disabled = false;
+            }
+        } catch (err) {
+            alert('Lỗi kết nối máy chủ.');
+            if (btn) btn.disabled = false;
+        }
+    }
+</script>
 @endsection

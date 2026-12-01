@@ -17,7 +17,7 @@
             Cập nhật liên hệ
         </h1>
         <p class="mt-1.5 text-[13.5px] text-[#6B7280]">
-            Cập nhật cho tài khoản resident01.
+            Cập nhật cho tài khoản {{ $user->UserName }}.
         </p>
     </div>
 
@@ -39,7 +39,7 @@
                 <label class="block text-[12.5px] font-semibold text-[#374151] mb-1.5">
                     Số điện thoại di động <span class="text-rose-500">*</span>
                 </label>
-                <input type="text" name="phone" value="0910000010" required class="w-full h-[42px] px-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] focus:outline-none transition-colors shadow-2xs font-mono">
+                <input type="text" name="phone" value="{{ old('phone', $user->Phone) }}" required class="w-full h-[42px] px-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] focus:outline-none transition-colors shadow-2xs font-mono">
                 <p class="text-[11.5px] text-[#6B7280] mt-1.5">Dùng để nhận tin nhắn thông báo phí và liên hệ khẩn cấp</p>
             </div>
 
@@ -48,7 +48,7 @@
                 <label class="block text-[12.5px] font-semibold text-[#374151] mb-1.5">
                     Địa chỉ Email nhận thông báo <span class="text-rose-500">*</span>
                 </label>
-                <input type="email" name="email" value="nguyenan123@gmail.com" required class="w-full h-[42px] px-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] focus:outline-none transition-colors shadow-2xs">
+                <input type="email" name="email" value="{{ old('email', $user->Email) }}" required class="w-full h-[42px] px-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] focus:outline-none transition-colors shadow-2xs">
                 <p class="text-[11.5px] text-[#6B7280] mt-1.5">Dùng để nhận thông báo phí định kỳ hàng tháng</p>
             </div>
 

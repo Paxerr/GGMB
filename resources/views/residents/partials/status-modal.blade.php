@@ -1,6 +1,7 @@
 <!-- Modal Popup: Thay đổi trạng thái cư dân (16 · SCR-RES-05 · node-id=2539-1589 · 688px) -->
 <div
     id="statusResidentModal"
+    onclick="if (event.target === this) closeStatusResidentModal()"
     class="hidden fixed inset-0 z-50 items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto"
     aria-labelledby="statusResidentModalTitle"
     role="dialog"

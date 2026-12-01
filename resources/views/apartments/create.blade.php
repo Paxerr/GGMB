@@ -180,22 +180,35 @@
     function filterFloors(buildingId) {
         const floorSelect = document.getElementById('floorIdSelect');
         if (!floorSelect) return;
-        const options = floorSelect.querySelectorAll('option[data-building-id]');
-        let hasMatch = false;
+        const options = Array.from(floorSelect.querySelectorAll('option[data-building-id]'));
+        let firstMatchingOption = null;
+        let currentSelectionStillValid = false;
+
         options.forEach(opt => {
-            if (!buildingId || opt.dataset.buildingId === buildingId) {
-                opt.style.display = '';
-                if (!hasMatch && !floorSelect.value) {
-                    opt.selected = true;
-                    hasMatch = true;
+            const matches = !buildingId || opt.dataset.buildingId === String(buildingId);
+            opt.hidden = !matches;
+            opt.disabled = !matches;
+
+            if (matches) {
+                if (!firstMatchingOption) {
+                    firstMatchingOption = opt;
                 }
-            } else {
-                opt.style.display = 'none';
-                if (opt.selected) {
-                    opt.selected = false;
+                if (opt.selected && opt.value) {
+                    currentSelectionStillValid = true;
                 }
+            } else if (opt.selected) {
+                opt.selected = false;
             }
         });
+
+        if (!currentSelectionStillValid) {
+            if (firstMatchingOption) {
+                firstMatchingOption.selected = true;
+                floorSelect.value = firstMatchingOption.value;
+            } else {
+                floorSelect.value = '';
+            }
+        }
     }
 
     document.addEventListener('DOMContentLoaded', () => {

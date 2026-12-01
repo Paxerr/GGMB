@@ -140,7 +140,7 @@ class User extends Authenticatable
 
     public function getUsernameAttribute(): string
     {
-        return $this->UserName ?? '';
+        return $this->attributes['UserName'] ?? '';
     }
 
     public function getRoleLabelAttribute(): string

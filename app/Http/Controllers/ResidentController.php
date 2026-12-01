@@ -26,7 +26,8 @@ class ResidentController extends Controller
      */
     public function index(Request $request): View
     {
-        $apartments = Apartment::where('IsDeleted', false)
+        $apartments = Apartment::with('floor.building')
+            ->where('IsDeleted', false)
             ->orderBy('ApartmentNumber')
             ->get();
 
@@ -121,7 +122,8 @@ class ResidentController extends Controller
      */
     public function create(): View
     {
-        $apartments = Apartment::where('IsDeleted', false)
+        $apartments = Apartment::with('floor.building')
+            ->where('IsDeleted', false)
             ->orderBy('ApartmentNumber')
             ->get();
 
@@ -198,7 +200,8 @@ class ResidentController extends Controller
             ->where('IsDeleted', false)
             ->firstOrFail();
 
-        $apartments = Apartment::where('IsDeleted', false)
+        $apartments = Apartment::with('floor.building')
+            ->where('IsDeleted', false)
             ->orderBy('ApartmentNumber')
             ->get();
 
@@ -216,7 +219,7 @@ class ResidentController extends Controller
     /**
      * Cập nhật thông tin cư dân (SCR-RES-04).
      */
-    public function update(UpdateResidentRequest $request, int $id): RedirectResponse
+    public function update(UpdateResidentRequest $request, int $id): RedirectResponse|JsonResponse
     {
         $resident = User::where('UserId', $id)
             ->where('IsDeleted', false)
@@ -225,12 +228,18 @@ class ResidentController extends Controller
         $dto = ResidentDTO::fromUpdateRequest($request);
 
         return DB::transaction(function () use ($resident, $dto, $request) {
-            $resident->update([
+            $updateData = [
                 'FullName' => $dto->fullName,
                 'CitizenId' => $dto->citizenId ?? $resident->CitizenId,
                 'Phone' => $dto->phone ?? $resident->Phone,
                 'Email' => $dto->email ?? $resident->Email,
-            ]);
+            ];
+
+            if ($dto->password !== null && $dto->password !== '') {
+                $updateData['PasswordHash'] = bcrypt($dto->password);
+            }
+
+            $resident->update($updateData);
 
             if ($dto->apartmentId) {
                 $currentActive = ApartmentResident::where('UserId', $resident->UserId)
@@ -238,7 +247,9 @@ class ResidentController extends Controller
                     ->where('IsDeleted', false)
                     ->first();
 
-                if (! $currentActive || $currentActive->ApartmentId !== $dto->apartmentId) {
+                if (! $currentActive || (int) $currentActive->ApartmentId !== $dto->apartmentId) {
+                    $oldApartmentId = $currentActive?->ApartmentId;
+
                     if ($currentActive) {
                         $currentActive->update([
                             'Status' => 'INACTIVE',
@@ -258,6 +269,16 @@ class ResidentController extends Controller
                     Apartment::where('ApartmentId', $dto->apartmentId)->update([
                         'Status' => 'OCCUPIED',
                     ]);
+
+                    if ($oldApartmentId) {
+                        $stillOccupied = ApartmentResident::where('ApartmentId', $oldApartmentId)
+                            ->where('Status', 'ACTIVE')
+                            ->where('IsDeleted', false)
+                            ->exists();
+                        if (! $stillOccupied) {
+                            Apartment::where('ApartmentId', $oldApartmentId)->update(['Status' => 'VACANT']);
+                        }
+                    }
                 }
             }
 
@@ -279,7 +300,7 @@ class ResidentController extends Controller
     /**
      * Cập nhật trạng thái cư trú của cư dân.
      */
-    public function updateStatus(UpdateResidentStatusRequest $request, int $id): RedirectResponse
+    public function updateStatus(UpdateResidentStatusRequest $request, int $id): RedirectResponse|JsonResponse
     {
         $resident = User::where('UserId', $id)
             ->where('IsDeleted', false)
@@ -290,12 +311,42 @@ class ResidentController extends Controller
         DB::transaction(function () use ($resident, $newStatus): void {
             $resident->update(['Status' => $newStatus]);
 
-            ApartmentResident::where('UserId', $resident->UserId)
-                ->where('IsDeleted', false)
-                ->update([
-                    'Status' => $newStatus,
-                    'EndDate' => $newStatus === 'INACTIVE' ? now()->toDateString() : null,
-                ]);
+            if ($newStatus === 'INACTIVE') {
+                $activeResidencies = ApartmentResident::where('UserId', $resident->UserId)
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->get();
+
+                foreach ($activeResidencies as $residency) {
+                    $residency->update([
+                        'Status' => 'INACTIVE',
+                        'EndDate' => now()->toDateString(),
+                    ]);
+
+                    $stillOccupied = ApartmentResident::where('ApartmentId', $residency->ApartmentId)
+                        ->where('Status', 'ACTIVE')
+                        ->where('IsDeleted', false)
+                        ->exists();
+
+                    if (! $stillOccupied) {
+                        Apartment::where('ApartmentId', $residency->ApartmentId)->update(['Status' => 'VACANT']);
+                    }
+                }
+            } else {
+                $latestResidency = ApartmentResident::where('UserId', $resident->UserId)
+                    ->where('IsDeleted', false)
+                    ->orderByDesc('ApartmentResidentId')
+                    ->first();
+
+                if ($latestResidency) {
+                    $latestResidency->update([
+                        'Status' => 'ACTIVE',
+                        'EndDate' => null,
+                    ]);
+
+                    Apartment::where('ApartmentId', $latestResidency->ApartmentId)->update(['Status' => 'OCCUPIED']);
+                }
+            }
         });
 
         Cache::forget('dashboard_stats');

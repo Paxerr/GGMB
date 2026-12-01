@@ -277,7 +277,7 @@
                         // Re-eval scripts that populate data maps
                         doc.querySelectorAll('script').forEach(s => {
                             const code = s.textContent;
-                            if (code.includes('window.ticketsMap') || code.includes('window.residentsMap') || code.includes('window.vehiclesMap')) {
+                            if (code.includes('window.ticketsMap') || code.includes('window.residentsMap') || code.includes('window.vehiclesMap') || code.includes('window.buildingFloorsMap') || code.includes('window.apartmentsMap')) {
                                 try {
                                     eval(code);
                                 } catch (e) {}
@@ -394,7 +394,12 @@
                         form.reset();
                     }
 
-                    // 4. Update page content seamlessly without F5
+                    // 4. Update URL if server specifies a new target context (e.g. newly created or deleted building)
+                    if (data.redirect) {
+                        window.history.replaceState({}, '', data.redirect);
+                    }
+
+                    // 5. Update page content seamlessly without F5
                     await window.refreshPageContent();
 
                 } catch (err) {

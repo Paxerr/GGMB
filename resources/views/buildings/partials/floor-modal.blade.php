@@ -33,12 +33,12 @@
                 <h3 class="text-[18px] font-bold text-[#111827] mt-1" id="create-floor-title">
                     Thêm tầng mới
                 </h3>
-                <p class="text-[13px] text-[#6B7280] mt-0.5">
-                    Thêm tầng vào tòa nhà {{ $selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A' }}.
+                <p class="text-[13px] text-[#6B7280] mt-0.5" id="createFloorSubtitle">
+                    Thêm tầng vào tòa nhà {{ $selectedBuilding->BuildingName ?? '—' }}.
                 </p>
             </div>
 
-            <form id="createFloorForm" method="POST" action="{{ route('buildings.floors.store', $selectedBuilding->BuildingId ?? 1) }}">
+            <form id="createFloorForm" method="POST" action="{{ isset($selectedBuilding) ? route('buildings.floors.store', $selectedBuilding->BuildingId) : '#' }}">
                 @csrf
                 <div class="px-6 py-5 space-y-4">
                     <div>
@@ -47,7 +47,8 @@
                         </label>
                         <input
                             type="text"
-                            value="{{ $selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A' }}"
+                            id="create_floor_building_name"
+                            value="{{ $selectedBuilding->BuildingName ?? '—' }}"
                             readonly
                             class="w-full h-[38px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#6B7280] select-none cursor-not-allowed"
                         />
@@ -55,7 +56,7 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            <label for="create_floor_number" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                                 Số tầng <span class="text-rose-500">*</span>
                             </label>
                             <input
@@ -65,34 +66,42 @@
                                 required
                                 min="1"
                                 max="99"
-                                value="6"
-                                placeholder="Ví dụ: 6"
+                                value="{{ $nextFloorNumber ?? 1 }}"
+                                placeholder="Ví dụ: {{ $nextFloorNumber ?? 1 }}"
                                 class="w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                             />
                         </div>
                         <div>
-                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                                Số căn dự kiến
+                            <label for="create_floor_units" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                                Tạo nhanh số căn hộ trống
                             </label>
                             <input
                                 type="number"
                                 id="create_floor_units"
-                                min="1"
+                                name="unit_count"
+                                min="0"
                                 max="30"
-                                value="8"
+                                value="0"
+                                placeholder="0 (không tạo sẵn)"
                                 class="w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                             />
                         </div>
                     </div>
 
+                    <p class="text-[11.5px] text-[#6B7280]">
+                        Nếu nhập số căn hộ &gt; 0, hệ thống sẽ tự động tạo sẵn các căn hộ trạng thái Trống (VD: 0401, 0402...).
+                    </p>
+
                     <div>
-                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                            Ghi chú
+                        <label for="create_floor_note" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Mô tả căn hộ tạo nhanh (tùy chọn)
                         </label>
                         <input
                             type="text"
                             id="create_floor_note"
-                            placeholder="Khu căn hộ tiêu chuẩn"
+                            name="note"
+                            maxlength="255"
+                            placeholder="VD: Căn hộ tiêu chuẩn"
                             class="w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                         />
                     </div>
@@ -163,20 +172,33 @@
                 @method('PUT')
                 <input type="hidden" id="edit_floor_id">
                 <div class="px-6 py-5 space-y-4">
-                    <div>
-                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                            Mã tầng
-                        </label>
-                        <input
-                            type="text"
-                            id="edit_floor_code_display"
-                            readonly
-                            class="w-full h-[38px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#6B7280] select-none cursor-not-allowed"
-                        />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                                Mã tầng
+                            </label>
+                            <input
+                                type="text"
+                                id="edit_floor_code_display"
+                                readonly
+                                class="w-full h-[38px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#6B7280] select-none cursor-not-allowed"
+                            />
+                        </div>
+                        <div>
+                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                                Tòa nhà
+                            </label>
+                            <input
+                                type="text"
+                                id="edit_floor_building_display"
+                                readonly
+                                class="w-full h-[38px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#6B7280] select-none cursor-not-allowed"
+                            />
+                        </div>
                     </div>
 
                     <div>
-                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        <label for="edit_floor_number" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                             Số tầng <span class="text-rose-500">*</span>
                         </label>
                         <input
@@ -251,28 +273,32 @@
                 </p>
             </div>
 
-            <div class="px-6 py-4">
-                <div class="p-3.5 bg-rose-50 border border-rose-200 rounded-[8px] text-[13px] text-rose-700">
+            <div class="px-6 py-4 space-y-3">
+                <div class="p-3.5 bg-rose-50 border border-rose-200 rounded-[8px] text-[13px] text-rose-700" id="deleteFloorWarning">
                     Lưu ý: Chỉ được xóa tầng khi không còn căn hộ nào thuộc tầng đó. Nếu đã có căn hộ, vui lòng chuyển căn hộ sang tầng khác trước.
                 </div>
             </div>
 
-            <div class="px-6 py-4 bg-[#F2F6F4] border-t border-[#E5E7EB] flex items-center justify-between rounded-b-[16px]">
-                <button
-                    type="button"
-                    onclick="closeDeleteFloorModal()"
-                    class="h-[38px] px-5 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
-                >
-                    Hủy bỏ
-                </button>
-                <button
-                    type="button"
-                    onclick="confirmDeleteFloor()"
-                    class="h-[38px] px-6 bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer shadow-sm"
-                >
-                    Xác nhận xóa
-                </button>
-            </div>
+            <form id="deleteFloorForm" method="POST" action="">
+                @csrf
+                @method('DELETE')
+                <div class="px-6 py-4 bg-[#F2F6F4] border-t border-[#E5E7EB] flex items-center justify-between rounded-b-[16px]">
+                    <button
+                        type="button"
+                        onclick="closeDeleteFloorModal()"
+                        class="h-[38px] px-5 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
+                    >
+                        Hủy bỏ
+                    </button>
+                    <button
+                        type="submit"
+                        id="deleteFloorSubmitBtn"
+                        class="h-[38px] px-6 bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer shadow-sm"
+                    >
+                        Xác nhận xóa
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -296,7 +322,7 @@
     <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
         <div
             id="detailFloorPanel"
-            class="relative transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[540px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
+            class="relative transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[580px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
         >
             <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
                 <div class="flex items-center justify-between">
@@ -318,7 +344,7 @@
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <span class="block text-[11px] font-bold text-[#6B7280] uppercase">Mã tầng</span>
-                        <span class="block text-[14px] font-semibold text-[#111827] mt-1" id="detail_floor_id">—</span>
+                        <span class="block text-[14px] font-semibold text-[#111827] mt-1 font-mono" id="detail_floor_id">—</span>
                     </div>
                     <div>
                         <span class="block text-[11px] font-bold text-[#6B7280] uppercase">Tên số tầng</span>
@@ -331,10 +357,15 @@
                     <span class="block text-[14px] text-[#111827] mt-1 font-medium" id="detail_floor_building">—</span>
                 </div>
 
-                <div class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] space-y-1">
-                    <span class="block text-[11px] font-bold text-[#6B7280] uppercase">Căn hộ thuộc tầng</span>
-                    <div class="text-[13px] text-[#374151]" id="detail_floor_apartments">
-                        Gồm 8 căn hộ: 01, 02, 03, 04, 05, 06, 07, 08.
+                <div class="p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px] space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="block text-[11px] font-bold text-[#6B7280] uppercase" id="detail_floor_apartments_label">Căn hộ thuộc tầng</span>
+                        <a href="#" id="detail_floor_apartments_link" class="text-[12px] font-semibold text-[#0E4D3C] hover:underline hidden">
+                            Xem trên Quản lý căn hộ &rarr;
+                        </a>
+                    </div>
+                    <div class="flex flex-wrap gap-2 text-[12.5px] text-[#374151]" id="detail_floor_apartments">
+                        —
                     </div>
                 </div>
             </div>
@@ -387,289 +418,265 @@
                 <h3 class="text-[18px] font-bold text-[#111827] mt-1" id="del-bld-title">
                     Xóa tòa nhà này?
                 </h3>
-                <p class="text-[13px] text-[#6B7280] mt-1">
-                    Bạn có chắc chắn muốn xóa tòa nhà <strong>{{ $selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A' }}</strong>?
+                <p class="text-[13px] text-[#6B7280] mt-1" id="deleteBuildingMessage">
+                    Bạn có chắc chắn muốn xóa tòa nhà <strong>{{ $selectedBuilding->BuildingName ?? '—' }}</strong>?
                 </p>
             </div>
 
             <div class="px-6 py-4">
-                <div class="p-3.5 bg-rose-50 border border-rose-200 rounded-[8px] text-[13px] text-rose-700">
-                    Hệ thống chỉ cho phép xóa tòa nhà khi không còn căn hộ hoặc cư dân cư trú.
+                <div class="p-3.5 bg-rose-50 border border-rose-200 rounded-[8px] text-[13px] text-rose-700" id="deleteBuildingWarning">
+                    Hệ thống chỉ cho phép xóa tòa nhà khi không còn căn hộ trực thuộc. Các tầng trống của tòa sẽ được dọn dẹp theo tòa nhà.
                 </div>
             </div>
 
-            <div class="px-6 py-4 bg-[#F2F6F4] border-t border-[#E5E7EB] flex items-center justify-between rounded-b-[16px]">
-                <button
-                    type="button"
-                    onclick="closeDeleteBuildingModal()"
-                    class="h-[38px] px-5 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
-                >
-                    Hủy bỏ
-                </button>
-                <button
-                    type="button"
-                    onclick="confirmDeleteBuilding()"
-                    class="h-[38px] px-6 bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer shadow-sm"
-                >
-                    Xác nhận xóa tòa
-                </button>
-            </div>
+            <form id="deleteBuildingForm" method="POST" action="{{ isset($selectedBuilding) ? route('buildings.destroy', $selectedBuilding->BuildingId) : '#' }}">
+                @csrf
+                @method('DELETE')
+                <div class="px-6 py-4 bg-[#F2F6F4] border-t border-[#E5E7EB] flex items-center justify-between rounded-b-[16px]">
+                    <button
+                        type="button"
+                        onclick="closeDeleteBuildingModal()"
+                        class="h-[38px] px-5 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
+                    >
+                        Hủy bỏ
+                    </button>
+                    <button
+                        type="submit"
+                        id="deleteBuildingSubmitBtn"
+                        class="h-[38px] px-6 bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer shadow-sm"
+                    >
+                        Xác nhận xóa tòa
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
 
 <script>
-    let activeFloorIdToDelete = null;
+    function showAnimatedModal(modalId, backdropId, panelId) {
+        const modal = document.getElementById(modalId);
+        const backdrop = document.getElementById(backdropId);
+        const panel = document.getElementById(panelId);
+        if (!modal || !backdrop || !panel) return;
+
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+
+        requestAnimationFrame(() => {
+            backdrop.classList.remove('opacity-0');
+            backdrop.classList.add('opacity-100');
+            panel.classList.remove('opacity-0', 'scale-95');
+            panel.classList.add('opacity-100', 'scale-100');
+        });
+    }
+
+    function hideAnimatedModal(modalId, backdropId, panelId) {
+        const modal = document.getElementById(modalId);
+        const backdrop = document.getElementById(backdropId);
+        const panel = document.getElementById(panelId);
+        if (!modal || !backdrop || !panel) return;
+
+        backdrop.classList.remove('opacity-100');
+        backdrop.classList.add('opacity-0');
+        panel.classList.remove('opacity-100', 'scale-100');
+        panel.classList.add('opacity-0', 'scale-95');
+
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }, 200);
+    }
 
     // --- CREATE FLOOR MODAL ---
     function openCreateFloorModal() {
-        const modal = document.getElementById('createFloorModal');
-        const backdrop = document.getElementById('createFloorBackdrop');
-        const panel = document.getElementById('createFloorPanel');
+        const ctx = window.selectedBuildingContext;
+        if (!ctx) return;
 
-        modal.classList.remove('hidden');
-        document.body.classList.add('overflow-hidden');
+        const form = document.getElementById('createFloorForm');
+        if (form) form.action = `/buildings/${ctx.id}/floors`;
 
-        requestAnimationFrame(() => {
-            backdrop.classList.remove('opacity-0');
-            backdrop.classList.add('opacity-100');
-            panel.classList.remove('opacity-0', 'scale-95');
-            panel.classList.add('opacity-100', 'scale-100');
-        });
+        const subtitle = document.getElementById('createFloorSubtitle');
+        if (subtitle) subtitle.textContent = `Thêm tầng vào tòa nhà ${ctx.name}.`;
+
+        const bldInput = document.getElementById('create_floor_building_name');
+        if (bldInput) bldInput.value = ctx.name;
+
+        const numInput = document.getElementById('create_floor_number');
+        if (numInput) numInput.value = ctx.nextFloorNumber || 1;
+
+        const unitsInput = document.getElementById('create_floor_units');
+        if (unitsInput) unitsInput.value = 0;
+
+        const noteInput = document.getElementById('create_floor_note');
+        if (noteInput) noteInput.value = '';
+
+        showAnimatedModal('createFloorModal', 'createFloorBackdrop', 'createFloorPanel');
+        if (numInput) setTimeout(() => numInput.focus(), 60);
     }
 
     function closeCreateFloorModal() {
-        const modal = document.getElementById('createFloorModal');
-        const backdrop = document.getElementById('createFloorBackdrop');
-        const panel = document.getElementById('createFloorPanel');
-
-        backdrop.classList.remove('opacity-100');
-        backdrop.classList.add('opacity-0');
-        panel.classList.remove('opacity-100', 'scale-100');
-        panel.classList.add('opacity-0', 'scale-95');
-
-        setTimeout(() => {
-            modal.classList.add('hidden');
-            document.body.classList.remove('overflow-hidden');
-        }, 200);
-    }
-
-    function submitCreateFloor() {
-        const num = document.getElementById('create_floor_number').value;
-        const newId = Date.now().toString().slice(-4);
-        const bldName = "{{ $selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A' }}";
-
-        const tableContainer = document.querySelector('[data-name="Bảng dữ liệu"]');
-        if (tableContainer) {
-            const emptyEl = tableContainer.querySelector('.p-6.text-center');
-            if (emptyEl) emptyEl.remove();
-
-            const row = document.createElement('div');
-            row.id = `floor-row-${newId}`;
-            row.className = 'bg-white border-b last:border-b-0 border-[#E5E7EB] flex h-[48px] items-center text-[#374151] text-[13.5px] hover:bg-[#F9FBFA] transition-all animate-in fade-in duration-300';
-            row.innerHTML = `
-                <div class="w-[90px] min-w-[90px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal">${newId}</div>
-                <div class="flex-1 px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal truncate">${bldName}</div>
-                <div class="w-[173px] min-w-[173px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal floor-num">${num}</div>
-                <div class="w-[274px] min-w-[274px] px-3 h-full flex items-center space-x-2">
-                    <button type="button" onclick="openDetailFloorModal('${newId}', '${num}', '${bldName}')" class="text-[#0E4D3C] hover:underline cursor-pointer font-medium">Xem</button>
-                    <span class="text-[#9CA3AF]">/</span>
-                    <button type="button" onclick="openEditFloorModal('${newId}', '${num}')" class="text-[#0E4D3C] hover:underline cursor-pointer font-medium">Sửa</button>
-                    <span class="text-[#9CA3AF]">/</span>
-                    <button type="button" onclick="openDeleteFloorModal('${newId}', '${num}')" class="text-rose-600 hover:underline cursor-pointer font-medium">Xóa</button>
-                </div>
-            `;
-            tableContainer.appendChild(row);
-        }
-
-        closeCreateFloorModal();
-        if (window.showToast) {
-            window.showToast(`Đã thêm thành công Tầng ${num}!`);
-        }
+        hideAnimatedModal('createFloorModal', 'createFloorBackdrop', 'createFloorPanel');
     }
 
     // --- EDIT FLOOR MODAL ---
-    function openEditFloorModal(id, floorNum) {
-        document.getElementById('edit_floor_id').value = id;
-        document.getElementById('edit_floor_code_display').value = id;
-        document.getElementById('edit_floor_number').value = floorNum;
-        document.getElementById('editFloorSubtitle').innerText = `Cập nhật thông tin cho tầng ${floorNum} (Mã #${id}).`;
+    function openEditFloorModal(id) {
+        const floor = window.buildingFloorsMap?.[id];
+        if (!floor) return;
+
+        document.getElementById('edit_floor_id').value = floor.id;
+        document.getElementById('edit_floor_code_display').value = floor.id;
+        document.getElementById('edit_floor_building_display').value = floor.buildingName;
+        document.getElementById('edit_floor_number').value = floor.floorNumber;
+        document.getElementById('editFloorSubtitle').textContent = `Cập nhật thông tin cho Tầng ${floor.floorNumber} (Mã #${floor.id}).`;
+
         const form = document.getElementById('editFloorForm');
         if (form) {
-            form.action = `/floors/${id}`;
+            form.action = `/floors/${floor.id}`;
         }
 
-        const modal = document.getElementById('editFloorModal');
-        const backdrop = document.getElementById('editFloorBackdrop');
-        const panel = document.getElementById('editFloorPanel');
-
-        modal.classList.remove('hidden');
-        document.body.classList.add('overflow-hidden');
-
-        requestAnimationFrame(() => {
-            backdrop.classList.remove('opacity-0');
-            backdrop.classList.add('opacity-100');
-            panel.classList.remove('opacity-0', 'scale-95');
-            panel.classList.add('opacity-100', 'scale-100');
-        });
+        showAnimatedModal('editFloorModal', 'editFloorBackdrop', 'editFloorPanel');
+        setTimeout(() => document.getElementById('edit_floor_number')?.focus(), 60);
     }
 
     function closeEditFloorModal() {
-        const modal = document.getElementById('editFloorModal');
-        const backdrop = document.getElementById('editFloorBackdrop');
-        const panel = document.getElementById('editFloorPanel');
-
-        backdrop.classList.remove('opacity-100');
-        backdrop.classList.add('opacity-0');
-        panel.classList.remove('opacity-100', 'scale-100');
-        panel.classList.add('opacity-0', 'scale-95');
-
-        setTimeout(() => {
-            modal.classList.add('hidden');
-            document.body.classList.remove('overflow-hidden');
-        }, 200);
-    }
-
-    function submitEditFloor() {
-        const id = document.getElementById('edit_floor_id').value;
-        const newNum = document.getElementById('edit_floor_number').value;
-
-        const row = document.getElementById(`floor-row-${id}`);
-        if (row) {
-            const numEl = row.querySelector('.floor-num');
-            if (numEl) numEl.innerText = newNum;
-        }
-
-        closeEditFloorModal();
-        if (window.showToast) {
-            window.showToast(`Đã lưu thay đổi cho Tầng ${newNum} thành công!`);
-        }
+        hideAnimatedModal('editFloorModal', 'editFloorBackdrop', 'editFloorPanel');
     }
 
     // --- DELETE FLOOR MODAL ---
-    function openDeleteFloorModal(id, floorNum) {
-        activeFloorIdToDelete = id;
-        document.getElementById('deleteFloorMessage').innerHTML = `Bạn có chắc chắn muốn xóa <strong>Tầng ${floorNum}</strong> (Mã #${id})?`;
+    function openDeleteFloorModal(id) {
+        const floor = window.buildingFloorsMap?.[id];
+        if (!floor) return;
 
-        const modal = document.getElementById('deleteFloorModal');
-        const backdrop = document.getElementById('deleteFloorBackdrop');
-        const panel = document.getElementById('deleteFloorPanel');
+        document.getElementById('deleteFloorMessage').innerHTML =
+            `Bạn có chắc chắn muốn xóa <strong>Tầng ${floor.floorNumber}</strong> (Mã #${floor.id}) thuộc <strong>${floor.buildingName}</strong>?`;
 
-        modal.classList.remove('hidden');
-        document.body.classList.add('overflow-hidden');
+        const warningEl = document.getElementById('deleteFloorWarning');
+        const submitBtn = document.getElementById('deleteFloorSubmitBtn');
+        if (floor.apartmentsCount > 0) {
+            warningEl.innerHTML =
+                `Tầng này hiện đang có <strong>${floor.apartmentsCount} căn hộ</strong> trực thuộc. Không thể xóa tầng khi vẫn còn căn hộ!`;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        } else {
+            warningEl.textContent =
+                'Tầng này hiện chưa có căn hộ nào (0 căn). Bạn có thể xác nhận xóa an toàn.';
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
 
-        requestAnimationFrame(() => {
-            backdrop.classList.remove('opacity-0');
-            backdrop.classList.add('opacity-100');
-            panel.classList.remove('opacity-0', 'scale-95');
-            panel.classList.add('opacity-100', 'scale-100');
-        });
+        const form = document.getElementById('deleteFloorForm');
+        if (form) {
+            form.action = `/floors/${floor.id}`;
+        }
+
+        showAnimatedModal('deleteFloorModal', 'deleteFloorBackdrop', 'deleteFloorPanel');
     }
 
     function closeDeleteFloorModal() {
-        const modal = document.getElementById('deleteFloorModal');
-        const backdrop = document.getElementById('deleteFloorBackdrop');
-        const panel = document.getElementById('deleteFloorPanel');
-
-        backdrop.classList.remove('opacity-100');
-        backdrop.classList.add('opacity-0');
-        panel.classList.remove('opacity-100', 'scale-100');
-        panel.classList.add('opacity-0', 'scale-95');
-
-        setTimeout(() => {
-            modal.classList.add('hidden');
-            document.body.classList.remove('overflow-hidden');
-        }, 200);
-    }
-
-    function confirmDeleteFloor() {
-        if (!activeFloorIdToDelete) return;
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = `/floors/${activeFloorIdToDelete}`;
-        form.innerHTML = `@csrf @method('DELETE')`;
-        document.body.appendChild(form);
-        form.submit();
+        hideAnimatedModal('deleteFloorModal', 'deleteFloorBackdrop', 'deleteFloorPanel');
     }
 
     // --- DETAIL FLOOR MODAL ---
-    function openDetailFloorModal(id, floorNum, bldName) {
-        document.getElementById('detail_floor_title').innerText = `Chi tiết Tầng ${floorNum}`;
-        document.getElementById('detail_floor_id').innerText = id;
-        document.getElementById('detail_floor_num').innerText = `Tầng ${floorNum}`;
-        document.getElementById('detail_floor_building').innerText = bldName;
-        document.getElementById('detail_floor_apartments').innerText = `Gồm 8 căn hộ: ${floorNum.toString().padStart(2, '0')}01, ${floorNum.toString().padStart(2, '0')}02, ${floorNum.toString().padStart(2, '0')}03, ${floorNum.toString().padStart(2, '0')}04, ${floorNum.toString().padStart(2, '0')}05, ${floorNum.toString().padStart(2, '0')}06, ${floorNum.toString().padStart(2, '0')}07, ${floorNum.toString().padStart(2, '0')}08.`;
+    function openDetailFloorModal(id) {
+        const floor = window.buildingFloorsMap?.[id];
+        if (!floor) return;
 
-        const modal = document.getElementById('detailFloorModal');
-        const backdrop = document.getElementById('detailFloorBackdrop');
-        const panel = document.getElementById('detailFloorPanel');
+        document.getElementById('detail_floor_title').textContent = `Chi tiết Tầng ${floor.floorNumber}`;
+        document.getElementById('detail_floor_id').textContent = floor.id;
+        document.getElementById('detail_floor_num').textContent = `Tầng ${floor.floorNumber}`;
+        document.getElementById('detail_floor_building').textContent = floor.buildingName;
+        document.getElementById('detail_floor_apartments_label').textContent = `Căn hộ thuộc tầng (${floor.apartmentsCount})`;
 
-        modal.classList.remove('hidden');
-        document.body.classList.add('overflow-hidden');
+        const linkEl = document.getElementById('detail_floor_apartments_link');
+        if (linkEl) {
+            if (floor.apartmentsCount > 0) {
+                linkEl.href = `/apartments?building_id=${floor.buildingId}&floor_number=${floor.floorNumber}`;
+                linkEl.classList.remove('hidden');
+            } else {
+                linkEl.classList.add('hidden');
+            }
+        }
 
-        requestAnimationFrame(() => {
-            backdrop.classList.remove('opacity-0');
-            backdrop.classList.add('opacity-100');
-            panel.classList.remove('opacity-0', 'scale-95');
-            panel.classList.add('opacity-100', 'scale-100');
-        });
+        const container = document.getElementById('detail_floor_apartments');
+        container.innerHTML = '';
+
+        if (!floor.apartments || floor.apartments.length === 0) {
+            const emptySpan = document.createElement('span');
+            emptySpan.className = 'text-[#6B7280] italic';
+            emptySpan.textContent = 'Chưa có căn hộ nào trên tầng này.';
+            container.appendChild(emptySpan);
+        } else {
+            floor.apartments.forEach(apt => {
+                const badge = document.createElement('a');
+                badge.href = `/apartments/${apt.id}`;
+                const colorClass = apt.status === 'OCCUPIED'
+                    ? 'bg-[#E4EFE9] text-[#0E4D3C] border-[#B8D5C7]'
+                    : (apt.status === 'VACANT' || apt.status === 'AVAILABLE'
+                        ? 'bg-[#FFF4DB] text-[#8F5316] border-[#FDE68A]'
+                        : 'bg-[#F3F4F6] text-[#4B5563] border-[#E5E7EB]');
+                badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border text-xs font-semibold hover:opacity-85 transition-opacity ${colorClass}`;
+                badge.textContent = `${apt.number} · ${apt.statusLabel}`;
+                container.appendChild(badge);
+            });
+        }
+
+        showAnimatedModal('detailFloorModal', 'detailFloorBackdrop', 'detailFloorPanel');
     }
 
     function closeDetailFloorModal() {
-        const modal = document.getElementById('detailFloorModal');
-        const backdrop = document.getElementById('detailFloorBackdrop');
-        const panel = document.getElementById('detailFloorPanel');
-
-        backdrop.classList.remove('opacity-100');
-        backdrop.classList.add('opacity-0');
-        panel.classList.remove('opacity-100', 'scale-100');
-        panel.classList.add('opacity-0', 'scale-95');
-
-        setTimeout(() => {
-            modal.classList.add('hidden');
-            document.body.classList.remove('overflow-hidden');
-        }, 200);
+        hideAnimatedModal('detailFloorModal', 'detailFloorBackdrop', 'detailFloorPanel');
     }
 
     // --- DELETE BUILDING MODAL ---
     function openDeleteBuildingModal() {
-        const modal = document.getElementById('deleteBuildingModal');
-        const backdrop = document.getElementById('deleteBuildingBackdrop');
-        const panel = document.getElementById('deleteBuildingPanel');
+        const ctx = window.selectedBuildingContext;
+        if (!ctx) return;
 
-        modal.classList.remove('hidden');
-        document.body.classList.add('overflow-hidden');
+        document.getElementById('deleteBuildingMessage').innerHTML =
+            `Bạn có chắc chắn muốn xóa tòa nhà <strong>${ctx.name}</strong>?`;
 
-        requestAnimationFrame(() => {
-            backdrop.classList.remove('opacity-0');
-            backdrop.classList.add('opacity-100');
-            panel.classList.remove('opacity-0', 'scale-95');
-            panel.classList.add('opacity-100', 'scale-100');
-        });
+        const warningEl = document.getElementById('deleteBuildingWarning');
+        const submitBtn = document.getElementById('deleteBuildingSubmitBtn');
+        if (ctx.apartmentsCount > 0) {
+            warningEl.innerHTML =
+                `Tòa nhà này hiện còn <strong>${ctx.apartmentsCount} căn hộ</strong> trực thuộc. Không thể xóa tòa nhà khi vẫn còn căn hộ!`;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        } else {
+            warningEl.innerHTML =
+                `Tòa nhà hiện có <strong>${ctx.floorsCount} tầng trống</strong> (0 căn hộ). Khi xác nhận, tòa nhà và các tầng trống thuộc tòa sẽ được xóa cùng lúc.`;
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        const form = document.getElementById('deleteBuildingForm');
+        if (form) {
+            form.action = `/buildings/${ctx.id}`;
+        }
+
+        showAnimatedModal('deleteBuildingModal', 'deleteBuildingBackdrop', 'deleteBuildingPanel');
     }
 
     function closeDeleteBuildingModal() {
-        const modal = document.getElementById('deleteBuildingModal');
-        const backdrop = document.getElementById('deleteBuildingBackdrop');
-        const panel = document.getElementById('deleteBuildingPanel');
-
-        backdrop.classList.remove('opacity-100');
-        backdrop.classList.add('opacity-0');
-        panel.classList.remove('opacity-100', 'scale-100');
-        panel.classList.add('opacity-0', 'scale-95');
-
-        setTimeout(() => {
-            modal.classList.add('hidden');
-            document.body.classList.remove('overflow-hidden');
-        }, 200);
+        hideAnimatedModal('deleteBuildingModal', 'deleteBuildingBackdrop', 'deleteBuildingPanel');
     }
 
-    function confirmDeleteBuilding() {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = `/buildings/{{ $selectedBuilding->BuildingId ?? 1 }}`;
-        form.innerHTML = `@csrf @method('DELETE')`;
-        document.body.appendChild(form);
-        form.submit();
-    }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeCreateFloorModal();
+            closeEditFloorModal();
+            closeDeleteFloorModal();
+            closeDetailFloorModal();
+            closeDeleteBuildingModal();
+        }
+    });
 </script>

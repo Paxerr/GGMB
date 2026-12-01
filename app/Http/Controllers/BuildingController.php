@@ -3,45 +3,32 @@
 namespace App\Http\Controllers;
 
 use App\DTOs\BuildingDTO;
-use App\Exceptions\BusinessException;
 use App\Http\Requests\Building\StoreBuildingRequest;
+use App\Http\Requests\Building\StoreFloorRequest;
 use App\Http\Requests\Building\UpdateBuildingRequest;
-use App\Models\Apartment;
+use App\Http\Requests\Building\UpdateFloorRequest;
 use App\Models\Building;
 use App\Models\Floor;
+use App\Services\BuildingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class BuildingController extends Controller
 {
+    public function __construct(
+        private readonly BuildingService $buildingService
+    ) {}
+
     /**
      * Hiển thị danh sách Tòa & tầng (SCR-BLD-01).
      */
     public function index(Request $request): View
     {
-        $buildings = Cache::remember('cache_lookup_buildings', 3600, fn () => Building::where('IsDeleted', false)->orderBy('BuildingId')->get());
-        $selectedBuildingId = $request->query('building_id', $buildings->first()?->BuildingId);
+        $buildingId = $request->filled('building_id') ? (int) $request->query('building_id') : null;
 
-        $selectedBuilding = $selectedBuildingId
-            ? ($buildings->firstWhere('BuildingId', (int) $selectedBuildingId) ?? $buildings->first())
-            : null;
-
-        $floors = $selectedBuilding
-            ? Floor::with('building')
-                ->where('BuildingId', $selectedBuilding->BuildingId)
-                ->where('IsDeleted', false)
-                ->orderBy('FloorNumber')
-                ->get()
-            : collect([]);
-
-        return view('buildings.index', [
-            'buildings' => $buildings,
-            'selectedBuilding' => $selectedBuilding,
-            'floors' => $floors,
-        ]);
+        return view('buildings.index', $this->buildingService->getBuildingsWithFloors($buildingId));
     }
 
     /**
@@ -57,23 +44,21 @@ class BuildingController extends Controller
      */
     public function store(StoreBuildingRequest $request): RedirectResponse|JsonResponse
     {
-        $dto = BuildingDTO::fromRequest($request);
-
-        $building = Building::create($dto->toModelArray());
-
-        Cache::forget('cache_lookup_buildings');
-        Cache::forget('dashboard_stats');
+        $building = $this->buildingService->createBuilding(BuildingDTO::fromRequest($request));
+        $message = "Tòa nhà '{$building->BuildingName}' đã được tạo thành công.";
+        $redirectUrl = route('buildings.index', ['building_id' => $building->BuildingId]);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Tòa nhà '{$building->BuildingName}' đã được tạo thành công.",
+                'message' => $message,
                 'data' => $building,
+                'redirect' => $redirectUrl,
             ]);
         }
 
-        return redirect()->route('buildings.index', ['building_id' => $building->BuildingId])
-            ->with('status', "Tòa nhà '{$building->BuildingName}' đã được tạo thành công.");
+        return redirect($redirectUrl)
+            ->with('status', $message);
     }
 
     /**
@@ -91,23 +76,20 @@ class BuildingController extends Controller
      */
     public function update(UpdateBuildingRequest $request, Building $building): RedirectResponse|JsonResponse
     {
-        $dto = BuildingDTO::fromRequest($request);
-
-        $building->update($dto->toModelArray());
-
-        Cache::forget('cache_lookup_buildings');
-        Cache::forget('dashboard_stats');
+        $building = $this->buildingService->updateBuilding($building, BuildingDTO::fromRequest($request));
+        $message = "Tòa nhà '{$building->BuildingName}' đã được cập nhật thành công.";
+        $redirectUrl = route('buildings.index', ['building_id' => $building->BuildingId]);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Tòa nhà '{$building->BuildingName}' đã được cập nhật thành công.",
+                'message' => $message,
                 'data' => $building,
             ]);
         }
 
-        return redirect()->route('buildings.index', ['building_id' => $building->BuildingId])
-            ->with('status', "Tòa nhà '{$building->BuildingName}' đã được cập nhật thành công.");
+        return redirect($redirectUrl)
+            ->with('status', $message);
     }
 
     /**
@@ -115,104 +97,66 @@ class BuildingController extends Controller
      */
     public function destroy(Building $building): RedirectResponse|JsonResponse
     {
-        $hasApartments = Apartment::whereHas('floor', function ($q) use ($building): void {
-            $q->where('BuildingId', $building->BuildingId)->where('IsDeleted', false);
-        })->where('IsDeleted', false)->exists();
-
-        if ($hasApartments) {
-            throw new BusinessException("Không thể xóa tòa nhà '{$building->BuildingName}': Vẫn còn căn hộ trực thuộc.");
-        }
-
-        $name = $building->BuildingName;
-        $building->delete();
-
-        Cache::forget('cache_lookup_buildings');
-        Cache::forget('dashboard_stats');
+        $name = $this->buildingService->deleteBuilding($building);
+        $message = "Đã xóa tòa nhà '{$name}' thành công.";
 
         if (request()->expectsJson() || request()->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Đã xóa tòa nhà '{$name}' thành công.",
+                'message' => $message,
+                'redirect' => route('buildings.index'),
             ]);
         }
 
         return redirect()->route('buildings.index')
-            ->with('status', "Đã xóa tòa nhà '{$name}' thành công.");
+            ->with('status', $message);
     }
 
     /**
      * Thêm tầng mới cho tòa nhà.
      */
-    public function storeFloor(Request $request, Building $building): RedirectResponse|JsonResponse
+    public function storeFloor(StoreFloorRequest $request, Building $building): RedirectResponse|JsonResponse
     {
-        $floorNumber = (int) $request->input('floor_number', $request->input('FloorNumber'));
-        if ($floorNumber <= 0) {
-            throw new BusinessException('Số tầng không hợp lệ.');
-        }
+        $floorNumber = (int) $request->validated('floor_number');
+        $unitCount = (int) ($request->validated('unit_count') ?? 0);
+        $note = $request->validated('note');
 
-        $exists = Floor::where('BuildingId', $building->BuildingId)
-            ->where('FloorNumber', $floorNumber)
-            ->where('IsDeleted', false)
-            ->exists();
-
-        if ($exists) {
-            throw new BusinessException("Tầng {$floorNumber} đã tồn tại trong tòa {$building->BuildingName}.");
-        }
-
-        $floor = Floor::create([
-            'BuildingId' => $building->BuildingId,
-            'FloorNumber' => $floorNumber,
-            'IsDeleted' => false,
-        ]);
-
-        Cache::forget('cache_lookup_buildings');
+        $floor = $this->buildingService->createFloor($building, $floorNumber, $unitCount, $note);
+        $message = $unitCount > 0
+            ? "Đã thêm Tầng {$floorNumber} và {$unitCount} căn hộ trống vào tòa {$building->BuildingName} thành công."
+            : "Đã thêm Tầng {$floorNumber} vào tòa {$building->BuildingName} thành công.";
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Đã thêm Tầng {$floorNumber} vào tòa {$building->BuildingName} thành công.",
+                'message' => $message,
                 'data' => $floor,
             ]);
         }
 
         return redirect()->route('buildings.index', ['building_id' => $building->BuildingId])
-            ->with('status', "Đã thêm Tầng {$floorNumber} vào tòa {$building->BuildingName} thành công.");
+            ->with('status', $message);
     }
 
     /**
      * Cập nhật thông tin tầng.
      */
-    public function updateFloor(Request $request, Floor $floor): RedirectResponse|JsonResponse
+    public function updateFloor(UpdateFloorRequest $request, Floor $floor): RedirectResponse|JsonResponse
     {
-        $floorNumber = (int) $request->input('floor_number', $request->input('FloorNumber'));
-        if ($floorNumber <= 0) {
-            throw new BusinessException('Số tầng không hợp lệ.');
-        }
-
-        $exists = Floor::where('BuildingId', $floor->BuildingId)
-            ->where('FloorNumber', $floorNumber)
-            ->where('FloorId', '!=', $floor->FloorId)
-            ->where('IsDeleted', false)
-            ->exists();
-
-        if ($exists) {
-            throw new BusinessException("Tầng {$floorNumber} đã tồn tại trong tòa nhà này.");
-        }
-
-        $floor->update(['FloorNumber' => $floorNumber]);
-
-        Cache::forget('cache_lookup_buildings');
+        $floorNumber = (int) $request->validated('floor_number');
+        $floor = $this->buildingService->updateFloor($floor, $floorNumber);
+        $message = "Đã cập nhật Tầng {$floorNumber} thành công.";
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Đã cập nhật Tầng {$floorNumber} thành công.",
+                'message' => $message,
                 'data' => $floor,
             ]);
         }
 
         return redirect()->route('buildings.index', ['building_id' => $floor->BuildingId])
-            ->with('status', "Đã cập nhật Tầng {$floorNumber} thành công.");
+            ->with('status', $message);
     }
 
     /**
@@ -220,28 +164,18 @@ class BuildingController extends Controller
      */
     public function destroyFloor(Floor $floor): RedirectResponse|JsonResponse
     {
-        $hasApartments = Apartment::where('FloorId', $floor->FloorId)
-            ->where('IsDeleted', false)
-            ->exists();
-
-        if ($hasApartments) {
-            throw new BusinessException("Không thể xóa Tầng {$floor->FloorNumber}: Vẫn còn căn hộ trên tầng này.");
-        }
-
         $bldId = $floor->BuildingId;
-        $num = $floor->FloorNumber;
-        $floor->delete();
-
-        Cache::forget('cache_lookup_buildings');
+        $num = $this->buildingService->deleteFloor($floor);
+        $message = "Đã xóa Tầng {$num} thành công.";
 
         if (request()->expectsJson() || request()->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Đã xóa Tầng {$num} thành công.",
+                'message' => $message,
             ]);
         }
 
         return redirect()->route('buildings.index', ['building_id' => $bldId])
-            ->with('status', "Đã xóa Tầng {$num} thành công.");
+            ->with('status', $message);
     }
 }

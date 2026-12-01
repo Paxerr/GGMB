@@ -66,9 +66,9 @@
                     Căn hộ phát sinh sự cố <span class="text-rose-500">*</span>
                 </label>
                 <div class="relative">
-                    <input type="text" value="Căn 0101 · thuộc hồ sơ của bạn" readonly class="w-full h-[42px] px-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px] text-[13px] text-[#6B7280] select-none cursor-not-allowed font-medium">
+                    <input type="text" value="{{ isset($apartment) && $apartment ? "Căn {$apartment->ApartmentNumber} · {$apartment->floor?->building?->BuildingName}" : 'Chưa gán căn hộ' }}" readonly class="w-full h-[42px] px-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px] text-[13px] text-[#6B7280] select-none cursor-not-allowed font-medium">
                     <div class="absolute right-3.5 top-2.5 text-[#0E4D3C] text-[12px] font-semibold flex items-center gap-1">
-                        <span>✓ Đã xác thực</span>
+                        <span>{{ isset($apartment) && $apartment ? '✓ Đã xác thực' : '—' }}</span>
                     </div>
                 </div>
             </div>

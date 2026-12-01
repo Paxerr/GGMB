@@ -28,10 +28,14 @@
             </button>
         </div>
         <h2 id="drawer-title" class="text-[20px] font-bold text-[#111827] mt-1">
-            Căn hộ {{ $selectedApartment->ApartmentNumber ?? '0101' }}
+            Căn hộ {{ $selectedApartment->ApartmentNumber ?? '—' }}
         </h2>
         <p id="drawer-subtitle" class="text-[13px] text-[#6B7280] mt-0.5">
-            ApartmentId = {{ $selectedApartment->ApartmentId ?? '1' }} · FloorId = {{ $selectedApartment->FloorId ?? '1' }} · {{ isset($selectedApartment) ? $selectedApartment->status_label : 'Đang ở' }} <span class="sr-only">{{ $selectedApartment->Status ?? 'OCCUPIED' }}</span>
+            @if (isset($selectedApartment))
+                ApartmentId = {{ $selectedApartment->ApartmentId }} · Tầng {{ $selectedApartment->floor->FloorNumber ?? $selectedApartment->FloorId }} ({{ $selectedApartment->floor->building->BuildingName ?? '—' }}) · {{ $selectedApartment->status_label }} <span class="sr-only">{{ $selectedApartment->Status }}</span>
+            @else
+                —
+            @endif
         </p>
     </div>
 
@@ -45,7 +49,7 @@
                     Số căn · ApartmentNumber
                 </label>
                 <div id="drawer-apartment-number" class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] font-bold text-[#111827] flex items-center">
-                    {{ $selectedApartment->ApartmentNumber ?? '0101' }}
+                    {{ $selectedApartment->ApartmentNumber ?? '—' }}
                 </div>
             </div>
 
@@ -55,7 +59,7 @@
                     Mô tả · Description
                 </label>
                 <div id="drawer-apartment-desc" class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#374151] flex items-center truncate">
-                    {{ $selectedApartment->Description ?? 'Căn hộ tầng 1, số 01' }}
+                    {{ $selectedApartment->Description ?? '—' }}
                 </div>
             </div>
         </div>
@@ -88,7 +92,7 @@
                                     {{ $res->user->FullName ?? '—' }}
                                 </div>
                                 <div class="w-[190px] min-w-[190px] px-3 border-r border-[#E5E7EB] h-full flex items-center text-[#6B7280]">
-                                    {{ $res->StartDate ? \Carbon\Carbon::parse($res->StartDate)->format('d/m/Y') : '01/01/2024' }}
+                                    {{ $res->StartDate ? \Carbon\Carbon::parse($res->StartDate)->format('d/m/Y') : '—' }}
                                 </div>
                                 <div class="flex-1 px-3 h-full flex items-center">
                                     <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] {{ $res->Status === 'ACTIVE' ? 'bg-[#E4EFE9] text-[#0E4D3C]' : 'bg-gray-100 text-[#6B7280]' }}">
@@ -99,18 +103,8 @@
                             </div>
                         @endforeach
                     @else
-                        <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[44px] items-center text-[13px] text-[#374151]">
-                            <div class="w-[260px] min-w-[260px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827]">
-                                Nguyễn An
-                            </div>
-                            <div class="w-[190px] min-w-[190px] px-3 border-r border-[#E5E7EB] h-full flex items-center text-[#6B7280]">
-                                01/01/2024
-                            </div>
-                            <div class="flex-1 px-3 h-full flex items-center">
-                                <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] bg-[#E4EFE9] text-[#0E4D3C]">
-                                    ACTIVE
-                                </span>
-                            </div>
+                        <div class="p-4 text-center text-[13px] text-[#6B7280]">
+                            Chưa có cư dân liên kết
                         </div>
                     @endif
                 </div>
@@ -126,51 +120,57 @@
                 @if (isset($selectedApartment) && $selectedApartment->vehicles->isNotEmpty())
                     {{ $selectedApartment->vehicles->map(fn($v) => "{$v->LicensePlate} / {$v->VehicleType}")->join(' · ') }}
                 @else
-                    29A-10001 / MOTORBIKE
+                    Không có phương tiện đăng ký
                 @endif
             </div>
         </div>
 
         <!-- Chỉ số Điện / Nước -->
         <div data-name="Chỉ số">
+            @php
+                $drawerPeriod = null;
+                $drawerMeterParts = [];
+                if (isset($selectedApartment) && $selectedApartment->meterReadings->isNotEmpty()) {
+                    $drawerPeriod = $selectedApartment->meterReadings->sortByDesc('BillingPeriod')->first()?->BillingPeriod;
+                    $periodReadings = $drawerPeriod
+                        ? $selectedApartment->meterReadings->where('BillingPeriod', $drawerPeriod)
+                        : $selectedApartment->meterReadings;
+                    $elec = $periodReadings->first(fn($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'điện'));
+                    $water = $periodReadings->first(fn($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'nước'));
+                    if ($elec) {
+                        $drawerMeterParts[] = "Điện: " . (int)$elec->PreviousReading . " → " . (int)$elec->CurrentReading . " = " . (int)$elec->Consumption;
+                    }
+                    if ($water) {
+                        $drawerMeterParts[] = "Nước: " . (int)$water->PreviousReading . " → " . (int)$water->CurrentReading . " = " . (int)$water->Consumption;
+                    }
+                }
+            @endphp
             <div id="drawer-meter-title" class="text-[12px] font-semibold uppercase text-[#374151] tracking-wide mb-2">
-                ĐIỆN / NƯỚC · 02/2026
+                ĐIỆN / NƯỚC{{ $drawerPeriod ? " · {$drawerPeriod}" : '' }}
             </div>
             <div id="drawer-meter-readings" class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] font-semibold">
-                @if (isset($selectedApartment) && $selectedApartment->meterReadings->isNotEmpty())
-                    @php
-                        $elec = $selectedApartment->meterReadings->first(fn($m) => str_contains(strtolower($m->feeType->Name ?? ''), 'điện'));
-                        $water = $selectedApartment->meterReadings->first(fn($m) => str_contains(strtolower($m->feeType->Name ?? ''), 'nước'));
-                        $parts = [];
-                        if ($elec) {
-                            $parts[] = "Điện: " . (int)$elec->PreviousReading . " → " . (int)$elec->CurrentReading . " = " . (int)$elec->Consumption;
-                        }
-                        if ($water) {
-                            $parts[] = "Nước: " . (int)$water->PreviousReading . " → " . (int)$water->CurrentReading . " = " . (int)$water->Consumption;
-                        }
-                    @endphp
-                    {{ count($parts) > 0 ? implode(' / ', $parts) : 'Điện: 103 → 142 = 39 / Nước: 41 → 48 = 7' }}
-                @else
-                    Điện: 103 → 142 = 39 / Nước: 41 → 48 = 7
-                @endif
+                {{ count($drawerMeterParts) > 0 ? implode(' / ', $drawerMeterParts) : 'Chưa có chỉ số điện/nước.' }}
             </div>
         </div>
 
         <!-- Ghi chú nghiệp vụ · Nợ phí -->
         <div data-name="Ghi chú nghiệp vụ - Nợ phí">
-            <div id="drawer-debt-note" class="p-3.5 bg-[#FEF3C7] border border-[#FDE68A] rounded-[8px] text-[13px] text-[#92400E] font-medium">
-                @if (isset($selectedApartment) && $selectedApartment->invoices->isNotEmpty())
+            @php
+                $drawerUnpaid = isset($selectedApartment)
+                    ? $selectedApartment->invoices->whereIn('Status', ['UNPAID', 'OVERDUE'])
+                    : collect([]);
+            @endphp
+            <div
+                id="drawer-debt-note"
+                class="p-3.5 rounded-[8px] text-[13px] font-medium border {{ $drawerUnpaid->isNotEmpty() ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#92400E]' : 'bg-[#E6F5EC] border-[#C3E6CB] text-[#16734B]' }}"
+            >
+                @if ($drawerUnpaid->isNotEmpty())
                     @php
-                        $unpaid = $selectedApartment->invoices->whereIn('Status', ['UNPAID', 'OVERDUE']);
-                        $totalDebt = $unpaid->sum('TotalAmount');
+                        $totalDebt = $drawerUnpaid->sum('TotalAmount');
                     @endphp
-                    @if ($unpaid->isNotEmpty())
-                        NỢ PHÍ: {{ number_format($totalDebt, 0, ',', '.') }} đ · InvoiceId {{ $unpaid->pluck('InvoiceId')->join(' và ') }}; mỗi kỳ {{ number_format($unpaid->first()->TotalAmount ?? 842500, 0, ',', '.') }} đ, Status {{ $unpaid->pluck('Status')->unique()->join(', ') }}
-                    @else
-                        Không có nợ phí phát sinh.
-                    @endif
+                    NỢ PHÍ: {{ number_format($totalDebt, 0, ',', '.') }} đ · InvoiceId {{ $drawerUnpaid->pluck('InvoiceId')->join(', ') }} ({{ $drawerUnpaid->pluck('Status')->unique()->join(', ') }})
                 @else
-                    NỢ PHÍ: 1.685.000 đ · InvoiceId 1 và 21; mỗi kỳ 842.500 đ, Status UNPAID
+                    Không có nợ phí phát sinh.
                 @endif
             </div>
         </div>
@@ -179,9 +179,9 @@
         <div data-name="Ghi chú nghiệp vụ - Hệ thống">
             <div id="drawer-audit-note" class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[12px] text-[#6B7280]">
                 @if (isset($selectedApartment))
-                    CreatedAt: {{ $selectedApartment->CreatedAt ?? 'tự sinh' }} · UpdatedAt: {{ $selectedApartment->UpdatedAt ?? 'NULL' }} · IsDeleted: {{ $selectedApartment->IsDeleted ? 'TRUE' : 'FALSE' }} · DeletedAt: {{ $selectedApartment->DeletedAt ?? 'NULL' }}
+                    CreatedAt: {{ $selectedApartment->CreatedAt ?? '—' }} · UpdatedAt: {{ $selectedApartment->UpdatedAt ?? '—' }} · IsDeleted: {{ $selectedApartment->IsDeleted ? 'TRUE' : 'FALSE' }}
                 @else
-                    CreatedAt tự sinh · UpdatedAt NULL · IsDeleted FALSE · DeletedAt NULL
+                    —
                 @endif
             </div>
         </div>
@@ -199,7 +199,7 @@
         <button
             type="button"
             id="drawer-edit-btn"
-            onclick="const aptId = window.currentDrawerApartmentId || ({{ $selectedApartment->ApartmentId ?? '1' }}); closeApartmentDrawer(); openEditApartmentModal(aptId);"
+            onclick="const aptId = window.currentDrawerApartmentId || {{ $selectedApartment->ApartmentId ?? 'null' }}; if(aptId) { closeApartmentDrawer(); openEditApartmentModal(aptId); }"
             class="h-[38px] px-6 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white rounded-[8px] font-semibold text-[13px] transition-colors cursor-pointer flex items-center justify-center select-none shadow-sm"
         >
             Chỉnh sửa

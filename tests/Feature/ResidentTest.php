@@ -8,6 +8,7 @@ use App\Models\Building;
 use App\Models\Floor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class ResidentTest extends TestCase
@@ -403,5 +404,120 @@ class ResidentTest extends TestCase
         $response->assertSee('Căn hộ');
         $response->assertSee('Tạo cư dân');
         $response->assertSee('THÔNG TIN LIÊN QUAN');
+    }
+
+    /**
+     * Kiểm tra trang /residents chứa popup Chi tiết & Chỉnh sửa và nút Tìm.
+     */
+    public function test_resident_index_renders_detail_and_edit_popups(): void
+    {
+        $response = $this->get('/residents');
+
+        $response->assertStatus(200);
+        $response->assertSee('residentDetailDrawer');
+        $response->assertSee('editResidentModal');
+        $response->assertSee('statusResidentModal');
+        $response->assertSee('createResidentModal');
+    }
+
+    /**
+     * Kiểm tra AJAX cập nhật cư dân (kèm đổi mật khẩu & chuyển căn hộ đồng bộ trạng thái căn cũ/mới).
+     */
+    public function test_ajax_update_resident_updates_password_and_syncs_apartments(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $aptOld = Apartment::factory()->create(['FloorId' => $floor->FloorId, 'ApartmentNumber' => '0101', 'Status' => 'OCCUPIED']);
+        $aptNew = Apartment::factory()->create(['FloorId' => $floor->FloorId, 'ApartmentNumber' => '0102', 'Status' => 'VACANT']);
+
+        $user = User::factory()->create([
+            'FullName' => 'Nguyễn Cư Dân',
+            'Role' => 'RESIDENT',
+            'Status' => 'ACTIVE',
+        ]);
+
+        $residencyOld = ApartmentResident::factory()->create([
+            'ApartmentId' => $aptOld->ApartmentId,
+            'UserId' => $user->UserId,
+            'Status' => 'ACTIVE',
+        ]);
+
+        $response = $this->putJson('/residents/'.$user->UserId, [
+            'full_name' => 'Nguyễn Cư Dân Mới',
+            'password' => 'newpass123',
+            'apartment_id' => $aptNew->ApartmentId,
+        ]);
+
+        $response->assertStatus(200)->assertJsonPath('success', true);
+
+        $user->refresh();
+        $this->assertSame('Nguyễn Cư Dân Mới', $user->FullName);
+        $this->assertTrue(Hash::check('newpass123', $user->PasswordHash));
+
+        $this->assertDatabaseHas('ApartmentResident', [
+            'ApartmentResidentId' => $residencyOld->ApartmentResidentId,
+            'Status' => 'INACTIVE',
+        ]);
+        $this->assertDatabaseHas('Apartment', [
+            'ApartmentId' => $aptOld->ApartmentId,
+            'Status' => 'VACANT',
+        ]);
+        $this->assertDatabaseHas('Apartment', [
+            'ApartmentId' => $aptNew->ApartmentId,
+            'Status' => 'OCCUPIED',
+        ]);
+    }
+
+    /**
+     * Kiểm tra AJAX đổi trạng thái cư trú không gây TypeError, không sửa nhầm lịch sử cũ và đồng bộ trạng thái căn hộ.
+     */
+    public function test_ajax_update_status_preserves_historical_residencies_and_syncs_apartment(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $aptHistory = Apartment::factory()->create(['FloorId' => $floor->FloorId, 'ApartmentNumber' => '0101', 'Status' => 'VACANT']);
+        $aptCurrent = Apartment::factory()->create(['FloorId' => $floor->FloorId, 'ApartmentNumber' => '0102', 'Status' => 'OCCUPIED']);
+
+        $user = User::factory()->create([
+            'FullName' => 'Trần Lịch Sử',
+            'Role' => 'RESIDENT',
+            'Status' => 'ACTIVE',
+        ]);
+
+        $oldResidency = ApartmentResident::factory()->create([
+            'ApartmentId' => $aptHistory->ApartmentId,
+            'UserId' => $user->UserId,
+            'Status' => 'INACTIVE',
+            'EndDate' => '2025-01-01',
+        ]);
+
+        $currentResidency = ApartmentResident::factory()->create([
+            'ApartmentId' => $aptCurrent->ApartmentId,
+            'UserId' => $user->UserId,
+            'Status' => 'ACTIVE',
+            'EndDate' => null,
+        ]);
+
+        // Đổi sang INACTIVE -> căn hiện tại về VACANT
+        $this->patchJson('/residents/'.$user->UserId.'/status', ['Status' => 'INACTIVE'])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('Apartment', ['ApartmentId' => $aptCurrent->ApartmentId, 'Status' => 'VACANT']);
+
+        // Kích hoạt lại ACTIVE -> chỉ kích hoạt bản ghi gần nhất (aptCurrent), giữ nguyên oldResidency là INACTIVE
+        $this->patchJson('/residents/'.$user->UserId.'/status', ['Status' => 'ACTIVE'])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('ApartmentResident', [
+            'ApartmentResidentId' => $oldResidency->ApartmentResidentId,
+            'Status' => 'INACTIVE',
+        ]);
+        $this->assertDatabaseHas('ApartmentResident', [
+            'ApartmentResidentId' => $currentResidency->ApartmentResidentId,
+            'Status' => 'ACTIVE',
+        ]);
+        $this->assertDatabaseHas('Apartment', ['ApartmentId' => $aptCurrent->ApartmentId, 'Status' => 'OCCUPIED']);
     }
 }
