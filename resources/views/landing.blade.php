@@ -11,7 +11,7 @@
         'RESIDENT' => 'Vào Cổng cư dân',
         'TECHNICIAN' => 'Vào Cổng kỹ thuật',
         'MANAGER', 'SUPPORT', 'ADMIN' => 'Vào Bảng điều khiển',
-        default => 'Đăng nhập hệ thống',
+        default => 'Đăng nhập',
     };
 @endphp
 <!DOCTYPE html>
@@ -20,7 +20,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="GGMB Residence — Chuẩn mực sống tinh tế và nghệ thuật vận hành khu căn hộ hiện đại.">
-    <title>GGMB Residence — Nghệ Thuật Vận Hành Không Gian Sống</title>
+    <title>GGMB Residence — Chuẩn Mực Không Gian Sống</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,11 +35,9 @@
     <style>
         :root {
             --ivory: #F7F5F0;
-            --ivory-warm: #EFECE4;
             --forest: #0E3A2F;
-            --forest-deep: #09261E;
-            --brass: #B89352;
-            --ink: #1C2421;
+            --brass: #C29B59;
+            --ink: #18201D;
         }
 
         body {
@@ -64,7 +62,7 @@
             inset: 0;
             opacity: 0;
             pointer-events: none;
-            transform: scale(1.035);
+            transform: scale(1.03);
             transition:
                 opacity 1.25s cubic-bezier(0.22, 1, 0.36, 1),
                 transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
@@ -79,14 +77,14 @@
 
         .deck-slide.is-prev {
             opacity: 0;
-            transform: scale(0.975);
+            transform: scale(0.98);
             z-index: 5;
         }
 
-        /* Staggered Editorial Entrance (Slow & Graceful) */
+        /* Staggered Editorial Entrance */
         .deck-slide .slide-anim {
             opacity: 0;
-            transform: translateY(26px);
+            transform: translateY(24px);
             transition:
                 opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1),
                 transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
@@ -97,50 +95,46 @@
             transform: translateY(0);
         }
 
-        .deck-slide.is-active .slide-d1 { transition-delay: 0.18s; }
-        .deck-slide.is-active .slide-d2 { transition-delay: 0.36s; }
-        .deck-slide.is-active .slide-d3 { transition-delay: 0.54s; }
-        .deck-slide.is-active .slide-d4 { transition-delay: 0.72s; }
+        .deck-slide.is-active .slide-d1 { transition-delay: 0.16s; }
+        .deck-slide.is-active .slide-d2 { transition-delay: 0.34s; }
+        .deck-slide.is-active .slide-d3 { transition-delay: 0.52s; }
+        .deck-slide.is-active .slide-d4 { transition-delay: 0.70s; }
 
         /* Ultra-Slow Ken Burns Photography */
         .deck-slide .slide-photo {
-            transform: scale(1.02);
+            transform: scale(1.01);
             transition: transform 1.2s ease;
         }
         .deck-slide.is-active .slide-photo {
-            transform: scale(1.09);
-            transition: transform 16s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transform: scale(1.08);
+            transition: transform 18s cubic-bezier(0.25, 0.46, 0.45, 0.94);
         }
     </style>
 </head>
 <body class="h-screen w-screen overflow-hidden relative selection:bg-[#0E3A2F] selection:text-[#F7F5F0]">
 
     <!-- ========================================================= -->
-    <!-- TOP ARCHITECTURAL HEADER                                  -->
+    <!-- EDGE-TO-EDGE MINIMALIST HEADER                            -->
     <!-- ========================================================= -->
-    <header class="fixed top-6 inset-x-0 z-30 px-6 sm:px-12 flex items-center justify-between pointer-events-none">
-        <!-- Brand -->
-        <a href="{{ route('home') }}" class="pointer-events-auto flex items-center gap-3 px-4 py-2 rounded-full bg-white/85 backdrop-blur-md border border-[#1C2421]/10 shadow-sm hover:border-[#B89352] transition-all">
-            <div class="w-7 h-7 rounded-full bg-[#0E3A2F] flex items-center justify-center">
+    <header class="fixed top-0 inset-x-0 z-30 px-6 sm:px-10 lg:px-14 h-20 flex items-center justify-between pointer-events-none">
+        <a href="{{ route('home') }}" class="pointer-events-auto inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/90 backdrop-blur-md border border-[#18201D]/10 shadow-sm hover:border-[#C29B59] transition-all">
+            <span class="w-6 h-6 rounded-full bg-[#0E3A2F] flex items-center justify-center">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 48 48" fill="none">
-                    <path d="M10 33V18C10 13.5 13.5 11.5 16.5 14L24 21.5L31.5 14C34.5 11.5 38 13.5 38 18V33" stroke="#E8DFCE" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M10 33V18C10 13.5 13.5 11.5 16.5 14L24 21.5L31.5 14C34.5 11.5 38 13.5 38 18V33" stroke="#F7F5F0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-            </div>
-            <div class="leading-none">
-                <span class="font-sans-clean font-bold text-[13.5px] tracking-tight text-[#1C2421]">GGMB Residence</span>
-            </div>
+            </span>
+            <span class="font-sans-clean font-bold text-[13.5px] tracking-tight text-[#18201D]">GGMB Residence</span>
         </a>
 
-        <!-- Right Action -->
         <div class="pointer-events-auto flex items-center gap-3">
-            <span id="slideCounterBadge" class="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-white/85 backdrop-blur-md border border-[#1C2421]/10 font-sans-clean text-[11.5px] font-semibold tracking-widest text-[#1C2421]">
+            <span id="slideCounterBadge" class="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-white/90 backdrop-blur-md border border-[#18201D]/10 font-sans-clean text-[11.5px] font-semibold tracking-widest text-[#18201D]">
                 01 / 05
             </span>
             <a
                 href="{{ auth()->check() ? $workspaceUrl : route('login') }}"
-                class="h-[40px] px-6 rounded-full bg-[#0E3A2F] hover:bg-[#09261E] text-[#F7F5F0] font-sans-clean font-semibold text-[13px] inline-flex items-center gap-2 shadow-md transition-all"
+                class="h-[40px] px-6 rounded-full bg-[#0E3A2F] hover:bg-[#09261E] text-[#F7F5F0] font-sans-clean font-semibold text-[13px] inline-flex items-center gap-2 shadow-lg transition-all"
             >
-                <span>{{ auth()->check() ? $workspaceLabel : 'Đăng nhập' }}</span>
+                <span>{{ $workspaceLabel }}</span>
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
@@ -149,235 +143,130 @@
     </header>
 
     <!-- ========================================================= -->
-    <!-- PRESENTATION STAGE (CLICK TO ADVANCE)                     -->
+    <!-- FULL-BLEED PRESENTATION STAGE (CLICK TO ADVANCE)          -->
     <!-- ========================================================= -->
     <main id="presentationStage" class="relative h-full w-full cursor-pointer" title="Click để chuyển sang chặng tiếp theo">
 
         <!-- ===================================================== -->
-        <!-- SLIDE 1: KHỞI NGUYÊN KHÔNG GIAN (WARM IVORY EDITORIAL) -->
+        <!-- SLIDE 1: FULL-BLEED EXTERIOR (KHỞI NGUYÊN)            -->
         <!-- ===================================================== -->
-        <section class="deck-slide is-active flex items-center bg-[#F7F5F0]" data-slide="0">
-            <div class="max-w-7xl mx-auto px-6 sm:px-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                <!-- Left Editorial Copy -->
-                <div class="lg:col-span-6 space-y-6">
+        <section class="deck-slide is-active" data-slide="0">
+            <img src="{{ asset('images/landing-1-exterior.jpg') }}" alt="Kiến trúc GGMB Residence lúc bình minh" class="slide-photo absolute inset-0 w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-r from-[#091F19]/90 via-[#091F19]/55 to-transparent"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#091F19]/80 via-transparent to-[#091F19]/30"></div>
+
+            <div class="relative z-10 h-full w-full flex flex-col justify-end pb-28 sm:pb-32 px-6 sm:px-14 lg:px-20">
+                <div class="max-w-3xl space-y-5">
                     <div class="slide-anim slide-d1 flex items-center gap-3">
-                        <span class="h-[1px] w-10 bg-[#B89352]"></span>
-                        <span class="font-sans-clean text-[11px] font-bold uppercase tracking-[0.22em] text-[#B89352]">
-                            CHẶNG I · KHỞI NGUYÊN KHÔNG GIAN
+                        <span class="h-[1px] w-10 bg-[#D4B475]"></span>
+                        <span class="font-sans-clean text-[11px] font-bold uppercase tracking-[0.25em] text-[#D4B475]">
+                            01 · KHÔNG GIAN SỐNG ĐÍCH THỰC
                         </span>
                     </div>
 
-                    <h1 class="slide-anim slide-d2 font-serif-luxury font-semibold text-[42px] sm:text-[58px] lg:text-[68px] leading-[1.06] text-[#1C2421] tracking-tight">
-                        Kiến trúc tạo nên hình hài.
-                        <span class="italic font-medium text-[#0E3A2F] block mt-1">
-                            Sự tận tâm tạo nên tổ ấm.
-                        </span>
+                    <h1 class="slide-anim slide-d2 font-serif-luxury font-semibold text-[44px] sm:text-[64px] lg:text-[78px] leading-[1.02] text-[#F7F5F0]">
+                        Nhà không phải là
+                        <span class="italic font-medium text-[#E5C98E]">bốn bức tường.</span>
                     </h1>
 
-                    <p class="slide-anim slide-d3 text-[15.5px] sm:text-[17px] text-[#4E5A55] leading-relaxed max-w-xl">
-                        Tại <strong>GGMB Residence</strong>, công nghệ không phô trương ồn ào — công nghệ đứng sau để giữ cho từng hành lang luôn sáng, từng hóa đơn luôn rành mạch và từng phút giây trở về nhà của {{ $metrics['residents'] ?? 39 }} gia đình luôn trọn vẹn bình yên.
+                    <p class="slide-anim slide-d3 text-[16px] sm:text-[18.5px] text-[#E6ECE9]/90 leading-relaxed max-w-xl">
+                        Nhà là nơi mọi âu lo dừng lại ngoài cánh cửa. Là nơi {{ $metrics['apartments'] ?? 80 }} căn hộ vận hành êm ái từng giây, để bạn chỉ cần tận hưởng cuộc sống.
                     </p>
 
-                    <div class="slide-anim slide-d4 pt-3 flex flex-wrap items-center gap-5">
+                    <div class="slide-anim slide-d4 pt-2 flex items-center gap-5">
                         <button
                             type="button"
                             onclick="event.stopPropagation(); window.nextSlide();"
-                            class="h-[48px] px-7 rounded-full bg-[#0E3A2F] hover:bg-[#09261E] text-[#F7F5F0] font-sans-clean font-semibold text-[14px] inline-flex items-center gap-2.5 shadow-lg shadow-[#0E3A2F]/20 transition-all cursor-pointer"
+                            class="h-[48px] px-7 rounded-full bg-[#F7F5F0] hover:bg-[#E5C98E] text-[#0E3A2F] font-sans-clean font-bold text-[13.5px] inline-flex items-center gap-2.5 shadow-xl transition-all cursor-pointer"
                         >
-                            <span>Khám phá câu chuyện</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                            </svg>
+                            <span>Bước vào sảnh chính</span>
+                            <span>&rarr;</span>
                         </button>
-                        <span class="text-[12.5px] text-[#7A8580] font-medium">
-                            Click vào màn hình để tiếp tục &rarr;
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Right Framed Architectural Photography -->
-                <div class="lg:col-span-6 slide-anim slide-d2">
-                    <div class="relative rounded-[28px] overflow-hidden shadow-[0_30px_70px_-20px_rgba(14,58,47,0.22)] border border-[#1C2421]/10 aspect-[4/3]">
-                        <img src="{{ asset('images/anh.png') }}" alt="Toàn cảnh kiến trúc GGMB Residence" class="slide-photo w-full h-full object-cover" />
-                        <div class="absolute inset-0 bg-gradient-to-t from-[#09261E]/75 via-transparent to-transparent"></div>
-                        <div class="absolute bottom-6 left-6 right-6 flex items-end justify-between text-[#F7F5F0]">
-                            <div>
-                                <div class="text-[11px] uppercase tracking-[0.18em] text-[#E8DFCE]/80 font-semibold">TỔ HỢP CĂN HỘ</div>
-                                <div class="font-serif-luxury text-[24px] font-semibold leading-tight mt-0.5">GGMB Residence · Tòa A &amp; B</div>
-                            </div>
-                            <div class="text-right font-sans-clean">
-                                <div class="text-[22px] font-bold leading-none">{{ $metrics['apartments'] ?? 80 }}</div>
-                                <div class="text-[11px] text-[#E8DFCE]/80 mt-1">Căn hộ chuẩn mực</div>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- ===================================================== -->
-        <!-- SLIDE 2: NGHỆ THUẬT ĐIỀU PHỐI (DEEP ARCHITECTURAL FOREST) -->
+        <!-- SLIDE 2: EDGE-TO-EDGE 50/50 SPLIT (LOBBY & BQL)       -->
         <!-- ===================================================== -->
-        <section class="deck-slide flex items-center bg-[#0E3A2F] text-[#F7F5F0]" data-slide="1">
-            <div class="max-w-7xl mx-auto px-6 sm:px-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                <!-- Left Copy -->
-                <div class="lg:col-span-6 space-y-6">
+        <section class="deck-slide grid grid-cols-1 lg:grid-cols-12 h-full w-full bg-[#0E3A2F] text-[#F7F5F0]" data-slide="1">
+            <!-- Left Text Half -->
+            <div class="lg:col-span-6 h-full flex flex-col justify-center px-6 sm:px-14 lg:px-20 pt-20 pb-24">
+                <div class="space-y-6 max-w-xl">
                     <div class="slide-anim slide-d1 flex items-center gap-3">
                         <span class="h-[1px] w-10 bg-[#D4B475]"></span>
-                        <span class="font-sans-clean text-[11px] font-bold uppercase tracking-[0.22em] text-[#D4B475]">
-                            CHẶNG II · 09:30 SÁNG · BAN QUẢN LÝ
+                        <span class="font-sans-clean text-[11px] font-bold uppercase tracking-[0.25em] text-[#D4B475]">
+                            02 · NGHỆ THUẬT ĐIỀU PHỐI
                         </span>
                     </div>
 
-                    <h2 class="slide-anim slide-d2 font-serif-luxury font-semibold text-[38px] sm:text-[52px] lg:text-[60px] leading-[1.08] text-white">
-                        Vận hành hoàn hảo là khi mọi việc được xử lý
-                        <span class="italic text-[#D4B475]">trước khi cư dân kịp bận tâm.</span>
+                    <h2 class="slide-anim slide-d2 font-serif-luxury font-semibold text-[40px] sm:text-[56px] lg:text-[64px] leading-[1.04] text-white">
+                        Mọi sự cố được giải quyết
+                        <span class="italic text-[#E5C98E] block">trước khi bạn kịp bận tâm.</span>
                     </h2>
 
-                    <p class="slide-anim slide-d3 text-[15.5px] text-[#D5E2DD] leading-relaxed max-w-xl">
-                        Không còn những xấp giấy bàn giao thất lạc hay tin nhắn trôi mất. Mọi yêu cầu từ cư dân được đưa lên bảng điều phối trực quan — nơi Ban quản lý chỉ cần một thao tác chạm để giao đúng người, đúng việc và kiểm soát tiến độ theo thời gian thực.
+                    <p class="slide-anim slide-d3 text-[15.5px] sm:text-[17px] text-[#D2DFDA] leading-relaxed">
+                        Thay thế sổ sách rời rạc bằng bảng điều phối Kanban thời gian thực. Từ lúc cư dân gửi một tấm ảnh sự cố đến khi kỹ thuật viên có mặt chỉ tính bằng phút — không cuộc gọi nhỡ, không giấy tờ thất lạc.
                     </p>
 
-                    <div class="slide-anim slide-d4 grid grid-cols-2 gap-4 pt-2 max-w-md">
-                        <div class="p-4 rounded-2xl bg-white/[0.06] border border-white/10">
-                            <div class="font-serif-luxury text-[28px] font-semibold text-[#D4B475]">5 Bước</div>
-                            <div class="text-[12.5px] text-[#D5E2DD]/80 mt-0.5">Chu trình xử lý khép kín</div>
-                        </div>
-                        <div class="p-4 rounded-2xl bg-white/[0.06] border border-white/10">
-                            <div class="font-serif-luxury text-[28px] font-semibold text-white">Tức thì</div>
-                            <div class="text-[12.5px] text-[#D5E2DD]/80 mt-0.5">Cập nhật không cần tải lại</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right Editorial Card -->
-                <div class="lg:col-span-6 slide-anim slide-d3">
-                    <div class="rounded-[26px] bg-[#F7F5F0] text-[#1C2421] p-7 sm:p-8 shadow-2xl space-y-5">
-                        <div class="flex items-center justify-between border-b border-[#1C2421]/10 pb-4">
-                            <div>
-                                <div class="text-[11px] font-bold uppercase tracking-widest text-[#B89352]">BẢNG ĐIỀU PHỐI CÔNG VIỆC</div>
-                                <div class="font-serif-luxury text-[24px] font-semibold text-[#1C2421]">Nhịp đập phòng vận hành</div>
-                            </div>
-                            <span class="px-3 py-1 rounded-full bg-[#0E3A2F]/10 text-[#0E3A2F] text-[11.5px] font-semibold">
-                                Đang đồng bộ
-                            </span>
-                        </div>
-
-                        <div class="space-y-3">
-                            <div class="p-4 rounded-2xl bg-white border border-[#1C2421]/10 flex items-center justify-between gap-4">
-                                <div>
-                                    <div class="text-[11px] font-semibold text-[#B89352]">CĂN HỘ 0101 · KỸ THUẬT</div>
-                                    <div class="text-[14.5px] font-semibold text-[#1C2421] mt-0.5">Kiểm tra hệ thống chiếu sáng phòng khách</div>
-                                </div>
-                                <span class="shrink-0 px-3 py-1 rounded-full bg-[#0E3A2F] text-white text-[11.5px] font-medium">
-                                    Đã giao · Vũ Hoàng
-                                </span>
-                            </div>
-
-                            <div class="p-4 rounded-2xl bg-white border border-[#1C2421]/10 flex items-center justify-between gap-4 opacity-80">
-                                <div>
-                                    <div class="text-[11px] font-semibold text-[#6B7280]">TÒA A · BẢO TRÌ</div>
-                                    <div class="text-[14.5px] font-semibold text-[#1C2421] mt-0.5">Bảo dưỡng định kỳ thang máy sảnh chính</div>
-                                </div>
-                                <span class="shrink-0 px-3 py-1 rounded-full bg-emerald-100 text-[#0E3A2F] text-[11.5px] font-semibold">
-                                    Đã nghiệm thu
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ===================================================== -->
-        <!-- SLIDE 3: SỰ CHÍNH XÁC THẦM LẶNG (TECH & METERING)     -->
-        <!-- ===================================================== -->
-        <section class="deck-slide flex items-center bg-[#EFECE4]" data-slide="2">
-            <div class="max-w-7xl mx-auto px-6 sm:px-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                <!-- Left Image -->
-                <div class="lg:col-span-6 slide-anim slide-d2 order-2 lg:order-1">
-                    <div class="relative rounded-[28px] overflow-hidden shadow-[0_30px_70px_-20px_rgba(28,36,33,0.2)] border border-[#1C2421]/10 aspect-[4/3]">
-                        <img src="{{ asset('images/hallway-maintenance.jpg') }}" alt="Đội ngũ kỹ thuật tại hành lang tòa nhà" class="slide-photo w-full h-full object-cover" />
-                        <div class="absolute inset-0 bg-gradient-to-t from-[#1C2421]/80 via-transparent to-transparent"></div>
-                        <div class="absolute bottom-6 left-6 right-6 grid grid-cols-2 gap-3">
-                            <div class="p-4 rounded-2xl bg-white/95 backdrop-blur-md text-[#1C2421]">
-                                <div class="text-[11px] font-bold text-[#B89352] uppercase">ĐIỆN SINH HOẠT</div>
-                                <div class="font-serif-luxury text-[24px] font-semibold mt-0.5">+76 kWh</div>
-                                <div class="text-[11.5px] text-[#6B7280]">Đối soát tự động kỳ trước</div>
-                            </div>
-                            <div class="p-4 rounded-2xl bg-white/95 backdrop-blur-md text-[#1C2421]">
-                                <div class="text-[11px] font-bold text-[#0E3A2F] uppercase">NƯỚC SẠCH</div>
-                                <div class="font-serif-luxury text-[24px] font-semibold mt-0.5">+9 m³</div>
-                                <div class="text-[11.5px] text-[#6B7280]">Chốt số chuẩn xác từng tầng</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right Copy -->
-                <div class="lg:col-span-6 space-y-6 order-1 lg:order-2">
-                    <div class="slide-anim slide-d1 flex items-center gap-3">
-                        <span class="h-[1px] w-10 bg-[#B89352]"></span>
-                        <span class="font-sans-clean text-[11px] font-bold uppercase tracking-[0.22em] text-[#B89352]">
-                            CHẶNG III · 14:00 CHIỀU · ĐỘI NGŨ KỸ THUẬT
-                        </span>
-                    </div>
-
-                    <h2 class="slide-anim slide-d2 font-serif-luxury font-semibold text-[38px] sm:text-[52px] lg:text-[60px] leading-[1.08] text-[#1C2421]">
-                        Từng con số đều là
-                        <span class="italic text-[#0E3A2F]">lời cam kết minh bạch.</span>
-                    </h2>
-
-                    <p class="slide-anim slide-d3 text-[15.5px] text-[#4E5A55] leading-relaxed max-w-xl">
-                        Mỗi buổi chiều dọc các tầng kỹ thuật, kỹ sư hiện trường ghi nhận đồng thời chỉ số <strong>Điện (kWh)</strong> và <strong>Nước (m³)</strong> trực tiếp trên thiết bị di động. Hệ thống tự động đối chiếu số kỳ trước, loại bỏ hoàn toàn nhầm lẫn thủ công trước khi phát hành hóa đơn.
-                    </p>
-                </div>
-            </div>
-        </section>
-
-        <!-- ===================================================== -->
-        <!-- SLIDE 4: TRẢI NGHIỆM SỐNG TRỌN VẸN (RESIDENT PORTAL)  -->
-        <!-- ===================================================== -->
-        <section class="deck-slide flex items-center bg-[#F7F5F0]" data-slide="3">
-            <div class="max-w-7xl mx-auto px-6 sm:px-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                <!-- Left Copy -->
-                <div class="lg:col-span-6 space-y-6">
-                    <div class="slide-anim slide-d1 flex items-center gap-3">
-                        <span class="h-[1px] w-10 bg-[#B89352]"></span>
-                        <span class="font-sans-clean text-[11px] font-bold uppercase tracking-[0.22em] text-[#B89352]">
-                            CHẶNG IV · 19:45 TỐI · KHÔNG GIAN CƯ DÂN
-                        </span>
-                    </div>
-
-                    <h2 class="slide-anim slide-d2 font-serif-luxury font-semibold text-[38px] sm:text-[52px] lg:text-[60px] leading-[1.08] text-[#1C2421]">
-                        Trở về nhà là gác lại mọi âu lo
-                        <span class="italic text-[#0E3A2F]">sau cánh cửa.</span>
-                    </h2>
-
-                    <p class="slide-anim slide-d3 text-[15.5px] text-[#4E5A55] leading-relaxed max-w-xl">
-                        Không cần xếp hàng đóng phí hay chờ đợi thông báo giấy. Cư dân tra cứu chi tiết từng khoản điện, nước, gửi xe, quét mã QR thanh toán và theo dõi mọi thông báo từ Ban quản lý ngay trong lòng bàn tay.
-                    </p>
-
-                    <div class="slide-anim slide-d4 p-5 rounded-2xl bg-white border border-[#1C2421]/10 shadow-sm flex items-center justify-between gap-4 max-w-md">
+                    <div class="slide-anim slide-d4 pt-4 grid grid-cols-2 gap-6 border-t border-white/15">
                         <div>
-                            <div class="text-[11px] font-bold uppercase tracking-wider text-[#B89352]">THÔNG BÁO PHÍ KỲ 02/2026</div>
-                            <div class="font-serif-luxury text-[28px] font-semibold text-[#0E3A2F] leading-tight mt-0.5">842.500 đ</div>
-                            <div class="text-[12px] text-[#6B7280]">Đã đối soát Điện · Nước · Phí quản lý</div>
+                            <div class="font-serif-luxury text-[34px] font-semibold text-[#E5C98E] leading-none">5 Bước</div>
+                            <div class="text-[12.5px] text-[#D2DFDA]/80 mt-1.5">Kiểm soát tiến độ khép kín</div>
                         </div>
-                        <div class="p-2 rounded-xl bg-[#F7F5F0] border border-[#1C2421]/10 shrink-0">
-                            <img src="{{ asset('images/qr-pay.svg') }}" alt="QR Thanh toán" class="w-14 h-14" />
+                        <div>
+                            <div class="font-serif-luxury text-[34px] font-semibold text-white leading-none">Zero-F5</div>
+                            <div class="text-[12.5px] text-[#D2DFDA]/80 mt-1.5">Phản hồi tức thì không độ trễ</div>
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <!-- Right Interior Photography -->
-                <div class="lg:col-span-6 slide-anim slide-d2">
-                    <div class="relative rounded-[28px] overflow-hidden shadow-[0_30px_70px_-20px_rgba(14,58,47,0.22)] border border-[#1C2421]/10 aspect-[4/3]">
-                        <img src="{{ asset('images/apartment-interior.jpg') }}" alt="Không gian căn hộ ấm áp buổi tối" class="slide-photo w-full h-full object-cover" />
-                        <div class="absolute inset-0 bg-gradient-to-t from-[#09261E]/65 via-transparent to-transparent"></div>
-                        <div class="absolute bottom-6 left-6 right-6 text-[#F7F5F0]">
-                            <div class="text-[11px] uppercase tracking-[0.18em] text-[#E8DFCE]/85 font-semibold">CĂN HỘ 0101 · TÒA A</div>
-                            <div class="font-serif-luxury text-[24px] font-semibold mt-0.5">Ánh sáng ấm áp &amp; tiện nghi đồng bộ</div>
+            <!-- Right Full-Height Photo Half (No Outer Padding) -->
+            <div class="hidden lg:block lg:col-span-6 h-full relative overflow-hidden">
+                <img src="{{ asset('images/landing-2-lobby.jpg') }}" alt="Sảnh lễ tân GGMB Residence" class="slide-photo w-full h-full object-cover" />
+                <div class="absolute inset-0 bg-gradient-to-r from-[#0E3A2F] via-transparent to-transparent w-24"></div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SLIDE 3: EDGE-TO-EDGE 50/50 SPLIT (ENGINEERING)       -->
+        <!-- ===================================================== -->
+        <section class="deck-slide grid grid-cols-1 lg:grid-cols-12 h-full w-full bg-[#F7F5F0] text-[#18201D]" data-slide="2">
+            <!-- Left Full-Height Photo Half (No Outer Padding) -->
+            <div class="hidden lg:block lg:col-span-6 h-full relative overflow-hidden">
+                <img src="{{ asset('images/landing-3-engineering.jpg') }}" alt="Hành lang kỹ thuật thông minh" class="slide-photo w-full h-full object-cover" />
+                <div class="absolute inset-0 bg-gradient-to-l from-[#F7F5F0] via-transparent to-transparent w-24 right-0 left-auto"></div>
+            </div>
+
+            <!-- Right Text Half -->
+            <div class="lg:col-span-6 h-full flex flex-col justify-center px-6 sm:px-14 lg:px-20 pt-20 pb-24">
+                <div class="space-y-6 max-w-xl">
+                    <div class="slide-anim slide-d1 flex items-center gap-3">
+                        <span class="h-[1px] w-10 bg-[#B89352]"></span>
+                        <span class="font-sans-clean text-[11px] font-bold uppercase tracking-[0.25em] text-[#B89352]">
+                            03 · SỰ CHÍNH XÁC THẦM LẶNG
+                        </span>
+                    </div>
+
+                    <h2 class="slide-anim slide-d2 font-serif-luxury font-semibold text-[40px] sm:text-[56px] lg:text-[64px] leading-[1.04] text-[#18201D]">
+                        Từng kWh điện. Từng m³ nước.
+                        <span class="italic text-[#0E3A2F] block">Là lời cam kết minh bạch.</span>
+                    </h2>
+
+                    <p class="slide-anim slide-d3 text-[15.5px] sm:text-[17px] text-[#4C5853] leading-relaxed">
+                        Kỹ sư hiện trường chốt đồng hồ Điện và Nước trực tiếp theo từng tầng. Hệ thống tự động đối chiếu số kỳ trước, chặn đứng sai sót trước khi hóa đơn chạm tay cư dân.
+                    </p>
+
+                    <div class="slide-anim slide-d4 pt-4 grid grid-cols-2 gap-6 border-t border-[#18201D]/10">
+                        <div>
+                            <div class="font-serif-luxury text-[34px] font-semibold text-[#0E3A2F] leading-none">Điện kWh</div>
+                            <div class="text-[12.5px] text-[#5C6863] mt-1.5">Kiểm soát sản lượng từng căn</div>
+                        </div>
+                        <div>
+                            <div class="font-serif-luxury text-[34px] font-semibold text-[#B89352] leading-none">Nước m³</div>
+                            <div class="text-[12.5px] text-[#5C6863] mt-1.5">Chốt số song song trên di động</div>
                         </div>
                     </div>
                 </div>
@@ -385,78 +274,110 @@
         </section>
 
         <!-- ===================================================== -->
-        <!-- SLIDE 5: MỞ CÁNH CỬA GGMB (3 VAI TRÒ ĐĂNG NHẬP)       -->
+        <!-- SLIDE 4: FULL-BLEED INTERIOR (RESIDENT EXPERIENCE)    -->
+        <!-- ===================================================== -->
+        <section class="deck-slide" data-slide="3">
+            <img src="{{ asset('images/apartment-interior.jpg') }}" alt="Không gian căn hộ GGMB Residence" class="slide-photo absolute inset-0 w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-r from-[#111916]/90 via-[#111916]/60 to-transparent"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#111916]/85 via-transparent to-[#111916]/25"></div>
+
+            <div class="relative z-10 h-full w-full flex flex-col justify-end pb-28 sm:pb-32 px-6 sm:px-14 lg:px-20">
+                <div class="max-w-3xl space-y-5">
+                    <div class="slide-anim slide-d1 flex items-center gap-3">
+                        <span class="h-[1px] w-10 bg-[#D4B475]"></span>
+                        <span class="font-sans-clean text-[11px] font-bold uppercase tracking-[0.25em] text-[#D4B475]">
+                            04 · TRẢI NGHIỆM CƯ DÂN
+                        </span>
+                    </div>
+
+                    <h2 class="slide-anim slide-d2 font-serif-luxury font-semibold text-[42px] sm:text-[60px] lg:text-[72px] leading-[1.04] text-[#F7F5F0]">
+                        Minh bạch từng đồng phí.
+                        <span class="italic font-medium text-[#E5C98E] block">Trọn vẹn niềm tin khi trở về.</span>
+                    </h2>
+
+                    <p class="slide-anim slide-d3 text-[16px] sm:text-[18px] text-[#E6ECE9]/90 leading-relaxed max-w-xl">
+                        Không còn chờ giấy báo hay xếp hàng đóng tiền. Hóa đơn chi tiết, mã QR thanh toán và mọi thông báo tòa nhà đều nằm gọn trong Cổng Cư Dân Trực Tuyến.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SLIDE 5: FULL-BLEED DEEP FOREST (3 ROLE PORTALS)      -->
         <!-- ===================================================== -->
         <section class="deck-slide flex items-center bg-[#0E3A2F] text-[#F7F5F0]" data-slide="4">
-            <div class="max-w-6xl mx-auto px-6 sm:px-12 w-full">
-                <div class="text-center max-w-2xl mx-auto mb-12 space-y-3">
-                    <div class="slide-anim slide-d1 font-sans-clean text-[11px] font-bold uppercase tracking-[0.22em] text-[#D4B475]">
-                        CHẶNG V · TRẢI NGHIỆM HỆ THỐNG
+            <div class="w-full px-6 sm:px-14 lg:px-20 pt-16 pb-20">
+                <div class="max-w-3xl mb-10 space-y-3">
+                    <div class="slide-anim slide-d1 flex items-center gap-3">
+                        <span class="h-[1px] w-10 bg-[#D4B475]"></span>
+                        <span class="font-sans-clean text-[11px] font-bold uppercase tracking-[0.25em] text-[#D4B475]">
+                            05 · MỞ CÁNH CỬA GGMB
+                        </span>
                     </div>
-                    <h2 class="slide-anim slide-d2 font-serif-luxury font-semibold text-[38px] sm:text-[52px] text-white leading-tight">
-                        Chọn không gian của bạn để bắt đầu
+                    <h2 class="slide-anim slide-d2 font-serif-luxury font-semibold text-[40px] sm:text-[54px] text-white leading-tight">
+                        Bạn thuộc vai trò nào hôm nay?
                     </h2>
-                    <p class="slide-anim slide-d3 text-[14.5px] text-[#D5E2DD]/85">
-                        Mật khẩu dùng chung cho các tài khoản trải nghiệm: <code class="px-2 py-0.5 rounded bg-white/15 text-[#D4B475] font-semibold">password123</code>
+                    <p class="slide-anim slide-d3 text-[14.5px] text-[#D2DFDA]">
+                        Chọn cổng làm việc để đăng nhập nhanh (mật khẩu chung cho tài khoản mẫu: <code class="px-2 py-0.5 rounded bg-white/15 text-[#E5C98E] font-semibold">password123</code>).
                     </p>
                 </div>
 
                 <div class="slide-anim slide-d4 grid grid-cols-1 md:grid-cols-3 gap-6" onclick="event.stopPropagation()">
-                    <!-- Role 1: Manager -->
-                    <a href="{{ route('login', ['role_hint' => 'manager']) }}" class="group rounded-[24px] bg-[#F7F5F0] text-[#1C2421] p-7 hover:-translate-y-1.5 transition-all duration-500 shadow-xl flex flex-col justify-between">
+                    <!-- Role 1 -->
+                    <a href="{{ route('login', ['role_hint' => 'manager']) }}" class="group rounded-[22px] bg-[#F7F5F0] text-[#18201D] p-7 hover:-translate-y-1.5 transition-all duration-500 shadow-2xl flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#B89352] mb-4">
                                 <span>Ban Quản Lý</span>
                                 <span class="text-[#6B7280] lowercase font-medium">user: manager</span>
                             </div>
-                            <h3 class="font-serif-luxury text-[28px] font-semibold text-[#1C2421] group-hover:text-[#0E3A2F] transition-colors">
+                            <h3 class="font-serif-luxury text-[28px] font-semibold text-[#18201D] group-hover:text-[#0E3A2F] transition-colors">
                                 Trung tâm Điều hành
                             </h3>
-                            <p class="mt-2 text-[13.5px] text-[#4E5A55] leading-relaxed">
-                                Quản trị tòa nhà, căn hộ, cư dân, sổ cái hóa đơn và bảng Kanban sự cố.
+                            <p class="mt-2 text-[13.5px] text-[#4C5853] leading-relaxed">
+                                Quản trị tòa nhà, căn hộ, cư dân, sổ cái hóa đơn và điều phối bảng Kanban.
                             </p>
                         </div>
-                        <div class="mt-7 pt-4 border-t border-[#1C2421]/10 flex items-center justify-between text-[13.5px] font-semibold text-[#0E3A2F]">
+                        <div class="mt-7 pt-4 border-t border-[#18201D]/10 flex items-center justify-between text-[13.5px] font-semibold text-[#0E3A2F]">
                             <span>Đăng nhập Quản lý</span>
                             <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
                         </div>
                     </a>
 
-                    <!-- Role 2: Resident -->
-                    <a href="{{ route('login', ['role_hint' => 'resident']) }}" class="group rounded-[24px] bg-[#F7F5F0] text-[#1C2421] p-7 hover:-translate-y-1.5 transition-all duration-500 shadow-xl flex flex-col justify-between">
+                    <!-- Role 2 -->
+                    <a href="{{ route('login', ['role_hint' => 'resident']) }}" class="group rounded-[22px] bg-[#F7F5F0] text-[#18201D] p-7 hover:-translate-y-1.5 transition-all duration-500 shadow-2xl flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#B89352] mb-4">
                                 <span>Cư Dân Tòa Nhà</span>
                                 <span class="text-[#6B7280] lowercase font-medium">user: resident</span>
                             </div>
-                            <h3 class="font-serif-luxury text-[28px] font-semibold text-[#1C2421] group-hover:text-[#0E3A2F] transition-colors">
+                            <h3 class="font-serif-luxury text-[28px] font-semibold text-[#18201D] group-hover:text-[#0E3A2F] transition-colors">
                                 Cổng Cư Dân Số
                             </h3>
-                            <p class="mt-2 text-[13.5px] text-[#4E5A55] leading-relaxed">
+                            <p class="mt-2 text-[13.5px] text-[#4C5853] leading-relaxed">
                                 Xem hóa đơn hàng tháng, quét QR thanh toán và gửi yêu cầu hỗ trợ.
                             </p>
                         </div>
-                        <div class="mt-7 pt-4 border-t border-[#1C2421]/10 flex items-center justify-between text-[13.5px] font-semibold text-[#0E3A2F]">
+                        <div class="mt-7 pt-4 border-t border-[#18201D]/10 flex items-center justify-between text-[13.5px] font-semibold text-[#0E3A2F]">
                             <span>Đăng nhập Cư dân</span>
                             <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
                         </div>
                     </a>
 
-                    <!-- Role 3: Technician -->
-                    <a href="{{ route('login', ['role_hint' => 'tech']) }}" class="group rounded-[24px] bg-[#F7F5F0] text-[#1C2421] p-7 hover:-translate-y-1.5 transition-all duration-500 shadow-xl flex flex-col justify-between">
+                    <!-- Role 3 -->
+                    <a href="{{ route('login', ['role_hint' => 'tech']) }}" class="group rounded-[22px] bg-[#F7F5F0] text-[#18201D] p-7 hover:-translate-y-1.5 transition-all duration-500 shadow-2xl flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#B89352] mb-4">
                                 <span>Đội Ngũ Kỹ Thuật</span>
                                 <span class="text-[#6B7280] lowercase font-medium">user: tech</span>
                             </div>
-                            <h3 class="font-serif-luxury text-[28px] font-semibold text-[#1C2421] group-hover:text-[#0E3A2F] transition-colors">
+                            <h3 class="font-serif-luxury text-[28px] font-semibold text-[#18201D] group-hover:text-[#0E3A2F] transition-colors">
                                 Cổng Kỹ Thuật Viên
                             </h3>
-                            <p class="mt-2 text-[13.5px] text-[#4E5A55] leading-relaxed">
+                            <p class="mt-2 text-[13.5px] text-[#4C5853] leading-relaxed">
                                 Tiếp nhận phiếu bảo trì hiện trường và chốt đồng hồ Điện (kWh) &amp; Nước (m³).
                             </p>
                         </div>
-                        <div class="mt-7 pt-4 border-t border-[#1C2421]/10 flex items-center justify-between text-[13.5px] font-semibold text-[#0E3A2F]">
+                        <div class="mt-7 pt-4 border-t border-[#18201D]/10 flex items-center justify-between text-[13.5px] font-semibold text-[#0E3A2F]">
                             <span>Đăng nhập Kỹ thuật</span>
                             <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
                         </div>
@@ -468,15 +389,15 @@
     </main>
 
     <!-- ========================================================= -->
-    <!-- BOTTOM EDITORIAL PRESENTATION CONTROLS                    -->
+    <!-- BOTTOM PRESENTATION CONTROLS                              -->
     <!-- ========================================================= -->
     <div class="fixed bottom-6 inset-x-0 z-30 px-4 flex justify-center pointer-events-none">
-        <div class="pointer-events-auto px-3 py-2 rounded-full bg-white/90 backdrop-blur-xl border border-[#1C2421]/10 shadow-xl flex items-center gap-3">
+        <div class="pointer-events-auto px-3 py-2 rounded-full bg-white/90 backdrop-blur-xl border border-[#18201D]/10 shadow-xl flex items-center gap-3">
             <button
                 type="button"
                 id="prevSlideBtn"
                 onclick="window.prevSlide()"
-                class="w-9 h-9 rounded-full bg-[#F7F5F0] hover:bg-[#E5E0D5] text-[#1C2421] flex items-center justify-center transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                class="w-9 h-9 rounded-full bg-[#F7F5F0] hover:bg-[#E5E0D5] text-[#18201D] flex items-center justify-center transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                 title="Chặng trước"
             >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -485,11 +406,11 @@
             </button>
 
             <div class="flex items-center gap-2 px-2">
-                <button type="button" onclick="window.goToSlide(0)" class="deck-dot h-2 w-7 rounded-full bg-[#0E3A2F] transition-all duration-500 cursor-pointer" title="01 · Khởi nguyên"></button>
-                <button type="button" onclick="window.goToSlide(1)" class="deck-dot h-2 w-2 rounded-full bg-[#1C2421]/20 hover:bg-[#1C2421]/45 transition-all duration-500 cursor-pointer" title="02 · Ban quản lý"></button>
-                <button type="button" onclick="window.goToSlide(2)" class="deck-dot h-2 w-2 rounded-full bg-[#1C2421]/20 hover:bg-[#1C2421]/45 transition-all duration-500 cursor-pointer" title="03 · Kỹ thuật"></button>
-                <button type="button" onclick="window.goToSlide(3)" class="deck-dot h-2 w-2 rounded-full bg-[#1C2421]/20 hover:bg-[#1C2421]/45 transition-all duration-500 cursor-pointer" title="04 · Cư dân"></button>
-                <button type="button" onclick="window.goToSlide(4)" class="deck-dot h-2 w-2 rounded-full bg-[#1C2421]/20 hover:bg-[#1C2421]/45 transition-all duration-500 cursor-pointer" title="05 · Đăng nhập"></button>
+                <button type="button" onclick="window.goToSlide(0)" class="deck-dot h-2 w-7 rounded-full bg-[#0E3A2F] transition-all duration-500 cursor-pointer" title="01 · Không gian sống"></button>
+                <button type="button" onclick="window.goToSlide(1)" class="deck-dot h-2 w-2 rounded-full bg-[#18201D]/20 hover:bg-[#18201D]/45 transition-all duration-500 cursor-pointer" title="02 · Điều phối"></button>
+                <button type="button" onclick="window.goToSlide(2)" class="deck-dot h-2 w-2 rounded-full bg-[#18201D]/20 hover:bg-[#18201D]/45 transition-all duration-500 cursor-pointer" title="03 · Kỹ thuật"></button>
+                <button type="button" onclick="window.goToSlide(3)" class="deck-dot h-2 w-2 rounded-full bg-[#18201D]/20 hover:bg-[#18201D]/45 transition-all duration-500 cursor-pointer" title="04 · Cư dân"></button>
+                <button type="button" onclick="window.goToSlide(4)" class="deck-dot h-2 w-2 rounded-full bg-[#18201D]/20 hover:bg-[#18201D]/45 transition-all duration-500 cursor-pointer" title="05 · Đăng nhập"></button>
             </div>
 
             <button
@@ -531,7 +452,7 @@
                     if (i === currentIdx) {
                         dot.className = 'deck-dot h-2 w-7 rounded-full bg-[#0E3A2F] transition-all duration-500 cursor-pointer';
                     } else {
-                        dot.className = 'deck-dot h-2 w-2 rounded-full bg-[#1C2421]/20 hover:bg-[#1C2421]/45 transition-all duration-500 cursor-pointer';
+                        dot.className = 'deck-dot h-2 w-2 rounded-full bg-[#18201D]/20 hover:bg-[#18201D]/45 transition-all duration-500 cursor-pointer';
                     }
                 });
 
