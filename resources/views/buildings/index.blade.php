@@ -5,6 +5,12 @@
 ])
 
 @section('content')
+@php
+    $hasSelectedBuilding = isset($selectedBuilding) && $selectedBuilding !== null;
+    $floorsTotal = method_exists($floors, 'total') ? $floors->total() : count($floors);
+    $floorsMap = [];
+@endphp
+
 <div class="w-full space-y-6">
     <!-- Header Title -->
     <div>
@@ -29,7 +35,7 @@
     <!-- Danh sách tầng heading & Nút + Thêm tòa nhà -->
     <div class="flex items-center justify-between">
         <h2 class="text-[16px] font-bold text-[#111827]">
-            Danh sách {{ count($floors) }} tầng
+            Danh sách {{ $floorsTotal }} tầng
         </h2>
         <button
             type="button"
@@ -51,13 +57,16 @@
                     <select
                         id="buildingSelect"
                         name="building_id"
+                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
                     >
-                        @foreach ($buildings as $b)
-                            <option value="{{ $b->BuildingId }}" {{ (isset($selectedBuilding) && $selectedBuilding->BuildingId == $b->BuildingId) ? 'selected' : '' }}>
+                        @forelse ($buildings as $b)
+                            <option value="{{ $b->BuildingId }}" {{ ($hasSelectedBuilding && $selectedBuilding->BuildingId == $b->BuildingId) ? 'selected' : '' }}>
                                 {{ $b->BuildingId }} · {{ $b->BuildingName }}
                             </option>
-                        @endforeach
+                        @empty
+                            <option value="">Chưa có tòa nhà nào</option>
+                        @endforelse
                     </select>
                 </div>
             </div>
@@ -67,15 +76,18 @@
     <!-- Data Table (Bo góc 14px, header xanh nhạt #f2f6f4) -->
     <div class="bg-white border border-[#e5e7eb] rounded-[14px] overflow-x-auto shadow-none" data-name="Bảng dữ liệu">
         <!-- Table Header -->
-        <div class="bg-[#f2f6f4] border-b border-[#e5e7eb] flex h-[44px] items-center text-[#374151] text-[12px] font-semibold select-none px-4">
+        <div class="bg-[#f2f6f4] border-b border-[#e5e7eb] flex h-[44px] items-center text-[#374151] text-[12px] font-semibold select-none px-4 min-w-[680px]">
             <div class="w-[100px] min-w-[100px]">
                 Mã tầng
             </div>
-            <div class="flex-1">
+            <div class="flex-1 min-w-[180px]">
                 Tòa nhà
             </div>
-            <div class="w-[180px] min-w-[180px]">
+            <div class="w-[130px] min-w-[130px]">
                 Số tầng
+            </div>
+            <div class="w-[180px] min-w-[180px]">
+                Số căn hộ
             </div>
             <div class="w-[220px] min-w-[220px] text-[#0e4d3c]">
                 Căn hộ / Thao tác
@@ -84,20 +96,54 @@
 
         <!-- Table Rows -->
         @forelse ($floors as $floor)
-            <div id="floor-row-{{ $floor->FloorId }}" class="border-b last:border-b-0 border-[#e5e7eb] flex h-[52px] items-center text-[#374151] text-[13.5px] hover:bg-[#f9fbfa] transition-colors px-4">
-                <div class="w-[100px] min-w-[100px] font-normal">
+            @php
+                $buildingName = $floor->building->BuildingName ?? ($selectedBuilding->BuildingName ?? '—');
+                $aptCollection = $floor->apartments ?? collect([]);
+                $aptCount = $floor->apartments_count ?? $aptCollection->count();
+
+                $floorsMap[$floor->FloorId] = [
+                    'id' => $floor->FloorId,
+                    'buildingId' => $floor->BuildingId,
+                    'buildingName' => $buildingName,
+                    'floorNumber' => $floor->FloorNumber,
+                    'apartmentsCount' => $aptCount,
+                    'apartments' => $aptCollection->map(fn ($apt) => [
+                        'id' => $apt->ApartmentId,
+                        'number' => $apt->ApartmentNumber,
+                        'status' => $apt->Status,
+                        'statusLabel' => $apt->status_label,
+                    ])->values()->all(),
+                ];
+            @endphp
+            <div id="floor-row-{{ $floor->FloorId }}" class="border-b last:border-b-0 border-[#e5e7eb] flex h-[52px] items-center text-[#374151] text-[13.5px] hover:bg-[#f9fbfa] transition-colors px-4 min-w-[680px]">
+                <div class="w-[100px] min-w-[100px] font-normal font-mono text-[#6b7280]">
                     {{ $floor->FloorId }}
                 </div>
-                <div class="flex-1 font-normal truncate">
-                    {{ $floor->building->BuildingName ?? ($selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A') }}
+                <div class="flex-1 min-w-[180px] font-normal truncate pr-3">
+                    {{ $buildingName }}
                 </div>
-                <div class="w-[180px] min-w-[180px] font-normal floor-num">
-                    {{ $floor->FloorNumber }}
+                <div class="w-[130px] min-w-[130px] font-semibold text-[#111827] floor-num">
+                    Tầng {{ $floor->FloorNumber }}
+                </div>
+                <div class="w-[180px] min-w-[180px]">
+                    @if ($aptCount > 0)
+                        <a
+                            href="{{ route('apartments.index', ['building_id' => $floor->BuildingId, 'floor_number' => $floor->FloorNumber]) }}"
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[6px] text-xs font-semibold bg-[#e4efe9] text-[#0e4d3c] hover:bg-[#d2e6dc] transition-colors"
+                            title="Xem danh sách căn hộ thuộc tầng này"
+                        >
+                            {{ $aptCount }} căn hộ &rarr;
+                        </a>
+                    @else
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-medium bg-[#f3f4f6] text-[#6b7280]">
+                            0 căn hộ
+                        </span>
+                    @endif
                 </div>
                 <div class="w-[220px] min-w-[220px] flex items-center gap-1.5 text-[13px]">
                     <button
                         type="button"
-                        onclick="openDetailFloorModal('{{ $floor->FloorId }}', '{{ $floor->FloorNumber }}', '{{ addslashes($floor->building->BuildingName ?? ($selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A')) }}')"
+                        onclick="openDetailFloorModal({{ $floor->FloorId }})"
                         title="Xem chi tiết tầng"
                         class="p-1.5 text-[#0E4D3C] hover:bg-[#E4EFE9] rounded-[6px] transition-colors cursor-pointer inline-flex items-center justify-center"
                     >
@@ -109,7 +155,7 @@
                     </button>
                     <button
                         type="button"
-                        onclick="openEditFloorModal('{{ $floor->FloorId }}', '{{ $floor->FloorNumber }}')"
+                        onclick="openEditFloorModal({{ $floor->FloorId }})"
                         title="Sửa tầng"
                         class="p-1.5 text-[#374151] hover:text-[#0E4D3C] hover:bg-[#F3F4F6] rounded-[6px] transition-colors cursor-pointer inline-flex items-center justify-center"
                     >
@@ -120,7 +166,7 @@
                     </button>
                     <button
                         type="button"
-                        onclick="openDeleteFloorModal('{{ $floor->FloorId }}', '{{ $floor->FloorNumber }}')"
+                        onclick="openDeleteFloorModal({{ $floor->FloorId }})"
                         title="Xóa tầng"
                         class="p-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-[6px] transition-colors cursor-pointer inline-flex items-center justify-center"
                     >
@@ -133,34 +179,44 @@
             </div>
         @empty
             <div class="p-8 text-center text-sm text-[#6b7280]">
-                Chưa có dữ liệu tầng cho tòa nhà này.
+                @if ($hasSelectedBuilding)
+                    Chưa có dữ liệu tầng cho tòa nhà này.
+                @else
+                    Chưa có tòa nhà nào. Vui lòng bấm "+ Thêm tòa nhà" để bắt đầu.
+                @endif
             </div>
         @endforelse
     </div>
 
-    <!-- Phân trang theo mẫu ảnh -->
+    <!-- Phân trang -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
         <div class="text-[12px] text-[#6b7280]">
-            Trang 1/1 · {{ count($floors) }} bản ghi hiện có
+            @if (method_exists($floors, 'currentPage'))
+                Trang {{ $floors->currentPage() }}/{{ max(1, $floors->lastPage()) }} · {{ $floorsTotal }} bản ghi hiện có
+            @else
+                Trang 1/1 · {{ $floorsTotal }} bản ghi hiện có
+            @endif
         </div>
-        @include('layouts.partials.pagination')
+        @include('layouts.partials.pagination', ['paginator' => method_exists($floors, 'hasPages') ? $floors : null])
     </div>
 
-    <!-- Bottom Secondary Actions (Chỉnh sửa tòa, Thêm tầng) -->
-    <div class="flex items-center gap-3 pt-2">
+    <!-- Bottom Secondary Actions (Chỉnh sửa tòa, Thêm tầng, Xóa tòa) -->
+    <div class="flex flex-wrap items-center gap-3 pt-2">
         <button
             type="button"
-            onclick="openEditBuildingModal('{{ $selectedBuilding->BuildingId ?? 1 }}', '{{ addslashes($selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A') }}')"
-            class="px-4 py-2 bg-white hover:bg-[#f9fafb] border border-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors cursor-pointer"
+            @if (! $hasSelectedBuilding) disabled @endif
+            onclick="{{ $hasSelectedBuilding ? 'openEditBuildingModal(' . $selectedBuilding->BuildingId . ', ' . json_encode($selectedBuilding->BuildingName) . ')' : '' }}"
+            class="px-4 py-2 bg-white border border-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors {{ $hasSelectedBuilding ? 'hover:bg-[#f9fafb] cursor-pointer' : 'opacity-50 cursor-not-allowed' }}"
         >
-            Chỉnh sửa tòa {{ $selectedBuilding->BuildingName ?? 'A' }}
+            Chỉnh sửa tòa {{ $selectedBuilding->BuildingName ?? '' }}
             <span class="sr-only">Chỉnh sửa tòa</span>
         </button>
 
         <button
             type="button"
-            onclick="openCreateFloorModal()"
-            class="px-4 py-2 bg-white hover:bg-[#f9fafb] border border-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors cursor-pointer"
+            @if (! $hasSelectedBuilding) disabled @endif
+            onclick="{{ $hasSelectedBuilding ? 'openCreateFloorModal()' : '' }}"
+            class="px-4 py-2 bg-white border border-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors {{ $hasSelectedBuilding ? 'hover:bg-[#f9fafb] cursor-pointer' : 'opacity-50 cursor-not-allowed' }}"
         >
             Thêm tầng
             <span class="sr-only">＋ Thêm tầng mới</span>
@@ -168,12 +224,27 @@
 
         <button
             type="button"
-            onclick="openDeleteBuildingModal('{{ $selectedBuilding->BuildingId ?? 1 }}', '{{ addslashes($selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A') }}')"
-            class="px-3.5 py-2 bg-white hover:bg-rose-50 border border-rose-200 rounded-[8px] text-[13px] font-medium text-rose-600 transition-colors cursor-pointer ml-auto"
+            @if (! $hasSelectedBuilding) disabled @endif
+            onclick="{{ $hasSelectedBuilding ? 'openDeleteBuildingModal()' : '' }}"
+            class="px-3.5 py-2 bg-white border border-rose-200 rounded-[8px] text-[13px] font-medium text-rose-600 transition-colors ml-auto {{ $hasSelectedBuilding ? 'hover:bg-rose-50 cursor-pointer' : 'opacity-50 cursor-not-allowed' }}"
         >
             Xóa tòa
         </button>
     </div>
+
+    @php
+        $selectedBuildingContext = $hasSelectedBuilding ? [
+            'id' => $selectedBuilding->BuildingId,
+            'name' => $selectedBuilding->BuildingName,
+            'floorsCount' => $floorsTotal,
+            'apartmentsCount' => $selectedBuildingApartmentCount ?? 0,
+            'nextFloorNumber' => $nextFloorNumber ?? 1,
+        ] : null;
+    @endphp
+    <script>
+        window.buildingFloorsMap = @json($floorsMap);
+        window.selectedBuildingContext = @json($selectedBuildingContext);
+    </script>
 </div>
 
 <!-- Modal Popup: Thêm tòa nhà (SCR-BLD-02) -->

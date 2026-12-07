@@ -5,7 +5,7 @@
 ])
 
 @section('content')
-<div class="space-y-6 pb-12">
+<div class="w-full space-y-6">
     <span class="sr-only">GGMB</span>
     @if (session('success'))
         <div class="p-4 bg-[#E4EFE9] border border-[#B8D5C7] text-[#0E4D3C] text-[13.5px] rounded-[10px] flex items-center justify-between">
@@ -112,7 +112,7 @@
             </div>
         @empty
             <div class="px-6 py-12 text-center text-[#6B7280]">
-                <p class="text-[14px] font-medium text-[#374151]">Không tìm thấy biểu phí phù hợp</p>
+                <p class="text-[14px] font-medium text-[#374151]">Không tìm thấy loại phí nào phù hợp điều kiện lọc.</p>
             </div>
         @endforelse
     </div>

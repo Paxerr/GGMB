@@ -235,4 +235,104 @@ class BuildingTest extends TestCase
             'FloorNumber' => 12,
         ]);
     }
+
+    /**
+     * Kiểm tra thêm tầng mới kèm tự động tạo căn hộ trống và hiển thị dữ liệu thật trên bảng.
+     */
+    public function test_can_create_floor_with_auto_generated_apartments_and_display_real_count(): void
+    {
+        $building = Building::factory()->create(['BuildingName' => 'Tòa Test']);
+
+        $response = $this->postJson('/buildings/'.$building->BuildingId.'/floors', [
+            'floor_number' => 4,
+            'unit_count' => 3,
+            'note' => 'Căn hộ mẫu tầng 4',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        $floor = Floor::where('BuildingId', $building->BuildingId)->where('FloorNumber', 4)->first();
+        $this->assertNotNull($floor);
+
+        $this->assertDatabaseHas('Apartment', [
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0401',
+            'Status' => 'VACANT',
+            'Description' => 'Căn hộ mẫu tầng 4',
+        ]);
+        $this->assertDatabaseHas('Apartment', [
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0403',
+            'Status' => 'VACANT',
+        ]);
+
+        $indexResponse = $this->get('/buildings?building_id='.$building->BuildingId);
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertSee('3 căn hộ');
+        $indexResponse->assertSee('0401');
+    }
+
+    /**
+     * Kiểm tra xóa mềm tầng và tạo lại đúng số tầng đó không bị lỗi trùng khóa.
+     */
+    public function test_can_recreate_soft_deleted_floor_and_rename_onto_soft_deleted_floor(): void
+    {
+        $building = Building::factory()->create(['BuildingName' => 'Tòa SoftDelete']);
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 2]);
+
+        $deleteRes = $this->deleteJson('/floors/'.$floor->FloorId);
+        $deleteRes->assertStatus(200)->assertJsonPath('success', true);
+        $this->assertSoftDeleted('Floor', ['FloorId' => $floor->FloorId]);
+
+        // Tạo lại tầng 2 -> khôi phục sạch sẽ
+        $recreateRes = $this->postJson('/buildings/'.$building->BuildingId.'/floors', [
+            'floor_number' => 2,
+        ]);
+        $recreateRes->assertStatus(200)->assertJsonPath('success', true);
+        $this->assertDatabaseHas('Floor', [
+            'FloorId' => $floor->FloorId,
+            'FloorNumber' => 2,
+            'IsDeleted' => false,
+        ]);
+
+        // Tạo tầng 3, xóa đi, rồi đổi tầng 2 thành tầng 3
+        $floor3 = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 3]);
+        $this->deleteJson('/floors/'.$floor3->FloorId)->assertStatus(200);
+
+        $renameRes = $this->putJson('/floors/'.$floor->FloorId, ['floor_number' => 3]);
+        $renameRes->assertStatus(200)->assertJsonPath('success', true);
+        $this->assertDatabaseHas('Floor', [
+            'FloorId' => $floor->FloorId,
+            'FloorNumber' => 3,
+            'IsDeleted' => false,
+        ]);
+    }
+
+    /**
+     * Kiểm tra xóa tòa nhà không còn căn hộ sẽ dọn dẹp tầng trống, và cho phép tạo lại tên tòa đó;
+     * đồng thời chặn xóa khi vẫn còn căn hộ trực thuộc.
+     */
+    public function test_building_deletion_guards_apartments_and_cleans_empty_floors(): void
+    {
+        $building = Building::factory()->create(['BuildingName' => 'Tòa Xóa']);
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $apt = Apartment::factory()->create(['FloorId' => $floor->FloorId, 'ApartmentNumber' => '0101']);
+
+        // Còn căn hộ -> bị chặn
+        $blockedRes = $this->deleteJson('/buildings/'.$building->BuildingId);
+        $blockedRes->assertStatus(400)->assertJsonPath('success', false);
+
+        // Xóa mềm căn hộ -> xóa tòa thành công & dọn tầng trống
+        $apt->delete();
+        $okRes = $this->deleteJson('/buildings/'.$building->BuildingId);
+        $okRes->assertStatus(200)->assertJsonPath('success', true);
+
+        $this->assertSoftDeleted('Building', ['BuildingId' => $building->BuildingId]);
+        $this->assertSoftDeleted('Floor', ['FloorId' => $floor->FloorId]);
+
+        // Có thể tạo lại tòa cùng tên sau khi tòa cũ đã xóa mềm
+        $recreateBuilding = $this->postJson('/buildings', ['BuildingName' => 'Tòa Xóa']);
+        $recreateBuilding->assertStatus(200)->assertJsonPath('success', true);
+    }
 }

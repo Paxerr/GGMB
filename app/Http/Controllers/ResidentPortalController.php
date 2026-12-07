@@ -44,9 +44,14 @@ class ResidentPortalController extends Controller
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::with(['apartment.floor.building', 'apartment.vehicles'])
+        $activeResidency = ApartmentResident::with([
+            'apartment.floor.building',
+            'apartment.vehicles' => fn ($q) => $q->where('IsDeleted', false),
+            'apartment.residents' => fn ($q) => $q->where('Status', 'ACTIVE')->where('IsDeleted', false),
+        ])
             ->where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
             ->first();
 
         $apartment = $activeResidency?->apartment;
@@ -118,8 +123,10 @@ class ResidentPortalController extends Controller
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::where('UserId', $user->UserId)
+        $activeResidency = ApartmentResident::with('apartment.floor.building')
+            ->where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
             ->first();
 
         $myTickets = Ticket::with(['assignment.assignedTo', 'responses'])
@@ -130,6 +137,7 @@ class ResidentPortalController extends Controller
 
         return view('portal.tickets.create', [
             'user' => $user,
+            'apartment' => $activeResidency?->apartment,
             'apartmentId' => $activeResidency?->ApartmentId,
             'myTickets' => $myTickets,
         ]);
@@ -230,13 +238,19 @@ class ResidentPortalController extends Controller
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::with(['apartment.floor.building', 'apartment.vehicles'])
+        $activeResidency = ApartmentResident::with([
+            'apartment.floor.building',
+            'apartment.vehicles' => fn ($q) => $q->where('IsDeleted', false),
+            'apartment.residents' => fn ($q) => $q->where('Status', 'ACTIVE')->where('IsDeleted', false),
+        ])
             ->where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
             ->first();
 
         return view('portal.profile', [
             'user' => $user,
+            'activeResidency' => $activeResidency,
             'apartment' => $activeResidency?->apartment,
             'vehicles' => $activeResidency?->apartment?->vehicles ?? collect([]),
         ]);

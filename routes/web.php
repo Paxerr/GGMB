@@ -53,6 +53,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/apartments/{apartment}/edit', [ApartmentController::class, 'edit'])->name('apartments.edit');
         Route::put('/apartments/{apartment}', [ApartmentController::class, 'update'])->name('apartments.update');
         Route::patch('/apartments/{apartment}/status', [ApartmentController::class, 'updateStatus'])->name('apartments.update-status');
+        Route::delete('/apartments/{apartment}/residents/{resident}', [ApartmentController::class, 'removeResident'])->name('apartments.residents.remove');
+        Route::delete('/apartments/{apartment}/vehicles/{vehicle}', [ApartmentController::class, 'removeVehicle'])->name('apartments.vehicles.remove');
 
         // Cư dân
         Route::get('/residents', [ResidentController::class, 'index'])->name('residents.index');

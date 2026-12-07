@@ -12,6 +12,15 @@ class CompleteTaskRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('content') && $this->has('result_content')) {
+            $this->merge([
+                'content' => $this->input('result_content'),
+            ]);
+        }
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */

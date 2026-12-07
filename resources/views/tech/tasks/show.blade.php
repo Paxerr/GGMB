@@ -97,7 +97,7 @@
                 <label class="block text-[13px] font-bold text-[#111827] mb-1.5">
                     Nội dung kết quả <span class="text-rose-500">*</span>
                 </label>
-                <textarea name="result_content" rows="4" required placeholder="Mô tả chi tiết công việc đã xử lý, linh kiện/vật tư thay thế nếu có..." class="w-full p-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none shadow-2xs"></textarea>
+                <textarea name="content" rows="4" required placeholder="Mô tả chi tiết công việc đã xử lý, linh kiện/vật tư thay thế nếu có..." class="w-full p-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none shadow-2xs"></textarea>
             </div>
 
             <div>
@@ -117,7 +117,7 @@
             </div>
 
             <!-- Action buttons -->
-            <div class="flex items-center gap-3 pt-2">
+            <div class="flex items-center gap-3 pt-4 border-t border-[#F3F4F6]">
                 <a href="{{ route('tech.tasks') }}" class="px-5 py-2.5 border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FBFA] text-[13px] font-semibold rounded-[10px] transition-colors">
                     Về bàn việc
                 </a>

@@ -212,15 +212,27 @@
                         <span class="sr-only">Vũ Hoàng Kỹ thuật · tech03</span>
                     </div>
                 @else
+                    @php
+                        $headerUser = Auth::user();
+                        $headerApartmentNum = isset($apartment) && $apartment?->ApartmentNumber
+                            ? $apartment->ApartmentNumber
+                            : ($headerUser
+                                ? \App\Models\ApartmentResident::with('apartment')
+                                    ->where('UserId', $headerUser->UserId)
+                                    ->where('Status', 'ACTIVE')
+                                    ->where('IsDeleted', false)
+                                    ->first()?->apartment?->ApartmentNumber
+                                : null);
+                    @endphp
                     <a href="{{ route('portal.profile') }}" class="group bg-[#F8FAF8] hover:bg-[#E4EFE9]/40 border border-[#E5E7EB] hover:border-[#B8D5C7] px-3 py-1.5 rounded-[10px] text-[13px] text-[#111827] font-medium flex items-center gap-2 transition-all shadow-2xs">
                         <div class="w-6 h-6 rounded-full bg-[#E4EFE9] text-[#0E4D3C] flex items-center justify-center font-bold text-[11px] group-hover:bg-[#0E4D3C] group-hover:text-white transition-colors">
-                            {{ strtoupper(substr(Auth::user()->FullName ?? 'Nguyễn An', 0, 1)) }}
+                            {{ strtoupper(substr($headerUser->FullName ?? 'C', 0, 1)) }}
                         </div>
                         <span class="hidden sm:inline font-semibold text-[#111827] group-hover:text-[#0E4D3C] transition-colors">
-                            {{ Auth::user()->FullName ?? 'Nguyễn An' }}
+                            {{ $headerUser->FullName ?? 'Cư dân' }}
                         </span>
                         <span class="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white border border-[#E5E7EB] text-[#0E4D3C]">
-                            0101
+                            {{ $headerApartmentNum ?? '—' }}
                         </span>
                     </a>
                 @endif

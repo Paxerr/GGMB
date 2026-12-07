@@ -488,6 +488,8 @@
                                 code.includes('window.ticketsMap') ||
                                 code.includes('window.residentsMap') ||
                                 code.includes('window.vehiclesMap') ||
+                                code.includes('window.buildingFloorsMap') ||
+                                code.includes('window.selectedBuildingContext') ||
                                 code.includes('window.apartmentsMap') ||
                                 code.includes('window.invoicesMap') ||
                                 code.includes('window.notificationsMap') ||
@@ -566,6 +568,8 @@
                                 code.includes('window.ticketsMap') ||
                                 code.includes('window.residentsMap') ||
                                 code.includes('window.vehiclesMap') ||
+                                code.includes('window.buildingFloorsMap') ||
+                                code.includes('window.selectedBuildingContext') ||
                                 code.includes('window.apartmentsMap') ||
                                 code.includes('window.invoicesMap') ||
                                 code.includes('window.notificationsMap') ||
@@ -726,6 +730,10 @@
 
                     if (!form.querySelector('input[name="_method"]')) {
                         form.reset();
+                    }
+
+                    if (data.redirect) {
+                        window.history.replaceState({}, '', data.redirect);
                     }
 
                     await window.refreshPageContent();

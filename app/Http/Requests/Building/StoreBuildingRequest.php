@@ -4,6 +4,7 @@ namespace App\Http\Requests\Building;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreBuildingRequest extends FormRequest
 {
@@ -18,7 +19,12 @@ class StoreBuildingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'BuildingName' => ['required', 'string', 'max:100', 'unique:Building,BuildingName'],
+            'BuildingName' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('Building', 'BuildingName')->where('IsDeleted', false),
+            ],
         ];
     }
 

@@ -23,6 +23,7 @@ class UpdateResidentRequest extends FormRequest
             'StartDate' => $this->input('StartDate') ?? $this->input('start_date'),
             'EndDate' => $this->input('EndDate') ?? $this->input('end_date'),
             'Status' => $this->input('Status') ?? $this->input('status'),
+            'Password' => $this->input('Password') ?? $this->input('password'),
         ]);
     }
 
@@ -40,6 +41,7 @@ class UpdateResidentRequest extends FormRequest
             'StartDate' => ['nullable', 'date'],
             'EndDate' => ['nullable', 'date', 'after_or_equal:StartDate'],
             'Status' => ['nullable', 'string', 'in:ACTIVE,INACTIVE'],
+            'Password' => ['nullable', 'string', 'min:6'],
         ];
     }
 
@@ -52,6 +54,7 @@ class UpdateResidentRequest extends FormRequest
             'FullName.required' => 'Vui lòng nhập họ tên cư dân.',
             'ApartmentId.exists' => 'Căn hộ đã chọn không tồn tại.',
             'Email.email' => 'Địa chỉ email không đúng định dạng.',
+            'Password.min' => 'Mật khẩu mới phải có ít nhất 6 ký tự.',
         ];
     }
 }

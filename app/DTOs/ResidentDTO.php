@@ -47,6 +47,7 @@ readonly class ResidentDTO
             startDate: $request->filled('StartDate') ? (string) $request->validated('StartDate') : null,
             endDate: $request->filled('EndDate') ? (string) $request->validated('EndDate') : null,
             status: $request->filled('Status') ? (string) $request->validated('Status') : null,
+            password: $request->filled('Password') ? (string) $request->validated('Password') : null,
         );
     }
 

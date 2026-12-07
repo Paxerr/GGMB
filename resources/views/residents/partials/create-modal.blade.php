@@ -152,9 +152,11 @@
                                 >
                                     <option value="" disabled selected>Chọn căn hộ tiếp nhận…</option>
                                     @foreach ($apartments as $apt)
-                                        <option value="{{ $apt->ApartmentId }}" {{ old('apartment_id') == $apt->ApartmentId ? 'selected' : '' }}>
-                                            Căn {{ $apt->ApartmentNumber }} · Tầng {{ $apt->floor->FloorNumber ?? $apt->FloorId }}
-                                        </option>
+                                        @if (! in_array($apt->Status, ['SUSPENDED', 'INACTIVE'], true))
+                                            <option value="{{ $apt->ApartmentId }}" {{ old('apartment_id') == $apt->ApartmentId ? 'selected' : '' }}>
+                                                {{ $apt->floor?->building?->BuildingName ?? '—' }} · Căn {{ $apt->ApartmentNumber }} · Tầng {{ $apt->floor->FloorNumber ?? $apt->FloorId }}
+                                            </option>
+                                        @endif
                                     @endforeach
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#334b5d]">
@@ -231,6 +233,12 @@
         setTimeout(() => {
             modal.classList.add('hidden');
         }, 200);
+
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('create')) {
+            url.searchParams.delete('create');
+            window.history.replaceState({}, '', url);
+        }
     }
 
     // Tự động mở popup nếu URL có tham số ?create=1
