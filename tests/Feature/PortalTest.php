@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\FeeType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -174,5 +175,38 @@ class PortalTest extends TestCase
 
         $response->assertRedirect('/tech/utilities');
         $response->assertSessionHas('success');
+    }
+
+    public function test_tech_portal_water_utilities_loads_and_stores(): void
+    {
+        $waterFee = FeeType::where('Code', 'WATER')->firstOrFail();
+
+        $response = $this->actingAs($this->tech)->get('/tech/utilities?fee_type_id='.$waterFee->FeeTypeId);
+        $response->assertStatus(200);
+        $response->assertSee('Ghi Nước');
+        $response->assertSee('m³');
+
+        $storeResponse = $this->actingAs($this->tech)->postJson('/tech/utilities', [
+            'fee_type_id' => $waterFee->FeeTypeId,
+            'billing_period' => '03/2026',
+            'prev_meters' => [
+                1 => 25,
+            ],
+            'meters' => [
+                1 => 34,
+            ],
+        ]);
+
+        $storeResponse->assertStatus(200);
+        $storeResponse->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('MeterReading', [
+            'ApartmentId' => 1,
+            'FeeTypeId' => $waterFee->FeeTypeId,
+            'BillingPeriod' => '03/2026',
+            'PreviousReading' => 25,
+            'CurrentReading' => 34,
+            'Consumption' => 9,
+        ]);
     }
 }

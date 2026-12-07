@@ -66,24 +66,6 @@
                     class="w-full h-[40px] px-3.5 bg-white border border-[#E5E7EB] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C]"
                 />
             </div>
-
-            <!-- Nút Lọc -->
-            <div class="flex items-center gap-2">
-                <button
-                    type="submit"
-                    class="h-[40px] px-5 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer select-none"
-                >
-                    Lọc
-                </button>
-                @if (request('scope') || request('q'))
-                    <a
-                        href="{{ route('notifications.index') }}"
-                        class="h-[40px] px-4 bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#374151] text-[13px] font-medium rounded-[10px] transition-colors inline-flex items-center justify-center"
-                    >
-                        Đặt lại
-                    </a>
-                @endif
-            </div>
         </form>
     </div>
 

@@ -246,7 +246,62 @@
     <!-- Global Toast Notification Container -->
     <div id="globalToastContainer" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2.5 pointer-events-none"></div>
 
+    <!-- Global Permission Denied Alert Modal -->
+    <div id="permissionAlertModal" class="hidden fixed inset-0 z-[115] items-center justify-center bg-[#111827]/45 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="permModalTitle">
+        <div class="w-full max-w-[440px] bg-white border border-[#e5e7eb] rounded-[18px] shadow-2xl overflow-hidden transition-all transform scale-100" onclick="event.stopPropagation()">
+            <div class="h-1.5 w-full bg-gradient-to-r from-rose-500 to-amber-500"></div>
+            <div class="p-6 text-center">
+                <div class="mx-auto w-12 h-12 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold uppercase tracking-wider">
+                    Giới hạn phân quyền
+                </span>
+                <h3 id="permModalTitle" class="mt-2.5 text-[18px] font-bold text-[#111827]">
+                    Không đủ quyền truy cập
+                </h3>
+                <p id="permModalBody" class="mt-2 text-[13.5px] leading-relaxed text-[#6b7280]">
+                    Chức năng này chỉ dành cho tài khoản Quản lý.
+                </p>
+                <div class="mt-5 flex items-center justify-center gap-2.5">
+                    <button
+                        type="button"
+                        onclick="window.closePermissionAlertModal()"
+                        class="w-full h-[40px] px-5 bg-[#0e4d3c] hover:bg-[#0a3d2f] text-white text-[13.5px] font-semibold rounded-[10px] transition-colors cursor-pointer"
+                    >
+                        Đã hiểu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
+        window.showPermissionAlertModal = function(featureName, requiredRole) {
+            const modal = document.getElementById('permissionAlertModal');
+            const body = document.getElementById('permModalBody');
+            if (body) {
+                body.innerHTML = `Chức năng <strong>"${featureName}"</strong> yêu cầu quyền <strong>${requiredRole}</strong>. Tài khoản hiện tại của bạn không được cấp quyền truy cập mục này.`;
+            }
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        };
+
+        window.closePermissionAlertModal = function() {
+            const modal = document.getElementById('permissionAlertModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        document.getElementById('permissionAlertModal')?.addEventListener('click', function(e) {
+            if (e.target === this) window.closePermissionAlertModal();
+        });
         window.startTopProgress = function() {
             const bar = document.getElementById('ggmbTopProgressBar');
             if (!bar) return;
@@ -366,6 +421,7 @@
 
             // Trigger top progress bar on internal link navigation
             document.addEventListener('click', function(e) {
+                if (e.defaultPrevented) return;
                 const link = e.target.closest('a[href]');
                 if (!link) return;
                 const href = link.getAttribute('href');
@@ -428,7 +484,15 @@
 
                         doc.querySelectorAll('script').forEach(s => {
                             const code = s.textContent;
-                            if (code.includes('window.ticketsMap') || code.includes('window.residentsMap') || code.includes('window.vehiclesMap')) {
+                            if (
+                                code.includes('window.ticketsMap') ||
+                                code.includes('window.residentsMap') ||
+                                code.includes('window.vehiclesMap') ||
+                                code.includes('window.apartmentsMap') ||
+                                code.includes('window.invoicesMap') ||
+                                code.includes('window.notificationsMap') ||
+                                code.includes('window.utilitiesMap')
+                            ) {
                                 try {
                                     eval(code);
                                 } catch (e) {}
@@ -444,13 +508,136 @@
                 }
             };
 
+            let liveFilterTimer = null;
+            let liveFilterController = null;
+
+            window.submitFilterFormAjax = async function(form) {
+                if (!form) return;
+                if (liveFilterController) {
+                    liveFilterController.abort();
+                }
+                liveFilterController = new AbortController();
+
+                const activeInput = document.activeElement;
+                const activeInputName = (activeInput && form.contains(activeInput) && activeInput.tagName === 'INPUT')
+                    ? activeInput.name
+                    : null;
+                const selStart = activeInputName ? activeInput.selectionStart : null;
+                const selEnd = activeInputName ? activeInput.selectionEnd : null;
+
+                const actionUrl = new URL(form.getAttribute('action') || window.location.href, window.location.origin);
+                actionUrl.search = '';
+                const formData = new FormData(form);
+                for (const [key, val] of formData.entries()) {
+                    const strVal = String(val).trim();
+                    if (strVal !== '') {
+                        actionUrl.searchParams.set(key, strVal);
+                    }
+                }
+
+                if (window.startTopProgress) window.startTopProgress();
+
+                try {
+                    const res = await fetch(actionUrl.toString(), {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        signal: liveFilterController.signal
+                    });
+                    if (!res.ok) return;
+
+                    window.history.replaceState({}, '', actionUrl.toString());
+
+                    const htmlText = await res.text();
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(htmlText, 'text/html');
+
+                    const currentMainContent = document.querySelector('main > div');
+                    const newMainContent = doc.querySelector('main > div');
+
+                    if (currentMainContent && newMainContent) {
+                        currentMainContent.innerHTML = newMainContent.innerHTML;
+
+                        if (typeof window.initCustomDropdowns === 'function') {
+                            window.initCustomDropdowns();
+                        }
+
+                        doc.querySelectorAll('script').forEach(s => {
+                            const code = s.textContent;
+                            if (
+                                code.includes('window.ticketsMap') ||
+                                code.includes('window.residentsMap') ||
+                                code.includes('window.vehiclesMap') ||
+                                code.includes('window.apartmentsMap') ||
+                                code.includes('window.invoicesMap') ||
+                                code.includes('window.notificationsMap') ||
+                                code.includes('window.utilitiesMap')
+                            ) {
+                                try {
+                                    eval(code);
+                                } catch (e) {}
+                            }
+                        });
+
+                        if (typeof window.initKanbanDragDrop === 'function') {
+                            window.initKanbanDragDrop();
+                        }
+
+                        if (activeInputName) {
+                            const restoredInput = currentMainContent.querySelector(`form[method="GET"] input[name="${activeInputName}"], form[method="get"] input[name="${activeInputName}"]`);
+                            if (restoredInput) {
+                                restoredInput.focus();
+                                try {
+                                    if (selStart !== null && selEnd !== null) {
+                                        restoredInput.setSelectionRange(selStart, selEnd);
+                                    }
+                                } catch (e) {}
+                            }
+                        }
+                    }
+                } catch (err) {
+                    if (err.name !== 'AbortError') {
+                        window.location.href = actionUrl.toString();
+                    }
+                } finally {
+                    if (window.doneTopProgress) window.doneTopProgress();
+                }
+            };
+
+            // Live Auto-Filter for GET filter forms (Select change & Text input debounce)
+            document.addEventListener('change', function(e) {
+                const target = e.target;
+                if (!target || target.tagName !== 'SELECT') return;
+                const form = target.closest('form');
+                if (!form) return;
+                const method = (form.getAttribute('method') || 'GET').toUpperCase();
+                if (method !== 'GET') return;
+
+                window.submitFilterFormAjax(form);
+            });
+
+            document.addEventListener('input', function(e) {
+                const target = e.target;
+                if (!target || target.tagName !== 'INPUT') return;
+                if (!['text', 'search'].includes((target.type || 'text').toLowerCase())) return;
+                const form = target.closest('form');
+                if (!form) return;
+                const method = (form.getAttribute('method') || 'GET').toUpperCase();
+                if (method !== 'GET') return;
+
+                clearTimeout(liveFilterTimer);
+                liveFilterTimer = setTimeout(() => {
+                    window.submitFilterFormAjax(form);
+                }, 320);
+            });
+
             document.addEventListener('submit', async function(e) {
                 const form = e.target;
                 if (!form || form.tagName !== 'FORM') return;
 
                 const methodAttr = (form.getAttribute('method') || 'GET').toUpperCase();
-                if (methodAttr === 'GET' && !form.dataset.ajax) {
-                    if (window.startTopProgress) window.startTopProgress();
+                if (methodAttr === 'GET') {
+                    e.preventDefault();
+                    clearTimeout(liveFilterTimer);
+                    await window.submitFilterFormAjax(form);
                     return;
                 }
 

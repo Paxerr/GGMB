@@ -48,7 +48,17 @@
             </a>
 
             <!-- Tên & Vai trò người đăng nhập -->
-            <a href="{{ route('accounts.index') }}" class="flex items-center gap-2.5 py-1 px-2.5 rounded-[10px] bg-[#f8faf8] hover:bg-[#e4efe9]/50 border border-[#e5e7eb] hover:border-[#cde0d5] transition-all group" title="Tài khoản">
+            @php
+                $canAccessAccountsPage = in_array($roleCode, ['MANAGER', 'ADMIN'], true);
+            @endphp
+            <a
+                href="{{ route('accounts.index') }}"
+                @if (! $canAccessAccountsPage)
+                    onclick="event.preventDefault(); window.showPermissionAlertModal && window.showPermissionAlertModal('Quản trị tài khoản', 'Quản lý (Manager)');"
+                @endif
+                class="flex items-center gap-2.5 py-1 px-2.5 rounded-[10px] bg-[#f8faf8] hover:bg-[#e4efe9]/50 border border-[#e5e7eb] hover:border-[#cde0d5] transition-all group"
+                title="Tài khoản"
+            >
                 <div class="w-7 h-7 rounded-full bg-[#0e4d3c] text-white flex items-center justify-center font-bold text-[11px] shrink-0 shadow-2xs">
                     {{ strtoupper(substr(Auth::user()->FullName ?? Auth::user()->UserName ?? 'Q', 0, 1)) }}
                 </div>

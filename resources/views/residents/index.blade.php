@@ -61,11 +61,6 @@
                         placeholder="Tìm kiếm cư dân (Họ tên, SĐT, CCCD)..."
                         class="w-full h-[40px] px-3.5 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] placeholder:text-[#9ca3af] focus:outline-none focus:border-[#0e4d3c]"
                     />
-                    @if (request('keyword'))
-                        <a href="{{ route('residents.index', request()->except('keyword')) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600">
-                            &times;
-                        </a>
-                    @endif
                 </div>
             </div>
 
@@ -78,7 +73,6 @@
                     <select
                         id="apartmentIdSelect"
                         name="apartment_id"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả căn hộ</option>
@@ -100,7 +94,6 @@
                     <select
                         id="statusSelect"
                         name="status"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả trạng thái</option>
@@ -108,21 +101,6 @@
                         <option value="INACTIVE" {{ request('status') === 'INACTIVE' ? 'selected' : '' }}>Đã rời đi</option>
                     </select>
                 </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button
-                    type="submit"
-                    class="h-[40px] px-4 bg-white border border-[#e5e7eb] hover:bg-[#f9fafb] text-[#374151] text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer"
-                >
-                    Lọc
-                </button>
-                <a
-                    href="{{ route('residents.index') }}"
-                    class="h-[40px] px-4 bg-[#f3f4f6] hover:bg-[#e5e7eb] rounded-[10px] text-[13px] font-medium text-[#374151] transition-colors inline-flex items-center justify-center"
-                >
-                    Đặt lại
-                </a>
             </div>
         </form>
     </div>

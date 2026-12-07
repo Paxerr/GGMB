@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Apartment;
 use App\Models\Building;
+use App\Models\Floor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -166,5 +168,71 @@ class BuildingTest extends TestCase
 
         $secondResponse->assertStatus(200);
         $secondResponse->assertSee('Tòa Cache Test');
+    }
+
+    /**
+     * Không cho phép chỉnh sửa tầng khi vẫn còn căn hộ đang hoạt động trên tầng đó.
+     */
+    public function test_cannot_update_floor_when_active_apartments_exist(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create([
+            'BuildingId' => $building->BuildingId,
+            'FloorNumber' => 3,
+        ]);
+
+        Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0301',
+            'Status' => 'OCCUPIED',
+            'IsDeleted' => false,
+        ]);
+
+        $response = $this->putJson('/floors/'.$floor->FloorId, [
+            'floor_number' => 10,
+        ]);
+
+        $response->assertStatus(400);
+        $response->assertJson([
+            'success' => false,
+        ]);
+
+        $this->assertDatabaseHas('Floor', [
+            'FloorId' => $floor->FloorId,
+            'FloorNumber' => 3,
+        ]);
+    }
+
+    /**
+     * Cho phép chỉnh sửa tầng khi không còn căn hộ hoạt động (tất cả đều SUSPENDED/INACTIVE hoặc trống).
+     */
+    public function test_can_update_floor_when_all_apartments_are_inactive(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create([
+            'BuildingId' => $building->BuildingId,
+            'FloorNumber' => 4,
+        ]);
+
+        Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0401',
+            'Status' => 'SUSPENDED',
+            'IsDeleted' => false,
+        ]);
+
+        $response = $this->putJson('/floors/'.$floor->FloorId, [
+            'floor_number' => 12,
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'success' => true,
+        ]);
+
+        $this->assertDatabaseHas('Floor', [
+            'FloorId' => $floor->FloorId,
+            'FloorNumber' => 12,
+        ]);
     }
 }

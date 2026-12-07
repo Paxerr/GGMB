@@ -55,11 +55,6 @@
                         placeholder="Tìm kiếm biển số xe…"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9ca3af] focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c]"
                     />
-                    @if (request('license_plate'))
-                        <a href="{{ route('vehicles.index', request()->except('license_plate')) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600">
-                            &times;
-                        </a>
-                    @endif
                 </div>
             </div>
 
@@ -72,7 +67,6 @@
                     <select
                         id="typeSelect"
                         name="vehicle_type"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả loại xe</option>
@@ -93,7 +87,6 @@
                     <select
                         id="apartmentIdSelect"
                         name="apartment_id"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả</option>
@@ -104,21 +97,6 @@
                         @endforeach
                     </select>
                 </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button
-                    type="submit"
-                    class="h-[40px] px-4 bg-white border border-[#e5e7eb] hover:bg-[#f9fafb] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
-                >
-                    Lọc
-                </button>
-                <a
-                    href="{{ route('vehicles.index') }}"
-                    class="h-[40px] px-4 bg-[#f3f4f6] hover:bg-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors inline-flex items-center justify-center"
-                >
-                    Đặt lại
-                </a>
             </div>
         </form>
     </div>

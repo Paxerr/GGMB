@@ -7,13 +7,16 @@ use App\DTOs\TechUtilityDTO;
 use App\Http\Requests\Tech\CompleteTaskRequest;
 use App\Http\Requests\Tech\StoreTechUtilityRequest;
 use App\Models\Apartment;
+use App\Models\Building;
 use App\Models\FeeType;
+use App\Models\Floor;
 use App\Models\MeterReading;
 use App\Models\Ticket;
 use App\Models\TicketResponse;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
@@ -119,42 +122,117 @@ class TechPortalController extends Controller
     /**
      * Ghi điện nước hiện trường (SCR-TECH-03).
      */
-    public function utilities(): View
+    public function utilities(Request $request): View
     {
-        $feeType = FeeType::where('Name', 'like', '%Điện%')->first()
-            ?? FeeType::where('Code', 'ELEC')->first()
-            ?? FeeType::first();
+        // Lấy danh sách loại phí đo đồng hồ (Điện & Nước)
+        $utilityFeeTypes = FeeType::where('IsActive', true)
+            ->where(function ($q): void {
+                $q->where('Code', 'like', '%ELEC%')
+                    ->orWhere('Code', 'like', '%WATER%')
+                    ->orWhere('Code', 'like', '%DIEN%')
+                    ->orWhere('Code', 'like', '%NUOC%')
+                    ->orWhere('Name', 'like', '%Điện%')
+                    ->orWhere('Name', 'like', '%Nước%');
+            })
+            ->orderBy('FeeTypeId')
+            ->get();
+
+        if ($utilityFeeTypes->isEmpty()) {
+            $utilityFeeTypes = FeeType::where('IsActive', true)->orderBy('FeeTypeId')->get();
+        }
+
+        // Xác định loại phí đang chọn (Điện hoặc Nước)
+        $requestedFeeId = $request->query('fee_type_id');
+        $requestedType = strtolower(trim((string) $request->query('type', '')));
+
+        $feeType = null;
+        if ($requestedFeeId) {
+            $feeType = $utilityFeeTypes->firstWhere('FeeTypeId', (int) $requestedFeeId);
+        } elseif (in_array($requestedType, ['water', 'nuoc', 'nước'], true)) {
+            $feeType = $utilityFeeTypes->first(fn (FeeType $ft) => str_contains(strtolower($ft->Name), 'nước') || str_contains(strtoupper($ft->Code), 'WATER'));
+        } elseif (in_array($requestedType, ['electric', 'elec', 'dien', 'điện'], true)) {
+            $feeType = $utilityFeeTypes->first(fn (FeeType $ft) => str_contains(strtolower($ft->Name), 'điện') || str_contains(strtoupper($ft->Code), 'ELEC'));
+        }
+
+        if (! $feeType) {
+            $feeType = $utilityFeeTypes->first(fn (FeeType $ft) => str_contains(strtolower($ft->Name), 'điện') || str_contains(strtoupper($ft->Code), 'ELEC'))
+                ?? $utilityFeeTypes->first();
+        }
+
+        $isWater = $feeType && (str_contains(strtolower($feeType->Name), 'nước') || str_contains(strtoupper($feeType->Code), 'WATER') || str_contains(strtoupper($feeType->Code), 'NUOC'));
+        $unit = $isWater ? 'm³' : 'kWh';
+
+        // Lọc theo Tòa nhà & Tầng (hỗ trợ chọn nhanh hiện trường)
+        $buildings = Building::where('IsDeleted', false)->orderBy('BuildingId')->get();
+        $selectedBuildingId = $request->filled('building_id') ? (int) $request->query('building_id') : null;
+        $selectedBuilding = $selectedBuildingId ? $buildings->firstWhere('BuildingId', $selectedBuildingId) : null;
+
+        $floorsQuery = Floor::with('building')->where('IsDeleted', false)->orderBy('BuildingId')->orderBy('FloorNumber');
+        if ($selectedBuilding) {
+            $floorsQuery->where('BuildingId', $selectedBuilding->BuildingId);
+        }
+        $floors = $floorsQuery->get();
+        $selectedFloorId = $request->filled('floor_id') ? (int) $request->query('floor_id') : null;
+        $selectedFloor = $selectedFloorId ? $floors->firstWhere('FloorId', $selectedFloorId) : null;
 
         $previousPeriod = now()->subMonth()->format('m/Y');
-        $currentPeriod = now()->format('m/Y');
+        $currentPeriod = $request->filled('period')
+            ? trim((string) $request->query('period'))
+            : now()->format('m/Y');
 
-        $apartments = Apartment::where('IsDeleted', false)
-            ->with(['meterReadings' => function ($q) use ($feeType): void {
+        $apartmentsQuery = Apartment::where('IsDeleted', false)
+            ->with(['floor.building', 'meterReadings' => function ($q) use ($feeType): void {
                 if ($feeType) {
                     $q->where('FeeTypeId', $feeType->FeeTypeId);
                 }
-                $q->orderByDesc('BillingPeriod');
-            }])
-            ->orderBy('ApartmentNumber')
-            ->get();
+                $q->orderByDesc('BillingPeriod')->orderByDesc('MeterReadingId');
+            }]);
 
-        $apartmentsList = $apartments->map(function (Apartment $apt) {
-            $latest = $apt->meterReadings->first();
-            $prev = $latest ? (float) $latest->CurrentReading : 100.0;
+        if ($selectedFloor) {
+            $apartmentsQuery->where('FloorId', $selectedFloor->FloorId);
+        } elseif ($selectedBuilding) {
+            $apartmentsQuery->whereHas('floor', function ($q) use ($selectedBuilding): void {
+                $q->where('BuildingId', $selectedBuilding->BuildingId);
+            });
+        }
+
+        $apartments = $apartmentsQuery->orderBy('ApartmentNumber')->get();
+
+        $defaultPrevFallback = $isWater ? 20.0 : 100.0;
+
+        $apartmentsList = $apartments->map(function (Apartment $apt) use ($currentPeriod, $defaultPrevFallback) {
+            $currentPeriodReading = $apt->meterReadings->firstWhere('BillingPeriod', $currentPeriod);
+            $previousReadingRecord = $apt->meterReadings->first(fn (MeterReading $mr) => $mr->BillingPeriod !== $currentPeriod);
+
+            if ($currentPeriodReading) {
+                $prev = (float) $currentPeriodReading->PreviousReading;
+                $currentVal = (float) $currentPeriodReading->CurrentReading;
+            } else {
+                $latest = $previousReadingRecord ?? $apt->meterReadings->first();
+                $prev = $latest ? (float) $latest->CurrentReading : $defaultPrevFallback;
+                $currentVal = null;
+            }
 
             return [
                 'id' => $apt->ApartmentId,
                 'code' => $apt->ApartmentNumber,
+                'building_name' => $apt->floor?->building?->BuildingName ?? 'Tòa A',
+                'floor_number' => $apt->floor?->FloorNumber ?? 1,
                 'prev' => $prev,
+                'current' => $currentVal,
             ];
         })->toArray();
 
-        $feeTypes = FeeType::where('IsActive', true)->get();
-
         return view('tech.utilities.index', [
             'apartments' => $apartmentsList,
-            'feeTypes' => $feeTypes,
+            'utilityFeeTypes' => $utilityFeeTypes,
             'feeType' => $feeType,
+            'unit' => $unit,
+            'isWater' => $isWater,
+            'buildings' => $buildings,
+            'selectedBuilding' => $selectedBuilding,
+            'floors' => $floors,
+            'selectedFloor' => $selectedFloor,
             'previousPeriod' => $previousPeriod,
             'currentPeriod' => $currentPeriod,
         ]);
@@ -185,14 +263,24 @@ class TechPortalController extends Controller
             );
         }
 
+        $feeTypeId = (int) ($request->input('fee_type_id') ?? ($dto->readings[0]['fee_type_id'] ?? 1));
+        $feeType = FeeType::find($feeTypeId);
+        $label = $feeType ? strtolower($feeType->Name) : 'điện nước';
+
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Đã lưu thành công các chỉ số điện nước ghi nhận!',
+                'message' => "Đã lưu thành công các chỉ số {$label} ghi nhận!",
             ]);
         }
 
-        return redirect()->route('tech.utilities')
-            ->with('success', 'Đã lưu thành công các chỉ số điện nước ghi nhận!');
+        $redirectParams = array_filter([
+            'fee_type_id' => $request->input('fee_type_id'),
+            'building_id' => $request->input('building_id'),
+            'floor_id' => $request->input('floor_id'),
+        ]);
+
+        return redirect()->route('tech.utilities', $redirectParams)
+            ->with('success', "Đã lưu thành công các chỉ số {$label} ghi nhận!");
     }
 }

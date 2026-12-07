@@ -1,18 +1,21 @@
 @props(['active' => 'overview'])
 
 @php
+    $currentUserRole = strtoupper((string) (Auth::user()->Role ?? 'MANAGER'));
+    $canManageAccounts = in_array($currentUserRole, ['MANAGER', 'ADMIN'], true);
+
     $menuItems = [
-        ['id' => 'overview', 'name' => 'Tổng quan', 'route' => route('dashboard'), 'icon' => 'grid'],
-        ['id' => 'buildings', 'name' => 'Tòa & tầng', 'route' => route('buildings.index'), 'icon' => 'building'],
-        ['id' => 'apartments', 'name' => 'Căn hộ', 'route' => route('apartments.index'), 'icon' => 'home'],
-        ['id' => 'residents', 'name' => 'Cư dân', 'route' => route('residents.index'), 'icon' => 'users'],
-        ['id' => 'vehicles', 'name' => 'Xe & đăng ký', 'route' => route('vehicles.index'), 'icon' => 'car'],
-        ['id' => 'utilities', 'name' => 'Điện & nước', 'route' => route('utilities.index'), 'icon' => 'bolt'],
-        ['id' => 'invoices', 'name' => 'Hóa đơn', 'route' => route('invoices.index'), 'icon' => 'receipt'],
-        ['id' => 'tickets', 'name' => 'Yêu cầu hỗ trợ', 'route' => route('tickets.index'), 'icon' => 'headset'],
-        ['id' => 'notifications', 'name' => 'Thông báo', 'route' => route('notifications.index'), 'icon' => 'bell'],
-        ['id' => 'fee-rates', 'name' => 'Biểu phí', 'route' => route('fee-rates.index'), 'icon' => 'credit-card'],
-        ['id' => 'accounts', 'name' => 'Tài khoản', 'route' => route('accounts.index'), 'icon' => 'user'],
+        ['id' => 'overview', 'name' => 'Tổng quan', 'route' => route('dashboard'), 'icon' => 'grid', 'allowed' => true],
+        ['id' => 'buildings', 'name' => 'Tòa & tầng', 'route' => route('buildings.index'), 'icon' => 'building', 'allowed' => true],
+        ['id' => 'apartments', 'name' => 'Căn hộ', 'route' => route('apartments.index'), 'icon' => 'home', 'allowed' => true],
+        ['id' => 'residents', 'name' => 'Cư dân', 'route' => route('residents.index'), 'icon' => 'users', 'allowed' => true],
+        ['id' => 'vehicles', 'name' => 'Xe & đăng ký', 'route' => route('vehicles.index'), 'icon' => 'car', 'allowed' => true],
+        ['id' => 'utilities', 'name' => 'Điện & nước', 'route' => route('utilities.index'), 'icon' => 'bolt', 'allowed' => true],
+        ['id' => 'invoices', 'name' => 'Hóa đơn', 'route' => route('invoices.index'), 'icon' => 'receipt', 'allowed' => true],
+        ['id' => 'tickets', 'name' => 'Yêu cầu hỗ trợ', 'route' => route('tickets.index'), 'icon' => 'headset', 'allowed' => true],
+        ['id' => 'notifications', 'name' => 'Thông báo', 'route' => route('notifications.index'), 'icon' => 'bell', 'allowed' => true],
+        ['id' => 'fee-rates', 'name' => 'Biểu phí', 'route' => route('fee-rates.index'), 'icon' => 'credit-card', 'allowed' => true],
+        ['id' => 'accounts', 'name' => 'Tài khoản', 'route' => route('accounts.index'), 'icon' => 'user', 'allowed' => $canManageAccounts, 'required_role' => 'Quản lý (Manager)'],
     ];
 @endphp
 
@@ -99,6 +102,7 @@
         @foreach ($menuItems as $item)
             @php
                 $isActive = ($active === $item['id']);
+                $isAllowed = $item['allowed'] ?? true;
             @endphp
 
             @if ($isActive)
@@ -107,6 +111,21 @@
                     @include('layouts.partials.sidebar-icon', ['icon' => $item['icon'], 'class' => 'text-[#0e4d3c]'])
                     <span class="truncate sidebar-full-only">{{ $item['name'] }}</span>
                 </div>
+            @elseif (! $isAllowed)
+                <a
+                    href="{{ $item['route'] }}"
+                    onclick="event.preventDefault(); window.showPermissionAlertModal && window.showPermissionAlertModal('{{ addslashes($item['name']) }}', '{{ addslashes($item['required_role'] ?? 'Quản lý') }}');"
+                    class="sidebar-nav-item group h-[38px] text-[#9ca3af] hover:text-rose-700 hover:bg-rose-50/70 font-medium rounded-[10px] px-3 flex items-center justify-between gap-2 text-[13.5px] transition-all cursor-pointer"
+                    title="{{ $item['name'] }} (Chỉ dành cho {{ $item['required_role'] ?? 'Quản lý' }})"
+                >
+                    <div class="flex items-center gap-3 min-w-0">
+                        @include('layouts.partials.sidebar-icon', ['icon' => $item['icon'], 'class' => 'text-[#9ca3af] group-hover:text-rose-600 transition-colors'])
+                        <span class="truncate sidebar-full-only">{{ $item['name'] }}</span>
+                    </div>
+                    <svg class="w-3.5 h-3.5 text-[#9ca3af] group-hover:text-rose-500 shrink-0 sidebar-full-only" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </a>
             @else
                 <a href="{{ $item['route'] }}" class="sidebar-nav-item group h-[38px] text-[#4b5563] hover:text-[#0e4d3c] hover:bg-[#f4f7f5] font-medium rounded-[10px] px-3 flex items-center gap-3 text-[13.5px] transition-all" title="{{ $item['name'] }}">
                     @include('layouts.partials.sidebar-icon', ['icon' => $item['icon'], 'class' => 'text-[#6b7280] group-hover:text-[#0e4d3c] transition-colors'])

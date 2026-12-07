@@ -105,21 +105,6 @@
                 </select>
             </div>
         </div>
-
-        <div class="flex items-center gap-2">
-            <button
-                type="submit"
-                class="h-[40px] px-4 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
-            >
-                Áp dụng
-            </button>
-            <a
-                href="{{ route('tickets.index') }}"
-                class="h-[40px] px-4 bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer inline-flex items-center"
-            >
-                Đặt lại
-            </a>
-        </div>
     </form>
 
     <!-- Workflow Description & Stage Indicator -->

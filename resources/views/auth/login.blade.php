@@ -57,8 +57,8 @@
 
     <!-- Top Left Branding: GGMB Management System -->
     <header class="relative z-20 w-full px-6 lg:px-12 pt-6 lg:pt-8 flex items-center justify-between">
-        <div class="flex items-center gap-3 select-none">
-            <div class="w-10 h-10 flex items-center justify-center">
+        <a href="{{ route('home') }}" class="flex items-center gap-3 select-none group" title="Về trang chủ GGMB Residence">
+            <div class="w-10 h-10 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
                 <svg class="w-10 h-10 drop-shadow-sm" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M10 33V18C10 13.5 13.5 11.5 16.5 14L24 21.5L31.5 14C34.5 11.5 38 13.5 38 18V33" stroke="url(#m_logo_gradient_hdr)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
                     <defs>
@@ -74,7 +74,17 @@
                 <div class="text-[20px] font-black text-[#0B2545] tracking-tight leading-none drop-shadow-xs">GGMB</div>
                 <div class="text-[10px] font-semibold text-[#4A6B82] tracking-wider uppercase mt-0.5">Management System</div>
             </div>
-        </div>
+        </a>
+
+        <a
+            href="{{ route('home') }}"
+            class="px-4 py-2 rounded-[10px] bg-white/80 hover:bg-white backdrop-blur-md border border-white/60 text-[#0B2545] text-[12.5px] font-semibold shadow-xs inline-flex items-center gap-1.5 transition-all"
+        >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Trang chủ</span>
+        </a>
     </header>
 
     <!-- Main Section: 2 Columns Layout -->
@@ -178,7 +188,7 @@
                                 type="text"
                                 id="UserName"
                                 name="UserName"
-                                value="{{ old('UserName') }}"
+                                value="{{ old('UserName', request('role_hint')) }}"
                                 required
                                 autofocus
                                 autocomplete="username"

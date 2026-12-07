@@ -54,7 +54,6 @@
                     <select
                         id="filterUtilityPeriod"
                         name="period"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả kỳ ghi</option>
@@ -74,7 +73,6 @@
                     <select
                         id="filterUtilityApartment"
                         name="apartment_id"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả căn hộ</option>
@@ -96,7 +94,6 @@
                     <select
                         id="filterUtilityType"
                         name="type"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
                     >
                         <option value="ALL">Điện & nước</option>
@@ -104,21 +101,6 @@
                         <option value="Nước" {{ request('type') === 'Nước' ? 'selected' : '' }}>Nước</option>
                     </select>
                 </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button
-                    type="submit"
-                    class="h-[40px] px-4 bg-white border border-[#e5e7eb] hover:bg-[#f9fafb] text-[#374151] text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer"
-                >
-                    Lọc
-                </button>
-                <a
-                    href="{{ route('utilities.index') }}"
-                    class="h-[40px] px-4 bg-[#f3f4f6] hover:bg-[#e5e7eb] rounded-[10px] text-[13px] font-medium text-[#374151] transition-colors inline-flex items-center justify-center"
-                >
-                    Đặt lại
-                </a>
             </div>
         </form>
     </div>

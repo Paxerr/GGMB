@@ -41,7 +41,6 @@
                     <select
                         id="filterAccountRole"
                         name="role"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                     >
                         <option value="INTERNAL" {{ request('role', 'INTERNAL') === 'INTERNAL' ? 'selected' : '' }}>Nội bộ · 3 vai trò</option>
@@ -60,7 +59,6 @@
                     <select
                         id="filterAccountStatus"
                         name="status"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                     >
                         <option value="">Tất cả trạng thái</option>
@@ -83,21 +81,6 @@
                     placeholder="Tìm kiếm (họ tên, tên đăng nhập, email)..."
                     class="w-full h-[40px] px-3.5 bg-white border border-[#E5E7EB] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C]"
                 />
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button
-                    type="submit"
-                    class="h-[40px] px-4 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer"
-                >
-                    Lọc
-                </button>
-                <a
-                    href="{{ route('accounts.index') }}"
-                    class="h-[40px] px-4 bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#374151] text-[13px] font-semibold rounded-[10px] transition-colors inline-flex items-center justify-center"
-                >
-                    Đặt lại
-                </a>
             </div>
         </form>
     </div>

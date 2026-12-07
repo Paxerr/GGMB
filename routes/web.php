@@ -7,6 +7,7 @@ use App\Http\Controllers\BuildingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeeRateController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ResidentController;
 use App\Http\Controllers\ResidentPortalController;
@@ -16,7 +17,8 @@ use App\Http\Controllers\UtilityController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
-// Tuyến đường công khai (Xác thực đăng nhập)
+// Tuyến đường công khai (Trang chủ Landing Page & Xác thực đăng nhập)
+Route::get('/', [LandingController::class, 'index'])->name('home');
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -26,7 +28,6 @@ Route::middleware(['auth'])->group(function (): void {
 
     // Phân hệ Quản trị chung (Manager, Support)
     Route::middleware(['role:MANAGER,SUPPORT'])->group(function (): void {
-        Route::get('/', [DashboardController::class, 'index'])->name('home');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // Tòa nhà & Tầng

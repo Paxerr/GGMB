@@ -40,9 +40,9 @@
         </button>
     </div>
 
-    <!-- Filter Card: Tòa nhà dropdown & Buttons Áp dụng, Đặt lại -->
+    <!-- Filter Card: Chọn Tòa nhà (Tự động hiển thị danh sách tầng không cần bấm Áp dụng) -->
     <div class="bg-white border border-[#e5e7eb] rounded-[14px] p-4 shadow-none">
-        <form method="GET" action="{{ route('buildings.index') }}" class="flex flex-col sm:flex-row items-center gap-3">
+        <form id="buildingFilterForm" method="GET" action="{{ route('buildings.index') }}" class="flex items-center">
             <div class="flex-1 w-full">
                 <label for="buildingSelect" class="sr-only">
                     Tòa nhà
@@ -60,21 +60,6 @@
                         @endforeach
                     </select>
                 </div>
-            </div>
-
-            <div class="flex items-center gap-2.5 w-full sm:w-auto">
-                <button
-                    type="submit"
-                    class="h-[40px] px-4 bg-white hover:bg-[#f9fafb] border border-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors cursor-pointer"
-                >
-                    Áp dụng
-                </button>
-                <a
-                    href="{{ route('buildings.index') }}"
-                    class="h-[40px] px-4 bg-[#f3f4f6] hover:bg-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors inline-flex items-center justify-center"
-                >
-                    Đặt lại
-                </a>
             </div>
         </form>
     </div>
@@ -183,7 +168,7 @@
 
         <button
             type="button"
-            onclick="openDeleteBuildingModal()"
+            onclick="openDeleteBuildingModal('{{ $selectedBuilding->BuildingId ?? 1 }}', '{{ addslashes($selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A') }}')"
             class="px-3.5 py-2 bg-white hover:bg-rose-50 border border-rose-200 rounded-[8px] text-[13px] font-medium text-rose-600 transition-colors cursor-pointer ml-auto"
         >
             Xóa tòa

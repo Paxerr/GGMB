@@ -189,6 +189,10 @@
                             class="w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                         />
                     </div>
+
+                    <div class="p-3 bg-amber-50 border border-amber-200 rounded-[8px] text-[12.5px] text-amber-800">
+                        Lưu ý: Chỉ được phép chỉnh sửa tầng khi tất cả các phòng/căn hộ thuộc tầng đã chuyển sang trạng thái ngừng hoạt động (hoặc chưa có phòng nào).
+                    </div>
                 </div>
 
                 <div class="px-6 py-4 bg-[#F2F6F4] border-t border-[#E5E7EB] flex items-center justify-between rounded-b-[16px]">
@@ -632,7 +636,8 @@
     }
 
     // --- DELETE BUILDING MODAL ---
-    function openDeleteBuildingModal() {
+    function openDeleteBuildingModal(id, name) {
+        if (id) activeBuildingIdToDelete = id;
         const modal = document.getElementById('deleteBuildingModal');
         const backdrop = document.getElementById('deleteBuildingBackdrop');
         const panel = document.getElementById('deleteBuildingPanel');
@@ -667,9 +672,10 @@
     function confirmDeleteBuilding() {
         const form = document.createElement('form');
         form.method = 'POST';
-        form.action = `/buildings/{{ $selectedBuilding->BuildingId ?? 1 }}`;
+        form.action = `/buildings/${activeBuildingIdToDelete}`;
+        form.dataset.ajax = 'true';
         form.innerHTML = `@csrf @method('DELETE')`;
         document.body.appendChild(form);
-        form.submit();
+        form.requestSubmit ? form.requestSubmit() : form.submit();
     }
 </script>

@@ -130,4 +130,50 @@ class AuthTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/login');
     }
+
+    /**
+     * Kiểm tra hiển thị trang 403 thân thiện khi role không có quyền truy cập URL trực tiếp.
+     */
+    public function test_unauthorized_role_sees_friendly_403_page(): void
+    {
+        $resident = User::factory()->resident()->create([
+            'UserName' => 'res_no_admin',
+            'FullName' => 'Cư Dân Thử Nghiệm',
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        $response = $this->actingAs($resident)->get('/dashboard');
+
+        $response->assertStatus(403);
+        $response->assertSee('Không có quyền truy cập');
+        $response->assertSee('Cư dân');
+        $response->assertSee('Về Cổng cư dân');
+    }
+
+    /**
+     * Kiểm tra nhân viên hỗ trợ bị chặn khi vào trang Quản lý tài khoản (chỉ dành cho Manager).
+     */
+    public function test_support_role_blocked_from_accounts_page_with_clear_message(): void
+    {
+        $support = User::factory()->create([
+            'UserName' => 'sup_test',
+            'Role' => 'SUPPORT',
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        $response = $this->actingAs($support)->get('/accounts');
+
+        $response->assertStatus(403);
+        $response->assertSee('Không có quyền truy cập');
+        $response->assertSee('Nhân viên hỗ trợ');
+        $response->assertSee('Quản lý');
+
+        $jsonResponse = $this->actingAs($support)->getJson('/accounts');
+        $jsonResponse->assertStatus(403);
+        $jsonResponse->assertJson([
+            'success' => false,
+        ]);
+    }
 }

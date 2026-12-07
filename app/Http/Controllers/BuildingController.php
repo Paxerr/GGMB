@@ -185,6 +185,15 @@ class BuildingController extends Controller
      */
     public function updateFloor(Request $request, Floor $floor): RedirectResponse|JsonResponse
     {
+        $hasActiveApartments = Apartment::where('FloorId', $floor->FloorId)
+            ->where('IsDeleted', false)
+            ->whereNotIn('Status', ['SUSPENDED', 'INACTIVE'])
+            ->exists();
+
+        if ($hasActiveApartments) {
+            throw new BusinessException("Không thể chỉnh sửa Tầng {$floor->FloorNumber}: Vẫn còn căn hộ đang hoạt động trên tầng này.");
+        }
+
         $floorNumber = (int) $request->input('floor_number', $request->input('FloorNumber'));
         if ($floorNumber <= 0) {
             throw new BusinessException('Số tầng không hợp lệ.');

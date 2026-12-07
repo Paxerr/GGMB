@@ -38,11 +38,30 @@ class RoleMiddleware
         }
 
         if (! in_array($userRole, $allowedRoles, true)) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => 'Bạn không có quyền thực hiện thao tác này.'], 403);
+            $roleLabels = [
+                'MANAGER' => 'Quản lý',
+                'ADMIN' => 'Quản trị viên',
+                'SUPPORT' => 'Nhân viên hỗ trợ',
+                'TECHNICIAN' => 'Nhân viên kỹ thuật',
+                'RESIDENT' => 'Cư dân',
+            ];
+
+            $currentRoleText = $roleLabels[$userRole] ?? ($userRole ?: 'Hiện tại');
+            $requiredRolesText = implode(' hoặc ', array_map(
+                fn (string $r) => $roleLabels[$r] ?? $r,
+                $allowedRoles
+            ));
+
+            $message = "Tài khoản của bạn đang ở vai trò \"{$currentRoleText}\", không có quyền truy cập khu vực này (yêu cầu quyền: {$requiredRolesText}).";
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $message,
+                ], 403);
             }
 
-            abort(403, 'Tài khoản của bạn không có quyền truy cập chức năng này.');
+            abort(403, $message);
         }
 
         return $next($request);

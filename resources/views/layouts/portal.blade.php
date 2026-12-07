@@ -742,6 +742,7 @@
                         if (currentMain && newMain) {
                             currentMain.innerHTML = newMain.innerHTML;
                             if (window.initPortalDropdowns) window.initPortalDropdowns();
+                            if (window.initTechUtilitiesInputs) window.initTechUtilitiesInputs();
                         }
                     }
 
