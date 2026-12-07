@@ -242,7 +242,7 @@
                                     Ghi nhớ tài khoản
                                 </span>
                             </label>
-                            <a href="#" class="text-[#2563EB] hover:underline font-medium text-[12.5px]">
+                            <a href="{{ route('password.request') }}" class="text-[#2563EB] hover:underline font-medium text-[12.5px]">
                                 Quên mật khẩu?
                             </a>
                         </div>

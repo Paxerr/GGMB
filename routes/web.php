@@ -21,6 +21,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [LandingController::class, 'index'])->name('home');
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
+Route::get('/forgot-password', [AuthController::class, 'showForgotPasswordForm'])->name('password.request');
+Route::post('/forgot-password/send-code', [AuthController::class, 'sendResetCode'])->name('password.send');
+Route::get('/forgot-password/reset', [AuthController::class, 'showResetPasswordForm'])->name('password.reset.form');
+Route::post('/forgot-password/reset', [AuthController::class, 'resetPassword'])->name('password.update');
 
 // Tuyến đường yêu cầu đăng nhập
 Route::middleware(['auth'])->group(function (): void {
