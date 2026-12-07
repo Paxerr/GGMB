@@ -82,11 +82,12 @@
 
             <!-- Hướng dẫn thanh toán & Thông tin người lập -->
             <div class="pt-4 border-t border-[#E5E7EB] flex items-center gap-4">
-                <div class="w-16 h-16 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] flex items-center justify-center text-xs font-semibold text-[#0E4D3C] shrink-0">
-                    QR Pay
+                <div class="w-16 h-16 bg-white border border-[#E5E7EB] rounded-[10px] p-1 flex items-center justify-center shrink-0 shadow-2xs">
+                    <img src="{{ asset('images/qr-pay.svg') }}" alt="QR Pay" class="w-full h-full object-contain" />
+                    <span class="sr-only">QR Pay</span>
                 </div>
                 <div class="text-[12px] leading-[18px] text-[#6B7280]">
-                    <p class="font-semibold text-[#111827]">Thanh toán tại quầy ban quản lý</p>
+                    <p class="font-semibold text-[#111827]">Thanh toán tại quầy ban quản lý hoặc quét mã QR</p>
                     <p>Giữ mã hóa đơn để đối chiếu khi thanh toán.</p>
                 </div>
             </div>

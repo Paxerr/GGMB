@@ -69,22 +69,23 @@
                         >Đã đối chiếu chỉ số và đơn giá điện kỳ 02/2026. Gửi kết quả giải thích đến cư dân căn 0202.</textarea>
                     </div>
 
-                    <!-- Ảnh sau xử lý (tùy chọn) · chưa tải lên (Bám sát Ảnh 7) -->
+                    <!-- Ảnh sau xử lý (tùy chọn) -->
                     <div>
                         <span class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                            Ảnh sau xử lý (tùy chọn) · chưa tải lên
+                            Ảnh sau xử lý (tùy chọn)
                         </span>
-                        <div class="bg-white border border-[#E5E7EB] rounded-[8px] p-3 flex items-center gap-3">
-                            <div class="w-16 h-10 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[6px] flex items-center justify-center shrink-0">
+                        <label class="bg-white border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[10px] p-3 flex items-center gap-3 cursor-pointer transition-colors">
+                            <div class="w-16 h-10 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[6px] flex items-center justify-center shrink-0 overflow-hidden" id="verifyTicketImgPreviewBox">
                                 <span class="text-[10px] font-bold text-[#6B7280] uppercase">ẢNH SAU</span>
                             </div>
-                            <div class="text-[12px]">
-                                <span class="text-[#0E4D3C] font-semibold cursor-pointer hover:underline">
+                            <div class="text-[12px] min-w-0 flex-1">
+                                <span class="text-[#0E4D3C] font-semibold hover:underline">
                                     ＋ Chọn ảnh minh chứng
                                 </span>
-                                <p class="text-[11px] text-[#9CA3AF]">Chưa có ảnh minh chứng được chọn.</p>
+                                <p class="text-[11px] text-[#9CA3AF] truncate" id="verifyTicketFileLabel">Chưa có ảnh minh chứng được chọn.</p>
                             </div>
-                        </div>
+                            <input type="file" name="after_image" accept="image/*" class="sr-only" onchange="window.previewTicketImage && window.previewTicketImage(this, 'verifyTicketImgPreviewBox', 'verifyTicketFileLabel')">
+                        </label>
                     </div>
 
                     <!-- Notice Box (Bám sát Ảnh 7) -->

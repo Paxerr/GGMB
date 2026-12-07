@@ -188,10 +188,15 @@
         <!-- Right: Thông tin hỗ trợ BQL (4 cols on xl) -->
         <div class="xl:col-span-4 space-y-5">
             <!-- Box BQL -->
-            <div class="bg-white border border-[#E5E7EB] rounded-[14px] p-6 shadow-2xs space-y-4">
-                <h3 class="text-[15px] font-bold text-[#111827] pb-3 border-b border-[#F3F4F6]">
-                    Văn phòng Ban Quản Lý
-                </h3>
+            <div class="bg-white border border-[#E5E7EB] rounded-[16px] overflow-hidden shadow-2xs">
+                <div class="relative h-[120px] overflow-hidden group">
+                    <img src="{{ asset('images/anh.png') }}" alt="GGMB Residence Tòa A" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent flex flex-col justify-end p-4">
+                        <div class="text-[14px] font-bold text-white">GGMB Residence · Tòa A</div>
+                        <div class="text-[11.5px] text-white/85">Văn phòng Ban Quản Lý</div>
+                    </div>
+                </div>
+                <div class="p-6 space-y-4">
                 <div class="space-y-3.5 text-[13px] text-[#4B5563]">
                     <div>
                         <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider mb-0.5">Địa chỉ văn phòng</div>
@@ -213,6 +218,7 @@
                     <a href="{{ route('portal.tickets') }}" class="w-full flex items-center justify-center py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] transition-colors shadow-2xs">
                         Gửi phản ánh tới BQL
                     </a>
+                </div>
                 </div>
             </div>
         </div>

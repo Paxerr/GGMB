@@ -78,27 +78,27 @@
                     </p>
                 </div>
 
-                <!-- Section 3: Tệp đính kèm · 1 (Bám sát Ảnh 3) -->
+                <!-- Section 3: Tệp đính kèm · 1 -->
                 <div>
                     <h4 class="text-[11px] font-bold text-[#6B7280] tracking-wider uppercase mb-2">
                         TỆP ĐÍNH KÈM · 1
                     </h4>
-                    <div class="bg-white border border-[#E5E7EB] rounded-[8px] p-3 flex items-center gap-3 hover:bg-[#F9FBFA] transition-colors cursor-pointer">
-                        <div class="w-12 h-12 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[6px] flex items-center justify-center shrink-0">
-                            <span class="text-[11px] font-bold text-[#6B7280] font-mono">JPG</span>
+                    <a href="{{ asset('images/minh-chung-10.jpg') }}" target="_blank" class="bg-white border border-[#E5E7EB] hover:border-[#0E4D3C]/50 rounded-[10px] p-3 flex items-center gap-3.5 hover:bg-[#F9FBFA] transition-all cursor-pointer group">
+                        <div class="w-14 h-14 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] overflow-hidden shrink-0">
+                            <img src="{{ asset('images/minh-chung-10.jpg') }}" alt="Ảnh minh chứng" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
                         </div>
                         <div class="flex-1 min-w-0">
-                            <p class="text-[13px] font-semibold text-[#111827] truncate" id="ticketDrawerFileName">
+                            <p class="text-[13px] font-semibold text-[#111827] group-hover:text-[#0E4D3C] truncate" id="ticketDrawerFileName">
                                 minh-chung-10.jpg
                             </p>
                             <p class="text-[11.5px] text-[#6B7280] mt-0.5" id="ticketDrawerFileMeta">
-                                Tệp ảnh · 120 KB · Người gửi: Phan Nam
+                                Tệp ảnh · 83 KB · Người gửi: Phan Nam
                             </p>
-                            <p class="text-[11px] text-[#9CA3AF]">
-                                Chọn tệp để xem nội dung đính kèm.
+                            <p class="text-[11px] text-[#0E4D3C] font-medium mt-0.5">
+                                Bấm để xem ảnh kích thước đầy đủ →
                             </p>
                         </div>
-                    </div>
+                    </a>
                 </div>
 
                 <!-- Section 4: Lịch sử phản hồi · 1 (Bám sát Ảnh 3) -->

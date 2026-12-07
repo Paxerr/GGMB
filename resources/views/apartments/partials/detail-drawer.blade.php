@@ -37,6 +37,14 @@
 
     <!-- Drawer Body (Nội dung) -->
     <div class="px-6 py-5 overflow-y-auto flex-1 space-y-5" data-name="Nội dung">
+        <!-- Apartment Visual Banner -->
+        <div class="rounded-[12px] overflow-hidden border border-[#E5E7EB] relative h-[135px] group">
+            <img src="{{ asset('images/apartment-interior.jpg') }}" alt="Không gian căn hộ GGMB Residence" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent flex items-end p-3.5">
+                <span class="text-[12px] font-semibold text-white">Không gian căn hộ tiêu chuẩn · GGMB Residence</span>
+            </div>
+        </div>
+
         <!-- Nhóm trường -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" data-name="Nhóm trường">
             <!-- Số căn · ApartmentNumber -->
