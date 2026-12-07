@@ -8,18 +8,13 @@
 <div class="space-y-6 pb-12">
     <span class="sr-only">GGMB</span>
 
-    <!-- Breadcrumb & Tiêu đề -->
+    <!-- Tiêu đề & Nút tạo phiếu -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <nav class="flex items-center text-[12px] text-[#6B7280] space-x-1.5 mb-1.5">
-                <span>Quản trị</span>
-                <span>/</span>
-                <span class="text-[#111827] font-medium">Yêu cầu hỗ trợ</span>
-            </nav>
-            <h1 class="text-[24px] font-bold text-[#111827] tracking-tight">
+            <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
                 Quản lý yêu cầu hỗ trợ
             </h1>
-            <p class="mt-0.5 text-[13.5px] text-[#6B7280]">
+            <p class="mt-1 text-[13.5px] text-[#6B7280]">
                 Tiếp nhận phản ánh, sự cố và yêu cầu hỗ trợ; phân công và theo dõi kết quả xử lý.
             </p>
         </div>
@@ -27,7 +22,7 @@
             <button
                 type="button"
                 onclick="openCreateTicketModal()"
-                class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[8px] shadow-sm transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[10px] shadow-xs transition-all cursor-pointer"
             >
                 <span>＋</span> Tạo phiếu
             </button>
@@ -151,15 +146,30 @@
                 data-column-status="{{ $statusKey }}"
             >
                 <!-- Column Header -->
+                @php
+                    $colDotColor = match ($statusKey) {
+                        'WAITING' => 'bg-amber-500',
+                        'ASSIGNED' => 'bg-sky-500',
+                        'PROCESSING' => 'bg-blue-600',
+                        'RESOLVED' => 'bg-emerald-500',
+                        'CLOSED' => 'bg-[#0E4D3C]',
+                        'CANCELLED' => 'bg-rose-500',
+                        default => 'bg-gray-400',
+                    };
+                @endphp
                 <div class="px-3.5 py-3 border-b border-[#E5E7EB] bg-white flex items-center justify-between">
-                    <div>
-                        <span class="text-[13px] font-bold text-[#111827]">
-                            {{ $col['title'] }} · <span class="col-count-badge" data-col-status="{{ $statusKey }}">{{ $col['count'] }}</span>
-                        </span>
-                        <span class="text-[11px] text-[#6B7280] block mt-0.5">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full {{ $colDotColor }} shrink-0"></span>
+                            <span class="text-[13px] font-bold text-[#111827] truncate">
+                                {{ $col['title'] }}
+                            </span>
+                        </div>
+                        <span class="text-[11px] text-[#6B7280] block mt-0.5 pl-4">
                             {{ $col['step'] }}
                         </span>
                     </div>
+                    <span class="col-count-badge px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[#F3F4F6] text-[#374151]" data-col-status="{{ $statusKey }}">{{ $col['count'] }}</span>
                 </div>
 
                 <!-- Column Cards List (Jira Drag & Drop Zone) -->
@@ -172,7 +182,7 @@
                             $ticketsMap[$ticket->id] = (array) $ticket;
                         @endphp
                         <div
-                            class="ticket-card bg-white border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[10px] p-3 shadow-xs hover:shadow-md transition-all cursor-grab active:cursor-grabbing select-none group relative"
+                            class="ticket-card bg-white border border-[#E5E7EB] hover:border-[#0E4D3C]/60 rounded-[11px] p-3 shadow-2xs hover:shadow-[0_8px_20px_-6px_rgba(14,77,60,0.12)] hover:-translate-y-0.5 transition-all duration-200 cursor-grab active:cursor-grabbing select-none group relative"
                             draggable="true"
                             data-ticket-id="{{ $ticket->id }}"
                             data-status="{{ $ticket->status }}"

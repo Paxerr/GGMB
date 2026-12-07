@@ -10,7 +10,7 @@
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -45,17 +45,77 @@
             font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
+        /* Animations & Micro-interactions (Fallback safe when CDN is active) */
+        @keyframes ggmbFadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes ggmbScaleIn {
+            from { opacity: 0; transform: scale(0.97) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes ggmbBarGrow {
+            from { transform: scaleY(0); }
+            to { transform: scaleY(1); }
+        }
+
+        .ggmb-page-enter {
+            animation: ggmbFadeInUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .ggmb-stagger > * {
+            animation: ggmbFadeInUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .ggmb-stagger > *:nth-child(1) { animation-delay: 0.02s; }
+        .ggmb-stagger > *:nth-child(2) { animation-delay: 0.06s; }
+        .ggmb-stagger > *:nth-child(3) { animation-delay: 0.10s; }
+        .ggmb-stagger > *:nth-child(4) { animation-delay: 0.14s; }
+        .ggmb-stagger > *:nth-child(5) { animation-delay: 0.18s; }
+        .ggmb-stagger > *:nth-child(6) { animation-delay: 0.22s; }
+
+        .ggmb-bar-grow {
+            transform-origin: bottom;
+            animation: ggmbBarGrow 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .ggmb-card-hover {
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                        border-color 0.2s ease;
+        }
+        .ggmb-card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px -6px rgba(14, 77, 60, 0.08), 0 4px 10px -4px rgba(0, 0, 0, 0.04);
+            border-color: #cde0d5;
+        }
+
+        /* Automatic polish for modals, buttons & table rows inside admin workspace */
+        [role="dialog"] > div:not([id*="Backdrop"]) {
+            animation: ggmbScaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        button:not(:disabled), a[class*="rounded"] {
+            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        button:not(:disabled):active {
+            transform: scale(0.98);
+        }
+        input[type="text"], input[type="email"], input[type="number"], input[type="date"], input[type="password"], textarea {
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+        }
+        input[type="text"]:focus, input[type="email"]:focus, input[type="number"]:focus, input[type="date"]:focus, input[type="password"]:focus, textarea:focus {
+            box-shadow: 0 0 0 3px rgba(14, 77, 60, 0.11);
+        }
+
         /* Collapsible Sidebar Styles */
         #mainSidebar {
-            transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1), min-width 0.28s cubic-bezier(0.16, 1, 0.3, 1), padding 0.28s cubic-bezier(0.16, 1, 0.3, 1);
         }
         
         html.has-collapsed-sidebar #mainSidebar,
         #mainSidebar.is-collapsed {
-            width: 68px !important;
-            min-width: 68px !important;
-            padding-left: 0.5rem !important;
-            padding-right: 0.5rem !important;
+            width: 72px !important;
+            min-width: 72px !important;
+            padding-left: 0.625rem !important;
+            padding-right: 0.625rem !important;
         }
         
         html.has-collapsed-sidebar #mainSidebar .sidebar-full-only,
@@ -138,6 +198,13 @@
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
             background-color: #9ca3af;
         }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
 
     <script>
@@ -146,7 +213,13 @@
         }
     </script>
 </head>
-<body class="h-screen overflow-hidden bg-[#f8faf8] text-[#374151] antialiased flex flex-row">
+<body class="h-screen overflow-hidden bg-[#f8faf8] text-[#374151] antialiased flex flex-row selection:bg-[#e4efe9] selection:text-[#0e4d3c]">
+    <!-- Top Slim Progress Indicator -->
+    <div id="ggmbTopProgressBar" class="fixed top-0 left-0 h-[2.5px] bg-gradient-to-r from-[#0e4d3c] via-[#16a34a] to-[#0066ff] z-[120] transition-all duration-300 opacity-0 pointer-events-none" style="width: 0%;"></div>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobileSidebarBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-black/35 backdrop-blur-xs z-30 hidden lg:hidden opacity-0 transition-opacity duration-200"></div>
+
     <!-- Reusable Sidebar (Cố định theo chiều dọc) -->
     @include('layouts.sidebar', ['active' => $active ?? 'overview'])
 
@@ -156,8 +229,8 @@
         @include('layouts.header', ['breadcrumbs' => $breadcrumbs ?? ['GGMB', 'Tổng quan']])
 
         <!-- Page Dynamic Body Content (Vùng duy nhất cuộn khi lăn chuột) -->
-        <main class="flex-1 overflow-y-auto flex flex-col">
-            <div class="flex-1 p-4 sm:p-6 lg:p-7">
+        <main id="adminMainScroll" class="flex-1 overflow-y-auto flex flex-col scroll-smooth">
+            <div class="flex-1 p-4 sm:p-6 lg:p-7 ggmb-page-enter">
                 @if (isset($slot))
                     {{ $slot }}
                 @else
@@ -170,49 +243,76 @@
         </main>
     </div>
 
-    <!-- Global Toast Notification Container (Bo góc 8px) -->
-    <div id="globalToastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col space-y-2 pointer-events-none"></div>
+    <!-- Global Toast Notification Container -->
+    <div id="globalToastContainer" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2.5 pointer-events-none"></div>
 
     <script>
+        window.startTopProgress = function() {
+            const bar = document.getElementById('ggmbTopProgressBar');
+            if (!bar) return;
+            bar.style.transition = 'none';
+            bar.style.width = '0%';
+            bar.classList.remove('opacity-0');
+            requestAnimationFrame(() => {
+                bar.style.transition = 'width 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease';
+                bar.style.width = '78%';
+            });
+        };
+
+        window.doneTopProgress = function() {
+            const bar = document.getElementById('ggmbTopProgressBar');
+            if (!bar) return;
+            bar.style.width = '100%';
+            setTimeout(() => {
+                bar.classList.add('opacity-0');
+                setTimeout(() => { bar.style.width = '0%'; }, 250);
+            }, 180);
+        };
+
         window.showToast = function(message, type = 'success') {
             const container = document.getElementById('globalToastContainer');
             if (!container) return;
 
             const toast = document.createElement('div');
-            toast.className = 'pointer-events-auto flex items-center justify-between px-4 py-3 rounded-[8px] shadow-sm border text-[13px] font-medium transition-all duration-300 transform translate-y-4 opacity-0 max-w-sm';
+            toast.className = 'pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-[12px] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.12)] border text-[13px] font-medium transition-all duration-300 transform translate-y-4 scale-95 opacity-0 max-w-sm backdrop-blur-md';
+
+            let iconSvg = '<svg class="w-4 h-4 shrink-0 text-[#115e43]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
 
             if (type === 'danger' || type === 'error') {
-                toast.classList.add('bg-[#fdf2f2]', 'border-[#fecaca]', 'text-[#b91c1c]');
+                toast.classList.add('bg-white/95', 'border-rose-200', 'text-rose-700');
+                iconSvg = '<svg class="w-4 h-4 shrink-0 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
             } else if (type === 'info') {
-                toast.classList.add('bg-[#e8f1ff]', 'border-[#b9d5ff]', 'text-[#0e4d3c]');
+                toast.classList.add('bg-white/95', 'border-[#b9d5ff]', 'text-[#0e4d3c]');
+                iconSvg = '<svg class="w-4 h-4 shrink-0 text-[#0e4d3c]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
             } else {
-                toast.classList.add('bg-[#e6f5ec]', 'border-[#c3e6cb]', 'text-[#115e43]');
+                toast.classList.add('bg-white/95', 'border-[#b8d5c7]', 'text-[#0e4d3c]');
             }
 
             toast.innerHTML = `
-                <div class="flex items-center space-x-2">
-                    <span>${message}</span>
+                <div class="flex items-center gap-2.5 min-w-0">
+                    ${iconSvg}
+                    <span class="leading-snug">${message}</span>
                 </div>
-                <button type="button" class="ml-3 text-current hover:opacity-75 cursor-pointer font-bold leading-none">&times;</button>
+                <button type="button" class="text-gray-400 hover:text-gray-700 cursor-pointer font-bold text-base leading-none p-0.5 rounded transition-colors" aria-label="Đóng">&times;</button>
             `;
 
             toast.querySelector('button').onclick = () => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 250);
+                toast.classList.add('opacity-0', 'translate-y-2', 'scale-95');
+                setTimeout(() => toast.remove(), 240);
             };
 
             container.appendChild(toast);
             requestAnimationFrame(() => {
-                toast.classList.remove('opacity-0', 'translate-y-4');
-                toast.classList.add('opacity-100', 'translate-y-0');
+                toast.classList.remove('opacity-0', 'translate-y-4', 'scale-95');
+                toast.classList.add('opacity-100', 'translate-y-0', 'scale-100');
             });
 
             setTimeout(() => {
                 if (toast.parentElement) {
-                    toast.classList.add('opacity-0', 'translate-y-2');
-                    setTimeout(() => toast.remove(), 250);
+                    toast.classList.add('opacity-0', 'translate-y-2', 'scale-95');
+                    setTimeout(() => toast.remove(), 240);
                 }
-            }, 3500);
+            }, 3800);
         };
     </script>
 
@@ -248,6 +348,59 @@
         </script>
     @endif
 
+    <!-- Global UX Shortcuts (Escape to close modals/drawers, Header scroll elevation, Top progress on nav) -->
+    <script>
+        (function() {
+            // Header subtle shadow on main scroll
+            const mainScroll = document.getElementById('adminMainScroll');
+            const topHeader = document.getElementById('adminTopHeader');
+            if (mainScroll && topHeader) {
+                mainScroll.addEventListener('scroll', function() {
+                    if (mainScroll.scrollTop > 8) {
+                        topHeader.classList.add('shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]');
+                    } else {
+                        topHeader.classList.remove('shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]');
+                    }
+                }, { passive: true });
+            }
+
+            // Trigger top progress bar on internal link navigation
+            document.addEventListener('click', function(e) {
+                const link = e.target.closest('a[href]');
+                if (!link) return;
+                const href = link.getAttribute('href');
+                if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.target === '_blank' || e.ctrlKey || e.metaKey) return;
+                if (window.startTopProgress) window.startTopProgress();
+            });
+
+            // Escape key closes any active Modal or Drawer
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('[id$="Modal"]:not(.hidden), [id$="Drawer"]:not(.hidden)').forEach(function(el) {
+                        const closeFn = 'close' + el.id.charAt(0).toUpperCase() + el.id.slice(1);
+                        if (typeof window[closeFn] === 'function') {
+                            window[closeFn]();
+                        } else {
+                            el.classList.add('hidden');
+                        }
+                    });
+                    if (typeof window.closeMobileSidebar === 'function') {
+                        window.closeMobileSidebar();
+                    }
+                }
+
+                // Quick focus search input on "/" key when not typing
+                if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+                    const searchInput = document.querySelector('main input[type="text"]:not([readonly])');
+                    if (searchInput && !document.querySelector('[id$="Modal"]:not(.hidden), [id$="Drawer"]:not(.hidden)')) {
+                        e.preventDefault();
+                        searchInput.focus();
+                    }
+                }
+            });
+        })();
+    </script>
+
     <!-- Global AJAX Form Submission & Zero-F5 Page Content Refresh -->
     <script>
         (function() {
@@ -269,12 +422,10 @@
                     if (currentMainContent && newMainContent) {
                         currentMainContent.innerHTML = newMainContent.innerHTML;
 
-                        // Re-initialize custom dropdowns on newly inserted elements
                         if (typeof window.initCustomDropdowns === 'function') {
                             window.initCustomDropdowns();
                         }
 
-                        // Re-eval scripts that populate data maps
                         doc.querySelectorAll('script').forEach(s => {
                             const code = s.textContent;
                             if (code.includes('window.ticketsMap') || code.includes('window.residentsMap') || code.includes('window.vehiclesMap')) {
@@ -284,7 +435,6 @@
                             }
                         });
 
-                        // Re-init Kanban drag and drop if available
                         if (typeof window.initKanbanDragDrop === 'function') {
                             window.initKanbanDragDrop();
                         }
@@ -298,23 +448,24 @@
                 const form = e.target;
                 if (!form || form.tagName !== 'FORM') return;
 
-                // Do not intercept standard GET search/filter forms
                 const methodAttr = (form.getAttribute('method') || 'GET').toUpperCase();
                 if (methodAttr === 'GET' && !form.dataset.ajax) {
+                    if (window.startTopProgress) window.startTopProgress();
                     return;
                 }
 
-                // Intercept if form is inside a modal, drawer, or has data-ajax="true"
                 const isModalOrDrawer = form.closest('[role="dialog"]') ||
                                         form.closest('[id$="Modal"]') ||
                                         form.closest('[id$="Drawer"]') ||
                                         form.dataset.ajax === 'true';
 
                 if (!isModalOrDrawer) {
+                    if (window.startTopProgress) window.startTopProgress();
                     return;
                 }
 
                 e.preventDefault();
+                if (window.startTopProgress) window.startTopProgress();
 
                 const submitBtn = form.querySelector('button[type="submit"]');
                 const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
@@ -362,8 +513,6 @@
                         return;
                     }
 
-                    // On success:
-                    // 1. Close modal or drawer
                     const modalEl = form.closest('[id$="Modal"]');
                     if (modalEl && modalEl.id) {
                         const closeFnName = 'close' + modalEl.id.charAt(0).toUpperCase() + modalEl.id.slice(1);
@@ -384,17 +533,14 @@
                         }
                     }
 
-                    // 2. Show toast
                     if (window.showToast) {
                         window.showToast(data.message || 'Thao tác thành công!', 'success');
                     }
 
-                    // 3. Reset form if create form
                     if (!form.querySelector('input[name="_method"]')) {
                         form.reset();
                     }
 
-                    // 4. Update page content seamlessly without F5
                     await window.refreshPageContent();
 
                 } catch (err) {
@@ -403,6 +549,7 @@
                         window.showToast(err.message || 'Lỗi kết nối máy chủ.', 'error');
                     }
                 } finally {
+                    if (window.doneTopProgress) window.doneTopProgress();
                     if (submitBtn) {
                         submitBtn.disabled = false;
                         submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
@@ -413,10 +560,44 @@
         })();
     </script>
 
-    <!-- Sidebar Toggle Script -->
+    <!-- Sidebar Toggle Script (Desktop Collapse + Mobile Off-canvas Drawer) -->
     <script>
         (function() {
+            window.openMobileSidebar = function() {
+                const sidebar = document.getElementById('mainSidebar');
+                const backdrop = document.getElementById('mobileSidebarBackdrop');
+                if (!sidebar) return;
+                sidebar.classList.remove('-translate-x-full');
+                sidebar.classList.add('translate-x-0');
+                if (backdrop) {
+                    backdrop.classList.remove('hidden');
+                    requestAnimationFrame(() => backdrop.classList.add('opacity-100'));
+                }
+            };
+
+            window.closeMobileSidebar = function() {
+                const sidebar = document.getElementById('mainSidebar');
+                const backdrop = document.getElementById('mobileSidebarBackdrop');
+                if (!sidebar) return;
+                sidebar.classList.add('-translate-x-full');
+                sidebar.classList.remove('translate-x-0');
+                if (backdrop) {
+                    backdrop.classList.remove('opacity-100');
+                    setTimeout(() => backdrop.classList.add('hidden'), 200);
+                }
+            };
+
             window.toggleSidebar = function() {
+                if (window.innerWidth < 1024) {
+                    const sidebar = document.getElementById('mainSidebar');
+                    if (sidebar && sidebar.classList.contains('-translate-x-full')) {
+                        window.openMobileSidebar();
+                    } else {
+                        window.closeMobileSidebar();
+                    }
+                    return;
+                }
+
                 const sidebar = document.getElementById('mainSidebar');
                 if (!sidebar) return;
 
@@ -448,7 +629,6 @@
         (function() {
             function initCustomDropdowns() {
                 document.querySelectorAll('select:not([data-customized]):not([multiple])').forEach(function(select) {
-                    // Skip if parent already customized
                     if (select.closest('.custom-select-wrapper')) return;
 
                     select.setAttribute('data-customized', 'true');
@@ -456,23 +636,19 @@
                     const parent = select.parentElement;
                     if (!parent) return;
 
-                    // Remove old hardcoded ▾ characters in sibling helper
                     const oldArrow = parent.querySelector('.pointer-events-none');
                     if (oldArrow && oldArrow.textContent.includes('▾')) {
                         oldArrow.style.display = 'none';
                     }
 
-                    // Create wrapper
                     const wrapper = document.createElement('div');
                     wrapper.className = 'custom-select-wrapper relative w-full select-none';
 
-                    // Get initial selected option text
                     const getSelectedText = () => {
                         const opt = select.options[select.selectedIndex] || select.options[0];
                         return opt ? opt.textContent.replace(/▾/g, '').trim() : '';
                     };
 
-                    // Trigger button
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = 'w-full h-[40px] pl-3.5 pr-3 bg-white hover:bg-[#fafafa] border border-[#e5e7eb] hover:border-[#cbd5e1] rounded-[10px] text-[13.5px] text-[#111827] font-medium flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs focus:outline-hidden focus:border-[#0e4d3c] focus:ring-2 focus:ring-[#0e4d3c]/15 text-left';
@@ -493,9 +669,8 @@
                     btn.appendChild(labelSpan);
                     btn.appendChild(chevron);
 
-                    // Floating menu
                     const menu = document.createElement('div');
-                    menu.className = 'hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#e5e7eb] rounded-[12px] shadow-[0_12px_30px_-5px_rgba(0,0,0,0.1),0_4px_10px_-2px_rgba(0,0,0,0.04)] p-1.5 z-50 max-h-[260px] overflow-y-auto custom-select-menu transition-all duration-150 origin-top transform scale-95 opacity-0';
+                    menu.className = 'hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#e5e7eb] rounded-[12px] shadow-[0_14px_32px_-6px_rgba(0,0,0,0.12),0_4px_10px_-2px_rgba(0,0,0,0.04)] p-1.5 z-50 max-h-[260px] overflow-y-auto custom-select-menu transition-all duration-150 origin-top transform scale-95 opacity-0';
                     menu.setAttribute('role', 'listbox');
 
                     function renderOptions() {
@@ -540,7 +715,6 @@
                     renderOptions();
 
                     function openMenu() {
-                        // Close any other open menu
                         document.querySelectorAll('.custom-select-menu').forEach(function(m) {
                             if (m !== menu) {
                                 m.classList.add('hidden', 'scale-95', 'opacity-0');
@@ -561,7 +735,6 @@
                         chevron.classList.add('rotate-180');
                         btn.setAttribute('aria-expanded', 'true');
 
-                        // Position check: if overflows viewport bottom, position above
                         const rect = btn.getBoundingClientRect();
                         const spaceBelow = window.innerHeight - rect.bottom;
                         if (spaceBelow < 260 && rect.top > 260) {
@@ -594,13 +767,11 @@
                         }
                     });
 
-                    // Update label when underlying select changes
                     select.addEventListener('change', function() {
                         labelSpan.textContent = getSelectedText();
                         renderOptions();
                     });
 
-                    // Hook property descriptor on select.value
                     try {
                         const originalValueDescriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
                         Object.defineProperty(select, 'value', {
@@ -615,7 +786,6 @@
                         });
                     } catch (e) {}
 
-                    // Form reset listener
                     if (select.form) {
                         select.form.addEventListener('reset', function() {
                             setTimeout(function() {
@@ -625,7 +795,6 @@
                         });
                     }
 
-                    // MutationObserver for options
                     try {
                         const observer = new MutationObserver(function() {
                             labelSpan.textContent = getSelectedText();
@@ -634,7 +803,6 @@
                         observer.observe(select, { childList: true, subtree: true, attributes: true });
                     } catch (e) {}
 
-                    // Hide native select visually while keeping in DOM
                     select.style.position = 'absolute';
                     select.style.opacity = '0';
                     select.style.pointerEvents = 'none';
@@ -642,7 +810,6 @@
                     select.style.height = '1px';
                     select.style.clip = 'rect(0, 0, 0, 0)';
 
-                    // Insert custom dropdown into parent
                     parent.insertBefore(wrapper, select);
                     wrapper.appendChild(select);
                     wrapper.appendChild(btn);
@@ -650,7 +817,6 @@
                 });
             }
 
-            // Global click listener to close open menus
             document.addEventListener('click', function(e) {
                 if (!e.target.closest('.custom-select-wrapper')) {
                     document.querySelectorAll('.custom-select-menu').forEach(function(m) {
@@ -664,7 +830,6 @@
                 }
             });
 
-            // Close on Escape key
             document.addEventListener('keydown', function(e) {
                 if (e.key === 'Escape') {
                     document.querySelectorAll('.custom-select-menu').forEach(function(m) {

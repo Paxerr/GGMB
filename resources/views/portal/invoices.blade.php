@@ -175,9 +175,10 @@
                     </div>
                     <div class="pt-2 border-t border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[#6B7280]">
                         <span class="text-[12px]">Nội dung CK:</span>
-                        <span class="font-mono bg-white px-2 py-0.5 border border-[#B8D5C7] rounded text-[#0E4D3C] font-bold self-start sm:self-auto">
-                            CAN0101 HD1
-                        </span>
+                        <button type="button" onclick="copyBankSyntax('CAN0101 HD1')" title="Bấm để sao chép cú pháp" class="inline-flex items-center gap-1.5 font-mono bg-white hover:bg-[#E4EFE9]/60 px-2.5 py-1 border border-[#B8D5C7] rounded-[6px] text-[#0E4D3C] font-bold self-start sm:self-auto cursor-pointer transition-colors">
+                            <span>CAN0101 HD1</span>
+                            <svg class="w-3.5 h-3.5 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -348,6 +349,16 @@
         closePaymentModal();
         if (window.showToast) {
             window.showToast('Đã gửi thông tin thanh toán! Ban quản lý sẽ đối soát và cập nhật trạng thái trong 24h.');
+        }
+    }
+
+    function copyBankSyntax(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+                if (window.showToast) window.showToast('Đã sao chép nội dung chuyển khoản: ' + text);
+            });
+        } else {
+            if (window.showToast) window.showToast('Nội dung chuyển khoản: ' + text);
         }
     }
 </script>

@@ -22,7 +22,8 @@ class BuildingController extends Controller
      */
     public function index(Request $request): View
     {
-        $buildings = Cache::remember('cache_lookup_buildings', 3600, fn () => Building::where('IsDeleted', false)->orderBy('BuildingId')->get());
+        $buildingsData = Cache::remember('cache_lookup_buildings', 3600, fn (): array => Building::where('IsDeleted', false)->orderBy('BuildingId')->get()->toArray());
+        $buildings = Building::hydrate($buildingsData);
         $selectedBuildingId = $request->query('building_id', $buildings->first()?->BuildingId);
 
         $selectedBuilding = $selectedBuildingId

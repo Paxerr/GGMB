@@ -151,4 +151,20 @@ class BuildingTest extends TestCase
 
         $response->assertSessionHasErrors('BuildingName');
     }
+
+    /**
+     * Kiểm tra màn hình Tòa & tầng hoạt động bình thường khi đọc từ cache (lần truy cập thứ 2).
+     */
+    public function test_building_screen_works_on_cache_hit(): void
+    {
+        Building::factory()->create([
+            'BuildingName' => 'Tòa Cache Test',
+        ]);
+
+        $this->get('/buildings')->assertStatus(200);
+        $secondResponse = $this->get('/buildings');
+
+        $secondResponse->assertStatus(200);
+        $secondResponse->assertSee('Tòa Cache Test');
+    }
 }

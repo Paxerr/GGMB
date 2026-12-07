@@ -7,14 +7,14 @@
 @section('content')
 <div class="w-full space-y-6">
     @if (session('success'))
-        <div class="p-4 bg-[#e6f5ec] border border-[#c3e6cb] text-[#16734b] text-[14px] rounded-[4px] flex items-center justify-between">
+        <div class="p-4 bg-[#e6f5ec] border border-[#c3e6cb] text-[#16734b] text-[13.5px] rounded-[10px] flex items-center justify-between">
             <span>{{ session('success') }}</span>
             <button type="button" onclick="this.parentElement.remove()" class="text-[#16734b] font-bold text-lg leading-none cursor-pointer">&times;</button>
         </div>
     @endif
 
     @if ($errors->any())
-        <div class="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-[14px] rounded-[4px] flex items-center justify-between">
+        <div class="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-[13.5px] rounded-[10px] flex items-center justify-between">
             <div>
                 @foreach ($errors->all() as $error)
                     <p>{{ $error }}</p>
@@ -24,32 +24,28 @@
         </div>
     @endif
 
-    <!-- Header Title & Subtitle -->
-    <div>
-        <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
-            Danh bạ cư dân
-        </h1>
-        <p class="mt-1 text-[13px] leading-[20px] text-[#6b7280]">
-            Thông tin tài khoản cư dân và quan hệ cư trú
-        </p>
-    </div>
+    <!-- Header Title & Action -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
+                Danh bạ cư dân
+            </h1>
+            <p class="mt-1 text-[13.5px] leading-[20px] text-[#6b7280]">
+                Thông tin tài khoản cư dân và quan hệ cư trú
+            </p>
+        </div>
 
-    <!-- Heading & Action Button Row -->
-    <div class="flex items-center justify-between">
-        <h2 class="text-[16px] font-bold text-[#111827]">
-            Danh sách cư dân
-        </h2>
         <button
             type="button"
             onclick="openCreateResidentModal()"
-            class="px-4 py-2 bg-[#0e4d3c] hover:bg-[#0a3d2f] text-white rounded-[8px] text-[13.5px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm"
+            class="px-4 py-2 bg-[#0e4d3c] hover:bg-[#0a3d2f] text-white rounded-[10px] text-[13.5px] font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-xs self-start sm:self-auto"
         >
             ＋ Tiếp nhận cư dân
         </button>
     </div>
 
     <!-- Filter Card: 3 Filter Dropdowns -->
-    <div class="bg-white border border-[#e5e7eb] rounded-[14px] p-4 shadow-none">
+    <div class="bg-white border border-[#e5e7eb] rounded-[14px] p-4 shadow-2xs">
         <form method="GET" action="{{ route('residents.index') }}" class="flex flex-wrap items-center gap-3 sm:gap-4 flex-1">
             <!-- Filter 1: Họ tên / CCCD / SĐT -->
             <div class="flex-1 min-w-[200px]">
@@ -63,7 +59,7 @@
                         name="keyword"
                         value="{{ request('keyword') }}"
                         placeholder="Tìm kiếm cư dân (Họ tên, SĐT, CCCD)..."
-                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9ca3af] focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c]"
+                        class="w-full h-[40px] px-3.5 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] placeholder:text-[#9ca3af] focus:outline-none focus:border-[#0e4d3c]"
                     />
                     @if (request('keyword'))
                         <a href="{{ route('residents.index', request()->except('keyword')) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600">
@@ -83,7 +79,7 @@
                         id="apartmentIdSelect"
                         name="apartment_id"
                         onchange="this.form.submit()"
-                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
+                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả căn hộ</option>
                         @foreach ($apartments as $apt)
@@ -105,7 +101,7 @@
                         id="statusSelect"
                         name="status"
                         onchange="this.form.submit()"
-                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
+                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả trạng thái</option>
                         <option value="ACTIVE" {{ request('status') === 'ACTIVE' ? 'selected' : '' }}>Đang cư trú</option>
@@ -115,46 +111,50 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <button
+                    type="submit"
+                    class="h-[40px] px-4 bg-white border border-[#e5e7eb] hover:bg-[#f9fafb] text-[#374151] text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer"
+                >
+                    Lọc
+                </button>
                 <a
                     href="{{ route('residents.index') }}"
-                    class="h-[40px] px-4 bg-[#f3f4f6] hover:bg-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors inline-flex items-center justify-center"
+                    class="h-[40px] px-4 bg-[#f3f4f6] hover:bg-[#e5e7eb] rounded-[10px] text-[13px] font-medium text-[#374151] transition-colors inline-flex items-center justify-center"
                 >
                     Đặt lại
                 </a>
             </div>
-
-            <button type="submit" class="hidden">Tìm</button>
         </form>
     </div>
 
     <!-- Data Table (Bảng dữ liệu) -->
-    <div class="bg-white border border-[#e5e7eb] rounded-[14px] overflow-x-auto shadow-none" data-name="Bảng dữ liệu">
-        <!-- Table Header (Tiêu đề cột) -->
-        <div class="bg-[#f2f6f4] border-b border-[#d9e4ec] flex h-[44px] items-center text-[#374151] text-[12px] font-semibold select-none">
-            <div class="w-[80px] min-w-[80px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+    <div class="bg-white border border-[#e5e7eb] rounded-[14px] overflow-x-auto shadow-2xs" data-name="Bảng dữ liệu">
+        <!-- Table Header -->
+        <div class="bg-[#f2f6f4] border-b border-[#e5e7eb] flex h-[44px] items-center text-[#374151] text-[12px] font-semibold select-none px-4">
+            <div class="w-[80px] min-w-[75px]">
                 UserId
             </div>
-            <div class="flex-1 min-w-[160px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+            <div class="flex-1 min-w-[170px]">
                 Họ tên
             </div>
-            <div class="w-[180px] min-w-[160px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+            <div class="w-[170px] min-w-[155px]">
                 CCCD
             </div>
-            <div class="w-[160px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+            <div class="w-[150px] min-w-[135px]">
                 Điện thoại
             </div>
-            <div class="w-[100px] min-w-[100px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+            <div class="w-[110px] min-w-[95px]">
                 Căn hộ
             </div>
-            <div class="w-[140px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
+            <div class="w-[150px] min-w-[135px]">
                 Cư trú
             </div>
-            <div class="w-[180px] min-w-[160px] px-3 h-full flex items-center text-[#0e4d3c]">
+            <div class="w-[150px] min-w-[135px] text-[#0e4d3c]">
                 Thao tác
             </div>
         </div>
 
-        <!-- Table Rows (h=48px, text=[14px] #334b5d) -->
+        <!-- Table Rows -->
         @php
             $residentsMap = [];
         @endphp
@@ -184,48 +184,42 @@
                 $residentsMap[$resident->UserId] = $jsData;
             @endphp
             <div
-                class="bg-white border-b last:border-b-0 border-[#d9e4ec] flex h-[48px] items-center text-[#334b5d] text-[14px] leading-[20px] hover:bg-[#f8fbfd] transition-colors cursor-pointer"
+                class="bg-white border-b last:border-b-0 border-[#e5e7eb] flex h-[54px] items-center text-[#374151] text-[13.5px] hover:bg-[#f9fbfa] transition-colors cursor-pointer px-4 group"
                 onclick="if(!event.target.closest('a') && !event.target.closest('button')) openResidentDetailDrawer({{ $resident->UserId }})"
             >
-                <!-- UserId: 80px -->
-                <div class="w-[80px] min-w-[80px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-normal">
-                    {{ $resident->UserId }}
+                <div class="w-[80px] min-w-[75px] font-mono text-[13px] text-[#6b7280]">
+                    #{{ $resident->UserId }}
                 </div>
 
-                <!-- Họ tên: flex-1 -->
-                <div class="flex-1 min-w-[160px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-normal truncate">
+                <div class="flex-1 min-w-[170px] pr-3 font-semibold text-[#111827] group-hover:text-[#0e4d3c] transition-colors truncate">
                     {{ $resident->FullName }}
                 </div>
 
-                <!-- CCCD: 180px -->
-                <div class="w-[180px] min-w-[160px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-normal truncate">
+                <div class="w-[170px] min-w-[155px] font-mono text-[13px] text-[#4b5563] truncate">
                     {{ $resident->CitizenId }}
                 </div>
 
-                <!-- Điện thoại: 160px -->
-                <div class="w-[160px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-normal truncate">
+                <div class="w-[150px] min-w-[135px] font-mono text-[13px] text-[#374151] truncate">
                     {{ $resident->Phone }}
                 </div>
 
-                <!-- Căn hộ: 100px -->
-                <div class="w-[100px] min-w-[100px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-normal">
+                <div class="w-[110px] min-w-[95px] font-mono font-semibold text-[#111827]">
                     {{ $apartmentNum }}
                 </div>
 
-                <!-- Cư trú: 140px -->
-                <div class="w-[140px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-normal">
+                <div class="w-[150px] min-w-[135px]">
                     <button
                         type="button"
                         onclick="event.stopPropagation(); openStatusResidentModal({{ $resident->UserId }})"
                         title="Bấm để thay đổi trạng thái cư trú"
-                        class="inline-block px-2.5 py-1 text-xs font-semibold rounded-[6px] transition-opacity cursor-pointer {{ $isResidentActive ? 'text-[#0e4d3c] bg-[#e4efe9]' : 'text-[#6b7280] bg-[#f3f4f6]' }}"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-full transition-opacity cursor-pointer {{ $isResidentActive ? 'text-[#0e4d3c] bg-[#e4efe9]' : 'text-[#6b7280] bg-[#f3f4f6]' }}"
                     >
-                        {{ $isResidentActive ? 'Đang cư trú' : 'Đã rời đi' }}
+                        <span class="w-1.5 h-1.5 rounded-full {{ $isResidentActive ? 'bg-[#0e4d3c]' : 'bg-[#9ca3af]' }}"></span>
+                        <span>{{ $isResidentActive ? 'Đang cư trú' : 'Đã rời đi' }}</span>
                     </button>
                 </div>
 
-                <!-- Thao tác: 180px -->
-                <div class="w-[180px] min-w-[160px] px-3 h-full flex items-center gap-1.5 text-[13px]">
+                <div class="w-[150px] min-w-[135px] flex items-center gap-1.5 text-[13px]">
                     <a
                         href="{{ route('residents.show', $resident->UserId) }}"
                         onclick="if (!event.ctrlKey && !event.metaKey) { event.preventDefault(); openResidentDetailDrawer({{ $resident->UserId }}); }"
@@ -264,15 +258,15 @@
             </div>
         @empty
             <div class="px-6 py-12 text-center text-[#6b7280]">
-                <p class="text-[15px] font-medium">Không tìm thấy cư dân nào phù hợp</p>
+                <p class="text-[15px] font-medium text-[#374151]">Không tìm thấy cư dân nào phù hợp</p>
                 <p class="text-[13px] mt-1 text-[#9ca3af]">Vui lòng thử lại với bộ lọc hoặc từ khóa khác</p>
             </div>
         @endforelse
     </div>
 
-    <!-- Pagination Controls (Trang trước / Trang sau hoặc số trang bo góc 8px) -->
+    <!-- Pagination Controls -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1 pb-6">
-        <div class="text-[12px] text-[#6b7280]">
+        <div class="text-[13px] text-[#6b7280]">
             Trang {{ $residents->currentPage() }}/{{ $residents->lastPage() }} · {{ $residents->total() }} bản ghi hiện có
         </div>
 

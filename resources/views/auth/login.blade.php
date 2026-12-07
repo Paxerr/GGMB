@@ -33,6 +33,20 @@
         body {
             font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
+        @keyframes loginFadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes loginCardPop {
+            from { opacity: 0; transform: scale(0.96) translateY(12px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .login-hero-enter {
+            animation: loginFadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .login-card-enter {
+            animation: loginCardPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+        }
     </style>
 </head>
 <body class="min-h-screen relative flex flex-col justify-between overflow-x-hidden antialiased bg-slate-900 bg-cover bg-center bg-no-repeat selection:bg-blue-500 selection:text-white"
@@ -68,7 +82,7 @@
         <div class="w-full max-w-[1240px] grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
             
             <!-- Left Side: Giới thiệu hệ thống / Slogan / Badges -->
-            <div class="lg:col-span-7 flex flex-col justify-between py-4 text-white">
+            <div class="lg:col-span-7 flex flex-col justify-between py-4 text-white login-hero-enter">
                 <div class="space-y-3">
                     <div class="text-[20px] sm:text-[24px] font-medium text-white/95 tracking-wide drop-shadow-sm">
                         Chào mừng bạn đến với
@@ -112,9 +126,9 @@
                 </div>
             </div>
 
-            <!-- Right Side: White Login Card (bỏ text chào mừng trở lại) -->
-            <div class="lg:col-span-5 w-full flex justify-center lg:justify-end">
-                <div class="relative w-full max-w-[450px] bg-white/95 backdrop-blur-md rounded-[28px] shadow-2xl p-7 sm:p-9 border border-white/40 overflow-hidden">
+            <!-- Right Side: White Login Card -->
+            <div class="lg:col-span-5 w-full flex justify-center lg:justify-end login-card-enter">
+                <div class="relative w-full max-w-[450px] bg-white/95 backdrop-blur-md rounded-[28px] shadow-2xl p-7 sm:p-9 border border-white/50 overflow-hidden">
                     
                     <!-- Decorative Soft Blue Corner in Top Right -->
                     <div class="absolute -top-10 -right-10 w-32 h-32 bg-blue-100/50 rounded-full blur-xl pointer-events-none"></div>

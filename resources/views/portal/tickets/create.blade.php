@@ -68,7 +68,8 @@
                     <div class="relative">
                         <input type="text" value="Căn 0101 · thuộc hồ sơ của bạn" readonly class="w-full h-[40px] px-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px] text-[13px] text-[#6B7280] select-none cursor-not-allowed font-medium">
                         <div class="absolute right-3.5 top-2.5 text-[#0E4D3C] text-[12px] font-semibold flex items-center gap-1">
-                            <span>✓ Đã xác thực</span>
+                            <svg class="w-3.5 h-3.5 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            <span>Đã xác thực</span>
                         </div>
                     </div>
                 </div>
@@ -126,9 +127,9 @@
             </span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 ggmb-stagger">
             <!-- Ticket 1 -->
-            <a href="{{ route('portal.tickets.show', 1) }}" class="p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-[#E4EFE9]/30 border border-[#E5E7EB] hover:border-[#B8D5C7] transition-all group flex flex-col justify-between">
+            <a href="{{ route('portal.tickets.show', 1) }}" class="ggmb-card-hover p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-white border border-[#E5E7EB] group flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between text-[12px] mb-2">
                         <span class="font-mono font-bold text-[#0E4D3C]">#1</span>
@@ -148,7 +149,7 @@
             </a>
 
             <!-- Ticket 31 -->
-            <a href="{{ route('portal.tickets.show', 1) }}" class="p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-[#E4EFE9]/30 border border-[#E5E7EB] hover:border-[#B8D5C7] transition-all group flex flex-col justify-between">
+            <a href="{{ route('portal.tickets.show', 1) }}" class="ggmb-card-hover p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-white border border-[#E5E7EB] group flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between text-[12px] mb-2">
                         <span class="font-mono font-bold text-[#0E4D3C]">#31</span>
@@ -168,7 +169,7 @@
             </a>
 
             <!-- Ticket 61 -->
-            <a href="{{ route('portal.tickets.show', 1) }}" class="p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-[#E4EFE9]/30 border border-[#E5E7EB] hover:border-[#B8D5C7] transition-all group flex flex-col justify-between">
+            <a href="{{ route('portal.tickets.show', 1) }}" class="ggmb-card-hover p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-white border border-[#E5E7EB] group flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between text-[12px] mb-2">
                         <span class="font-mono font-bold text-[#0E4D3C]">#61</span>
@@ -188,7 +189,7 @@
             </a>
 
             <!-- Ticket 91 -->
-            <a href="{{ route('portal.tickets.show', 1) }}" class="p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-[#E4EFE9]/30 border border-[#E5E7EB] hover:border-[#B8D5C7] transition-all group flex flex-col justify-between">
+            <a href="{{ route('portal.tickets.show', 1) }}" class="ggmb-card-hover p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-white border border-[#E5E7EB] group flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between text-[12px] mb-2">
                         <span class="font-mono font-bold text-[#0E4D3C]">#91</span>

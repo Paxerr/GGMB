@@ -32,10 +32,10 @@
         </div>
     </div>
 
-    <!-- 3 Stat KPI Cards (Bento-style clean typography) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    <!-- 3 Stat KPI Cards (Bento-style clean typography + Staggered Entrance) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 ggmb-stagger">
         <!-- Stat Card 1: Hóa đơn & Công nợ -->
-        <div class="bg-white border border-[#E5E7EB] rounded-[14px] p-5 sm:p-6 shadow-2xs hover:border-[#CBD5E1] transition-all flex flex-col justify-between">
+        <div class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
             <div>
                 <div class="text-[12px] font-semibold text-[#6B7280] uppercase tracking-wider">
                     Hóa đơn chờ thanh toán
@@ -56,7 +56,7 @@
         </div>
 
         <!-- Stat Card 2: Căn hộ & Xe -->
-        <div class="bg-white border border-[#E5E7EB] rounded-[14px] p-5 sm:p-6 shadow-2xs hover:border-[#CBD5E1] transition-all flex flex-col justify-between">
+        <div class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
             <div>
                 <div class="text-[12px] font-semibold text-[#6B7280] uppercase tracking-wider">
                     Hồ sơ căn hộ 0101
@@ -78,7 +78,7 @@
         </div>
 
         <!-- Stat Card 3: Yêu cầu hỗ trợ -->
-        <div class="bg-white border border-[#E5E7EB] rounded-[14px] p-5 sm:p-6 shadow-2xs hover:border-[#CBD5E1] transition-all flex flex-col justify-between sm:col-span-2 lg:col-span-1">
+        <div class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 shadow-2xs flex flex-col justify-between sm:col-span-2 lg:col-span-1">
             <div>
                 <div class="text-[12px] font-semibold text-[#6B7280] uppercase tracking-wider">
                     Yêu cầu đang mở
@@ -113,9 +113,9 @@
                 </span>
             </div>
 
-            <div class="space-y-3.5">
+            <div class="space-y-3.5 ggmb-stagger">
                 <!-- Notification 1 -->
-                <div class="border border-[#E5E7EB] hover:border-[#B8D5C7] rounded-[12px] p-5 sm:p-6 bg-white transition-all hover:shadow-2xs">
+                <div class="ggmb-card-hover border border-[#E5E7EB] rounded-[14px] p-5 sm:p-6 bg-white">
                     <div class="flex items-center justify-between">
                         <span class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-[6px]">
                             <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
@@ -139,7 +139,7 @@
                 </div>
 
                 <!-- Notification 2 -->
-                <div class="border border-[#E5E7EB] hover:border-[#B8D5C7] rounded-[12px] p-5 sm:p-6 bg-white transition-all hover:shadow-2xs">
+                <div class="ggmb-card-hover border border-[#E5E7EB] rounded-[14px] p-5 sm:p-6 bg-white">
                     <div class="flex items-center justify-between">
                         <span class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-[6px]">
                             <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
@@ -163,7 +163,7 @@
                 </div>
 
                 <!-- Notification 3 -->
-                <div class="border border-[#E5E7EB] hover:border-[#B8D5C7] rounded-[12px] p-5 sm:p-6 bg-white transition-all hover:shadow-2xs">
+                <div class="ggmb-card-hover border border-[#E5E7EB] rounded-[14px] p-5 sm:p-6 bg-white">
                     <div class="flex items-center justify-between">
                         <span class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-[6px]">
                             <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
