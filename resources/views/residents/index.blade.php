@@ -302,6 +302,7 @@
 @include('residents.partials.create-modal')
 @include('residents.partials.edit-modal')
 @include('residents.partials.status-modal')
+@include('residents.partials.apartment-picker-modal')
 
 <script>
     window.residentsMap = @json($residentsMap ?? []);

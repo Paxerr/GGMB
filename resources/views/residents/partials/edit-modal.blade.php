@@ -114,28 +114,18 @@
                         />
                     </div>
                     <div>
-                        <label for="edit_resident_apartment_id" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                             Căn hộ cư trú
                         </label>
-                        <div class="relative">
-                            <select
-                                id="edit_resident_apartment_id"
-                                name="apartment_id"
-                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
-                            >
-                                <option value="">-- Giữ nguyên căn hộ hiện tại --</option>
-                                @foreach ($apartments as $apt)
-                                    @if (! in_array($apt->Status, ['SUSPENDED', 'INACTIVE'], true))
-                                        <option value="{{ $apt->ApartmentId }}">
-                                            {{ $apt->floor?->building?->BuildingName ?? '—' }} · Căn {{ $apt->ApartmentNumber }} (Tầng {{ $apt->floor?->FloorNumber ?? $apt->FloorId }})
-                                        </option>
-                                    @endif
-                                @endforeach
-                            </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">
-                                ▾
-                            </div>
-                        </div>
+                        <input type="hidden" id="edit_resident_apartment_id" name="apartment_id" value="">
+                        <button
+                            type="button"
+                            onclick="openApartmentPickerModal('edit_resident_apartment_id', 'edit_resident_apartment_display', '-- Giữ nguyên căn hộ hiện tại --')"
+                            class="w-full h-[40px] px-3 bg-white hover:bg-[#F9FBFA] border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[8px] text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer text-left"
+                        >
+                            <span id="edit_resident_apartment_display" class="truncate text-[#9CA3AF]">-- Giữ nguyên căn hộ hiện tại --</span>
+                            <span class="shrink-0 px-2 py-0.5 rounded bg-[#E4EFE9] text-[#0E4D3C] text-[11px] font-semibold">Chọn căn hộ</span>
+                        </button>
                     </div>
                 </div>
             </div>
