@@ -528,4 +528,69 @@ class ApartmentTest extends TestCase
             'Description' => 'Khôi phục căn hộ',
         ]);
     }
+
+    /**
+     * Không cho phép chuyển phòng trống sang Đang ở (OCCUPIED) khi chưa có cư dân đang cư trú.
+     */
+    public function test_cannot_switch_vacant_apartment_to_occupied_without_active_resident(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $apt = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0111',
+            'Status' => 'VACANT',
+        ]);
+
+        $this->patchJson('/apartments/'.$apt->ApartmentId.'/status', ['Status' => 'OCCUPIED'])
+            ->assertStatus(400)
+            ->assertJsonPath('success', false);
+
+        $this->putJson('/apartments/'.$apt->ApartmentId, [
+            'ApartmentNumber' => '0111',
+            'Status' => 'OCCUPIED',
+            'Description' => 'Thử chuyển sang đang ở',
+        ])->assertStatus(400)->assertJsonPath('success', false);
+
+        $this->assertDatabaseHas('Apartment', [
+            'ApartmentId' => $apt->ApartmentId,
+            'Status' => 'VACANT',
+        ]);
+    }
+
+    /**
+     * Cho phép vừa thêm cư dân vừa chuyển trạng thái sang Đang ở (OCCUPIED) trong cùng 1 lần chỉnh sửa.
+     */
+    public function test_can_add_resident_and_switch_to_occupied_in_single_edit(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $apt = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0112',
+            'Status' => 'VACANT',
+        ]);
+        $residentUser = User::factory()->resident()->create([
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        $this->putJson('/apartments/'.$apt->ApartmentId, [
+            'ApartmentNumber' => '0112',
+            'Status' => 'OCCUPIED',
+            'Description' => 'Đã có cư dân nhận phòng',
+            'AddResidentUserId' => $residentUser->UserId,
+        ])->assertStatus(200)->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('Apartment', [
+            'ApartmentId' => $apt->ApartmentId,
+            'Status' => 'OCCUPIED',
+        ]);
+        $this->assertDatabaseHas('ApartmentResident', [
+            'ApartmentId' => $apt->ApartmentId,
+            'UserId' => $residentUser->UserId,
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+    }
 }

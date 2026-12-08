@@ -56,6 +56,7 @@ class ApartmentController extends Controller
             'buildings' => $options['buildings'],
             'floors' => $options['floors'],
             'floorNumbers' => $options['floorNumbers'],
+            'availableResidents' => $options['availableResidents'],
             'selectedApartment' => $selectedApartment,
             'editApartment' => $editApartment,
             'statusApartment' => $statusApartment,
@@ -133,9 +134,14 @@ class ApartmentController extends Controller
      */
     public function update(UpdateApartmentRequest $request, Apartment $apartment): RedirectResponse|JsonResponse
     {
+        $addResidentUserId = $request->filled('AddResidentUserId')
+            ? (int) $request->validated('AddResidentUserId')
+            : null;
+
         $apartment = $this->apartmentService->updateApartment(
             $apartment,
-            ApartmentDTO::fromUpdateRequest($request, $apartment->FloorId)
+            ApartmentDTO::fromUpdateRequest($request, $apartment->FloorId),
+            $addResidentUserId
         );
         $message = "Đã cập nhật căn hộ {$apartment->ApartmentNumber} thành công.";
 

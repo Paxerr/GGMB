@@ -42,7 +42,7 @@
     <!-- Drawer Body (Nội dung) -->
     <div class="px-6 py-5 overflow-y-auto flex-1 space-y-5" data-name="Nội dung">
         <!-- Nhóm trường -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" data-name="Nhóm trường">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" data-name="Nhóm trường">
             <!-- Số căn · ApartmentNumber -->
             <div>
                 <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
@@ -50,6 +50,16 @@
                 </label>
                 <div id="drawer-apartment-number" class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] font-bold text-[#111827] flex items-center">
                     {{ $selectedApartment->ApartmentNumber ?? '—' }}
+                </div>
+            </div>
+
+            <!-- Diện tích · Area -->
+            <div>
+                <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                    Diện tích · m²
+                </label>
+                <div id="drawer-apartment-area" class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] font-semibold text-[#0E4D3C] flex items-center">
+                    {{ isset($selectedApartment) && $selectedApartment->Area ? number_format((float) $selectedApartment->Area, 1) . ' m²' : '—' }}
                 </div>
             </div>
 
@@ -171,17 +181,6 @@
                     NỢ PHÍ: {{ number_format($totalDebt, 0, ',', '.') }} đ · InvoiceId {{ $drawerUnpaid->pluck('InvoiceId')->join(', ') }} ({{ $drawerUnpaid->pluck('Status')->unique()->join(', ') }})
                 @else
                     Không có nợ phí phát sinh.
-                @endif
-            </div>
-        </div>
-
-        <!-- Ghi chú nghiệp vụ · Audit metadata -->
-        <div data-name="Ghi chú nghiệp vụ - Hệ thống">
-            <div id="drawer-audit-note" class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[12px] text-[#6B7280]">
-                @if (isset($selectedApartment))
-                    CreatedAt: {{ $selectedApartment->CreatedAt ?? '—' }} · UpdatedAt: {{ $selectedApartment->UpdatedAt ?? '—' }} · IsDeleted: {{ $selectedApartment->IsDeleted ? 'TRUE' : 'FALSE' }}
-                @else
-                    —
                 @endif
             </div>
         </div>

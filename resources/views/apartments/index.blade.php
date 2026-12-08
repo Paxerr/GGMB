@@ -292,6 +292,7 @@
         $apartmentsJson[$apt->ApartmentId] = [
             'ApartmentId' => $apt->ApartmentId,
             'ApartmentNumber' => $apt->ApartmentNumber,
+            'Area' => $apt->Area !== null ? (float) $apt->Area : null,
             'FloorId' => $apt->FloorId,
             'FloorNumber' => $apt->floor->FloorNumber ?? $apt->FloorId,
             'BuildingName' => $apt->floor->building->BuildingName ?? '—',
@@ -321,6 +322,10 @@
             `ApartmentId = ${data.ApartmentId} · Tầng ${data.FloorNumber} (${data.BuildingName}) · ${data.StatusLabel}`;
 
         document.getElementById('drawer-apartment-number').textContent = data.ApartmentNumber;
+        const areaEl = document.getElementById('drawer-apartment-area');
+        if (areaEl) {
+            areaEl.textContent = data.Area ? `${Number(data.Area).toFixed(1)} m²` : '—';
+        }
         document.getElementById('drawer-apartment-desc').textContent = data.Description || '—';
 
         const resContainer = document.getElementById('drawer-residents-list');

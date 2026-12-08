@@ -8,6 +8,7 @@ use App\Models\Apartment;
 use App\Models\ApartmentResident;
 use App\Models\Building;
 use App\Models\Floor;
+use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -36,6 +37,11 @@ class ApartmentService
             'buildings' => Building::where('IsDeleted', false)->orderBy('BuildingId')->get(),
             'floors' => $floors,
             'floorNumbers' => $floorNumbers,
+            'availableResidents' => User::where('Role', 'RESIDENT')
+                ->where('Status', 'ACTIVE')
+                ->where('IsDeleted', false)
+                ->orderBy('FullName')
+                ->get(['UserId', 'FullName', 'Phone']),
         ];
     }
 
@@ -127,16 +133,38 @@ class ApartmentService
     }
 
     /**
-     * Cập nhật thông tin căn hộ.
+     * Cập nhật thông tin căn hộ (hỗ trợ gắn thêm cư dân và kiểm tra điều kiện trạng thái cùng lúc).
      */
-    public function updateApartment(Apartment $apartment, ApartmentDTO $dto): Apartment
+    public function updateApartment(Apartment $apartment, ApartmentDTO $dto, ?int $addResidentUserId = null): Apartment
     {
-        $this->ensureCanLeaveOccupiedStatus($apartment, $dto->status);
+        return DB::transaction(function () use ($apartment, $dto, $addResidentUserId): Apartment {
+            if ($addResidentUserId) {
+                $alreadyInApartment = ApartmentResident::where('ApartmentId', $apartment->ApartmentId)
+                    ->where('UserId', $addResidentUserId)
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->exists();
 
-        $apartment->update($dto->toModelArray());
-        Cache::forget('dashboard_stats');
+                if (! $alreadyInApartment) {
+                    ApartmentResident::create([
+                        'ApartmentId' => $apartment->ApartmentId,
+                        'UserId' => $addResidentUserId,
+                        'StartDate' => now()->toDateString(),
+                        'EndDate' => null,
+                        'Status' => 'ACTIVE',
+                        'IsDeleted' => false,
+                    ]);
+                }
+            }
 
-        return $apartment;
+            $this->ensureCanLeaveOccupiedStatus($apartment, $dto->status);
+            $this->ensureCanEnterOccupiedStatus($apartment, $dto->status);
+
+            $apartment->update($dto->toModelArray());
+            Cache::forget('dashboard_stats');
+
+            return $apartment;
+        });
     }
 
     /**
@@ -145,6 +173,7 @@ class ApartmentService
     public function updateApartmentStatus(Apartment $apartment, string $newStatus): Apartment
     {
         $this->ensureCanLeaveOccupiedStatus($apartment, $newStatus);
+        $this->ensureCanEnterOccupiedStatus($apartment, $newStatus);
 
         $apartment->update(['Status' => $newStatus]);
         Cache::forget('dashboard_stats');
@@ -223,6 +252,25 @@ class ApartmentService
             if ($hasUnpaidInvoices) {
                 throw new BusinessException("Căn hộ {$apartment->ApartmentNumber} vẫn còn hóa đơn chưa thanh toán hoặc quá hạn, không thể ngừng hoạt động.");
             }
+        }
+    }
+
+    /**
+     * Kiểm tra quy tắc nghiệp vụ trước khi chuyển căn hộ sang trạng thái Đang ở (OCCUPIED).
+     */
+    private function ensureCanEnterOccupiedStatus(Apartment $apartment, string $targetStatus): void
+    {
+        if ($targetStatus !== 'OCCUPIED') {
+            return;
+        }
+
+        $hasActiveResidents = $apartment->residents()
+            ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
+            ->exists();
+
+        if (! $hasActiveResidents) {
+            throw new BusinessException("Căn hộ {$apartment->ApartmentNumber} chưa có cư dân đang cư trú, không thể chuyển sang trạng thái Đang ở.");
         }
     }
 }
