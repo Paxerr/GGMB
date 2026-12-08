@@ -102,6 +102,13 @@ class GgmbSeeder extends Seeder
                     $status = 'INACTIVE';
                 }
 
+                $areaValue = match ($num) {
+                    1, 2 => 68.5,
+                    3, 4 => 85.0,
+                    5, 6 => 105.2,
+                    7 => 48.0,
+                    8 => 120.0,
+                };
                 $area = match ($num) {
                     1, 2 => '68.5m² · 2PN 2WC · Ban công Đông Nam',
                     3, 4 => '85.0m² · 2PN+1 2WC · Hướng Nam thoáng mát',
@@ -114,6 +121,7 @@ class GgmbSeeder extends Seeder
                     'ApartmentId' => $aptId++,
                     'FloorId' => $f,
                     'ApartmentNumber' => $aptNum,
+                    'Area' => $areaValue,
                     'Status' => $status,
                     'Description' => "Căn hộ Tòa A, Tầng $f, Số $aptNum ({$area})",
                     'IsDeleted' => false,
@@ -133,6 +141,12 @@ class GgmbSeeder extends Seeder
                     $status = 'MAINTENANCE';
                 }
 
+                $areaValue = match ($num) {
+                    1, 2 => 72.0,
+                    3, 4 => 90.5,
+                    5, 6 => 65.0,
+                    default => 52.0,
+                };
                 $area = match ($num) {
                     1, 2 => '72.0m² · 2PN 2WC · Ban công hướng mát',
                     3, 4 => '90.5m² · 3PN 2WC · Căn sáng tự nhiên',
@@ -144,6 +158,7 @@ class GgmbSeeder extends Seeder
                     'ApartmentId' => $aptId++,
                     'FloorId' => $floorDbId,
                     'ApartmentNumber' => $aptNum,
+                    'Area' => $areaValue,
                     'Status' => $status,
                     'Description' => "Căn hộ Tòa B, Tầng $f, Số $aptNum ({$area})",
                     'IsDeleted' => false,

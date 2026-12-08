@@ -12,6 +12,7 @@ readonly class ApartmentDTO
         public string $apartmentNumber,
         public string $status,
         public ?string $description = null,
+        public ?float $area = null,
     ) {}
 
     public static function fromStoreRequest(StoreApartmentRequest $request): self
@@ -21,6 +22,7 @@ readonly class ApartmentDTO
             apartmentNumber: trim((string) $request->validated('ApartmentNumber')),
             status: (string) $request->validated('Status'),
             description: $request->filled('Description') ? trim((string) $request->validated('Description')) : null,
+            area: $request->filled('Area') ? (float) $request->validated('Area') : null,
         );
     }
 
@@ -31,6 +33,7 @@ readonly class ApartmentDTO
             apartmentNumber: trim((string) $request->validated('ApartmentNumber')),
             status: (string) $request->validated('Status'),
             description: $request->filled('Description') ? trim((string) $request->validated('Description')) : null,
+            area: $request->filled('Area') ? (float) $request->validated('Area') : null,
         );
     }
 
@@ -42,6 +45,7 @@ readonly class ApartmentDTO
         return [
             'FloorId' => $this->floorId,
             'ApartmentNumber' => $this->apartmentNumber,
+            'Area' => $this->area,
             'Status' => $this->status,
             'Description' => $this->description,
         ];

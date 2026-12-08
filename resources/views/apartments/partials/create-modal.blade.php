@@ -102,23 +102,43 @@
                 </div>
 
                 <!-- Số căn hộ · ApartmentNumber * -->
-                <div>
-                    <label for="modalApartmentNumber" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                        Số căn hộ · ApartmentNumber <span class="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        id="modalApartmentNumber"
-                        name="ApartmentNumber"
-                        value="{{ old('_form') === 'create_apartment' ? old('ApartmentNumber') : '' }}"
-                        required
-                        maxlength="20"
-                        placeholder="Nhập tối đa 20 ký tự"
-                        class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors"
-                    >
-                    @if ($errors->has('ApartmentNumber') && old('_form') === 'create_apartment')
-                        <p class="text-xs text-red-600 mt-1">{{ $errors->first('ApartmentNumber') }}</p>
-                    @endif
+                <!-- Số căn hộ & Diện tích -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="modalApartmentNumber" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Số căn hộ · ApartmentNumber <span class="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="modalApartmentNumber"
+                            name="ApartmentNumber"
+                            value="{{ old('_form') === 'create_apartment' ? old('ApartmentNumber') : '' }}"
+                            required
+                            maxlength="20"
+                            placeholder="Nhập tối đa 20 ký tự"
+                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors"
+                        >
+                        @if ($errors->has('ApartmentNumber') && old('_form') === 'create_apartment')
+                            <p class="text-xs text-red-600 mt-1">{{ $errors->first('ApartmentNumber') }}</p>
+                        @endif
+                    </div>
+
+                    <div>
+                        <label for="modalApartmentArea" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Diện tích · m²
+                        </label>
+                        <input
+                            type="number"
+                            step="0.1"
+                            min="1"
+                            max="2000"
+                            id="modalApartmentArea"
+                            name="Area"
+                            value="{{ old('_form') === 'create_apartment' ? old('Area') : '' }}"
+                            placeholder="VD: 68.5"
+                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors"
+                        >
+                    </div>
                 </div>
 
                 <!-- Trạng thái · Status * -->

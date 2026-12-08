@@ -32,7 +32,9 @@ class UpdateApartmentRequest extends FormRequest
                     ->ignore($apartmentId, 'ApartmentId'),
             ],
             'Status' => ['required', 'string', 'in:AVAILABLE,VACANT,OCCUPIED,SUSPENDED,INACTIVE'],
+            'Area' => ['nullable', 'numeric', 'min:1', 'max:2000'],
             'Description' => ['nullable', 'string', 'max:500'],
+            'AddResidentUserId' => ['nullable', 'integer', 'exists:User,UserId'],
         ];
     }
 

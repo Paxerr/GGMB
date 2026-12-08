@@ -27,6 +27,7 @@ class Apartment extends Model
     protected $fillable = [
         'FloorId',
         'ApartmentNumber',
+        'Area',
         'Status',
         'Description',
         'IsDeleted',
@@ -36,6 +37,7 @@ class Apartment extends Model
     protected function casts(): array
     {
         return [
+            'Area' => 'decimal:2',
             'IsDeleted' => 'boolean',
             'DeletedAt' => 'datetime',
         ];

@@ -28,6 +28,7 @@ class StoreApartmentRequest extends FormRequest
                     ->where(fn ($query) => $query->where('FloorId', $this->FloorId)->where('IsDeleted', false)),
             ],
             'Status' => ['required', 'string', 'in:AVAILABLE,VACANT,OCCUPIED,SUSPENDED,INACTIVE'],
+            'Area' => ['nullable', 'numeric', 'min:1', 'max:2000'],
             'Description' => ['nullable', 'string', 'max:500'],
         ];
     }
