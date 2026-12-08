@@ -8,6 +8,7 @@ use App\Http\Requests\Resident\UpdateResidentRequest;
 use App\Http\Requests\Resident\UpdateResidentStatusRequest;
 use App\Models\Apartment;
 use App\Models\ApartmentResident;
+use App\Models\Building;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -26,10 +27,22 @@ class ResidentController extends Controller
      */
     public function index(Request $request): View
     {
-        $apartments = Apartment::with('floor.building')
-            ->where('IsDeleted', false)
-            ->orderBy('ApartmentNumber')
+        $buildings = Building::where('IsDeleted', false)
+            ->orderBy('BuildingId')
             ->get();
+
+        $apartmentsQuery = Apartment::with('floor.building')
+            ->where('IsDeleted', false)
+            ->orderBy('ApartmentNumber');
+
+        if ($request->filled('building_id')) {
+            $buildingId = (int) $request->input('building_id');
+            $apartmentsQuery->whereHas('floor', function ($q) use ($buildingId): void {
+                $q->where('BuildingId', $buildingId);
+            });
+        }
+
+        $apartments = $apartmentsQuery->get();
 
         $query = User::with(['apartmentResidents.apartment.floor.building'])
             ->where('IsDeleted', false)
@@ -46,6 +59,17 @@ class ResidentController extends Controller
                     ->orWhere('CitizenId', 'like', "%{$kw}%")
                     ->orWhere('Phone', 'like', "%{$kw}%")
                     ->orWhere('Email', 'like', "%{$kw}%");
+            });
+        }
+
+        // Lọc theo Tòa nhà (BuildingId)
+        if ($request->filled('building_id')) {
+            $buildingId = (int) $request->input('building_id');
+            $query->whereHas('apartmentResidents', function ($q) use ($buildingId): void {
+                $q->where('IsDeleted', false)
+                    ->whereHas('apartment.floor', function ($fq) use ($buildingId): void {
+                        $fq->where('BuildingId', $buildingId);
+                    });
             });
         }
 
@@ -78,6 +102,7 @@ class ResidentController extends Controller
 
         return view('residents.index', [
             'residents' => $residents,
+            'buildings' => $buildings,
             'apartments' => $apartments,
         ]);
     }
