@@ -69,8 +69,30 @@
                 </div>
             </div>
 
-            <!-- Filter 2: Căn hộ · ApartmentId -->
-            <div class="w-full sm:w-[220px]">
+            <!-- Filter 2: Tòa nhà · BuildingId -->
+            <div class="w-full sm:w-[200px]">
+                <label for="buildingIdSelect" class="sr-only">
+                    Tòa nhà · BuildingId
+                </label>
+                <div class="relative">
+                    <select
+                        id="buildingIdSelect"
+                        name="building_id"
+                        onchange="const aptSel = document.getElementById('apartmentIdSelect'); if (aptSel) aptSel.value = '';"
+                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
+                    >
+                        <option value="">Tất cả tòa nhà</option>
+                        @foreach ($buildings ?? [] as $bld)
+                            <option value="{{ $bld->BuildingId }}" {{ request('building_id') == $bld->BuildingId ? 'selected' : '' }}>
+                                {{ $bld->BuildingName }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <!-- Filter 3: Căn hộ · ApartmentId -->
+            <div class="w-full sm:w-[160px]">
                 <label for="apartmentIdSelect" class="sr-only">
                     Căn hộ · ApartmentId
                 </label>
@@ -83,7 +105,7 @@
                         <option value="">Tất cả căn hộ</option>
                         @foreach ($apartments as $apt)
                             <option value="{{ $apt->ApartmentId }}" {{ request('apartment_id') == $apt->ApartmentId ? 'selected' : '' }}>
-                                {{ $apt->floor?->building?->BuildingName ?? '—' }} · {{ $apt->ApartmentNumber }}
+                                {{ $apt->ApartmentNumber }}
                             </option>
                         @endforeach
                     </select>
