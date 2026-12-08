@@ -1,24 +1,24 @@
-<!-- Modal Popup: Chỉnh sửa căn hộ (13 · SCR-APT-05 · 688px) -->
+<!-- Drawer: Chỉnh sửa căn hộ (13 · SCR-APT-05 · Sát lề phải 688px) -->
 <div
     id="editApartmentModal"
     onclick="if (event.target === this) closeEditApartmentModal()"
-    class="{{ ($errors->any() && old('_method') === 'PUT' && old('_form') === 'edit_apartment') || isset($editApartment) ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-[#000000]/40 backdrop-blur-xs p-4 overflow-y-auto"
+    class="{{ ($errors->any() && old('_method') === 'PUT' && old('_form') === 'edit_apartment') || isset($editApartment) ? 'flex' : 'hidden' }} fixed inset-0 z-50 justify-end bg-[#000000]/40 backdrop-blur-xs p-0 overflow-hidden"
     aria-labelledby="editModalApartmentTitle"
     role="dialog"
     aria-modal="true"
     data-name="13 · SCR-APT-05 · Chỉnh sửa căn hộ"
 >
-    <!-- Modal Card Container (Width: 688px max) -->
+    <!-- Drawer Container (Sát lề phải, cao full màn hình) -->
     <div
-        class="relative w-full max-w-[688px] bg-white border border-[#E5E7EB] shadow-2xl rounded-[16px] overflow-hidden transition-all my-8"
+        class="relative w-full max-w-[688px] h-full bg-white border-l border-[#E5E7EB] shadow-2xl flex flex-col overflow-hidden transition-all"
         onclick="event.stopPropagation()"
-        data-name="03 · Modal"
+        data-name="03 · Drawer"
     >
-        <!-- Modal Header -->
-        <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
+        <!-- Drawer Header -->
+        <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] flex-shrink-0">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
-                    BIỂU MẪU / MODAL
+                    CHỈNH SỬA / DRAWER
                 </span>
                 <button
                     type="button"
@@ -46,12 +46,13 @@
             action="{{ isset($editApartment) ? route('apartments.update', $editApartment->ApartmentId) : '#' }}"
             method="POST"
             id="editApartmentForm"
+            class="flex flex-col flex-1 min-h-0"
         >
             @csrf
             @method('PUT')
             <input type="hidden" name="_form" value="edit_apartment">
 
-            <div class="px-6 py-5 space-y-4 max-h-[calc(85vh-150px)] overflow-y-auto" data-name="Nội dung">
+            <div class="px-6 py-5 space-y-4 flex-1 overflow-y-auto" data-name="Nội dung">
                 <!-- Số căn hộ & Diện tích -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>

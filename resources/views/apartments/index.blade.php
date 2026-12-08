@@ -373,8 +373,6 @@
         }
         debtNote.textContent = data.debtNote;
 
-        document.getElementById('drawer-audit-note').textContent = data.auditInfo;
-
         window.currentDrawerApartmentId = apartmentId;
         const backdrop = document.getElementById('drawer-backdrop');
         const drawer = document.getElementById('apartment-detail-drawer');
