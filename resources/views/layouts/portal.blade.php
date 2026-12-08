@@ -393,8 +393,41 @@
     <!-- Global Toast Notification Container -->
     <div id="globalToastContainer" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2.5 pointer-events-none"></div>
 
+    <!-- Global Loading Overlay -->
+    <div
+        id="ggmbGlobalLoadingOverlay"
+        class="hidden fixed inset-0 z-[105] items-center justify-center bg-[#f8faf8]/65 backdrop-blur-[2px] transition-opacity duration-200"
+        aria-live="polite"
+        aria-busy="true"
+    >
+        <div class="px-5 py-3.5 rounded-[14px] bg-white border border-[#e5e7eb] shadow-[0_14px_34px_-8px_rgba(14,77,60,0.18)] flex items-center gap-3">
+            <svg class="w-5 h-5 text-[#0e4d3c] animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span class="text-[13.5px] font-semibold text-[#111827]">Đang tải dữ liệu...</span>
+        </div>
+    </div>
+
     <script>
+        window.showLoadingOverlay = function() {
+            const overlay = document.getElementById('ggmbGlobalLoadingOverlay');
+            if (overlay) {
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+            }
+        };
+
+        window.hideLoadingOverlay = function() {
+            const overlay = document.getElementById('ggmbGlobalLoadingOverlay');
+            if (overlay) {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }
+        };
+
         window.startTopProgress = function() {
+            window.showLoadingOverlay();
             const bar = document.getElementById('ggmbTopProgressBar');
             if (!bar) return;
             bar.style.transition = 'none';
@@ -407,6 +440,7 @@
         };
 
         window.doneTopProgress = function() {
+            window.hideLoadingOverlay();
             const bar = document.getElementById('ggmbTopProgressBar');
             if (!bar) return;
             bar.style.width = '100%';
