@@ -42,33 +42,35 @@
     <!-- Drawer Body (Nội dung) -->
     <div class="px-6 py-5 overflow-y-auto flex-1 space-y-5" data-name="Nội dung">
         <!-- Nhóm trường -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" data-name="Nhóm trường">
-            <!-- Số căn · ApartmentNumber -->
-            <div>
-                <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                    Số căn · ApartmentNumber
-                </label>
-                <div id="drawer-apartment-number" class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] font-bold text-[#111827] flex items-center">
-                    {{ $selectedApartment->ApartmentNumber ?? '—' }}
+        <div class="space-y-4" data-name="Nhóm trường">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Số căn · ApartmentNumber -->
+                <div>
+                    <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        Số căn · ApartmentNumber
+                    </label>
+                    <div id="drawer-apartment-number" class="h-[40px] px-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] font-bold text-[#111827] flex items-center">
+                        {{ $selectedApartment->ApartmentNumber ?? '—' }}
+                    </div>
+                </div>
+
+                <!-- Diện tích · Area -->
+                <div>
+                    <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        Diện tích · m²
+                    </label>
+                    <div id="drawer-apartment-area" class="h-[40px] px-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] font-semibold text-[#0E4D3C] flex items-center">
+                        {{ isset($selectedApartment) && $selectedApartment->Area ? number_format((float) $selectedApartment->Area, 1) . ' m²' : '—' }}
+                    </div>
                 </div>
             </div>
 
-            <!-- Diện tích · Area -->
-            <div>
-                <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                    Diện tích · m²
-                </label>
-                <div id="drawer-apartment-area" class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] font-semibold text-[#0E4D3C] flex items-center">
-                    {{ isset($selectedApartment) && $selectedApartment->Area ? number_format((float) $selectedApartment->Area, 1) . ' m²' : '—' }}
-                </div>
-            </div>
-
-            <!-- Mô tả · Description -->
+            <!-- Mô tả · Description (Riêng 1 dòng, hiển thị đầy đủ) -->
             <div>
                 <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                     Mô tả · Description
                 </label>
-                <div id="drawer-apartment-desc" class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#374151] flex items-center truncate">
+                <div id="drawer-apartment-desc" class="min-h-[42px] px-3.5 py-2.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] leading-relaxed text-[#374151]">
                     {{ $selectedApartment->Description ?? '—' }}
                 </div>
             </div>
