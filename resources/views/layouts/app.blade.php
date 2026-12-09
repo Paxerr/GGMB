@@ -320,9 +320,14 @@
         document.getElementById('permissionAlertModal')?.addEventListener('click', function(e) {
             if (e.target === this) window.closePermissionAlertModal();
         });
+        let loadingShownAt = 0;
+        let hideLoadingTimer = null;
+
         window.showLoadingOverlay = function() {
+            clearTimeout(hideLoadingTimer);
             const overlay = document.getElementById('ggmbGlobalLoadingOverlay');
             if (overlay) {
+                loadingShownAt = Date.now();
                 overlay.classList.remove('hidden');
                 overlay.classList.add('flex');
             }
@@ -330,10 +335,14 @@
 
         window.hideLoadingOverlay = function() {
             const overlay = document.getElementById('ggmbGlobalLoadingOverlay');
-            if (overlay) {
+            if (!overlay) return;
+            const elapsed = Date.now() - loadingShownAt;
+            const remaining = Math.max(0, 220 - elapsed);
+            clearTimeout(hideLoadingTimer);
+            hideLoadingTimer = setTimeout(() => {
                 overlay.classList.add('hidden');
                 overlay.classList.remove('flex');
-            }
+            }, remaining);
         };
 
         window.startTopProgress = function() {

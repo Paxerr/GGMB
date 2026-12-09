@@ -409,9 +409,14 @@
     <div id="globalToastContainer" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2.5 pointer-events-none"></div>
 
     <script>
+        let loadingShownAt = 0;
+        let hideLoadingTimer = null;
+
         window.showLoadingOverlay = function() {
+            clearTimeout(hideLoadingTimer);
             const overlay = document.getElementById('ggmbGlobalLoadingOverlay');
             if (overlay) {
+                loadingShownAt = Date.now();
                 overlay.classList.remove('hidden');
                 overlay.classList.add('flex');
             }
@@ -419,10 +424,14 @@
 
         window.hideLoadingOverlay = function() {
             const overlay = document.getElementById('ggmbGlobalLoadingOverlay');
-            if (overlay) {
+            if (!overlay) return;
+            const elapsed = Date.now() - loadingShownAt;
+            const remaining = Math.max(0, 220 - elapsed);
+            clearTimeout(hideLoadingTimer);
+            hideLoadingTimer = setTimeout(() => {
                 overlay.classList.add('hidden');
                 overlay.classList.remove('flex');
-            }
+            }, remaining);
         };
 
         window.startTopProgress = function() {
