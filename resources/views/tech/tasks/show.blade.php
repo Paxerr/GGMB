@@ -89,6 +89,37 @@
             </div>
         </div>
 
+        @if (isset($task) && $task->attachments->isNotEmpty())
+            <div class="space-y-2">
+                <div class="text-[11.5px] font-bold text-[#6B7280] uppercase tracking-wider">
+                    Tệp đính kèm ({{ $task->attachments->count() }})
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    @foreach ($task->attachments as $att)
+                        @php
+                            $attUrl = \Illuminate\Support\Str::startsWith((string) $att->FilePath, ['http://', 'https://'])
+                                ? $att->FilePath
+                                : asset(ltrim((string) $att->FilePath, '/'));
+                            $isImg = \Illuminate\Support\Str::startsWith((string) $att->ContentType, 'image/');
+                        @endphp
+                        <a href="{{ $attUrl }}" target="_blank" rel="noopener" class="flex items-center gap-3 p-3 bg-white border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[12px] transition-colors">
+                            <div class="w-12 h-12 rounded-[8px] bg-[#F8FAF8] border border-[#E5E7EB] overflow-hidden shrink-0 flex items-center justify-center">
+                                @if ($isImg)
+                                    <img src="{{ $attUrl }}" alt="{{ $att->FileName }}" class="w-full h-full object-cover" />
+                                @else
+                                    <span class="text-[10px] font-bold text-[#0E4D3C]">TỆP</span>
+                                @endif
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-[13px] font-semibold text-[#111827] truncate">{{ $att->FileName }}</div>
+                                <div class="text-[11.5px] text-[#0E4D3C] mt-0.5">Xem tệp →</div>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <!-- Row 3 & 4: Form kết quả & File upload -->
         <form action="{{ route('tech.tasks.complete', $id ?? 3) }}" method="POST" enctype="multipart/form-data" class="pt-5 border-t border-[#F3F4F6] space-y-5">
             @csrf

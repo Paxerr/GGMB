@@ -84,12 +84,9 @@
                                     required
                                     class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                                 >
-                                    <option value="Tài khoản">Tài khoản</option>
-                                    <option value="Phương tiện">Phương tiện</option>
-                                    <option value="Kỹ thuật">Kỹ thuật</option>
-                                    <option value="Hóa đơn">Hóa đơn</option>
-                                    <option value="Phản ánh">Phản ánh</option>
-                                    <option value="Khác">Khác</option>
+                                    @foreach ($categories as $catCode => $catLabel)
+                                        <option value="{{ $catCode }}">{{ $catLabel }}</option>
+                                    @endforeach
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
                             </div>
@@ -105,6 +102,7 @@
                                     name="ApartmentId"
                                     class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                                 >
+                                    <option value="">Không gắn căn hộ</option>
                                     @foreach ($apartments as $apt)
                                         <option value="{{ $apt->ApartmentId }}">{{ $apt->ApartmentNumber }}</option>
                                     @endforeach
@@ -148,8 +146,8 @@
         const id = data.id || (typeof idOrData === 'number' ? idOrData : 1);
         const title = data.title || '';
         const desc = data.description || '';
-        const category = data.category || 'Tài khoản';
-        const aptId = data.apartment_id || '';
+        const category = data.category || 'OTHER';
+        const aptId = data.apartment_id ? String(data.apartment_id) : '';
 
         const form = document.getElementById('editTicketForm');
         if (form) {
@@ -158,9 +156,15 @@
 
         document.getElementById('edit_ticket_title').value = title;
         document.getElementById('edit_ticket_desc').value = desc;
-        document.getElementById('edit_ticket_cat').value = category;
-        if (document.getElementById('edit_ticket_apt') && aptId) {
-            document.getElementById('edit_ticket_apt').value = aptId;
+        const catSelect = document.getElementById('edit_ticket_cat');
+        if (catSelect) {
+            catSelect.value = category;
+            catSelect.dispatchEvent(new Event('change'));
+        }
+        const aptSelect = document.getElementById('edit_ticket_apt');
+        if (aptSelect) {
+            aptSelect.value = aptId;
+            aptSelect.dispatchEvent(new Event('change'));
         }
 
         modal.classList.remove('hidden');

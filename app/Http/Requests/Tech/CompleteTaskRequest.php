@@ -29,6 +29,7 @@ class CompleteTaskRequest extends FormRequest
         return [
             'content' => ['nullable', 'string', 'max:1000'],
             'status' => ['nullable', 'string', 'in:RESOLVED,PROCESSING'],
+            'result_image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,mov,webm', 'max:10240'],
         ];
     }
 }

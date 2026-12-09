@@ -39,7 +39,7 @@
             </div>
 
             <!-- Modal Form -->
-            <form id="verifyTicketForm" method="POST" action="">
+            <form id="verifyTicketForm" method="POST" action="" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="action" id="verifyAction" value="CLOSE">
                 <div class="px-6 py-5 space-y-4">
@@ -65,8 +65,9 @@
                             id="verify_result"
                             name="notes"
                             rows="3"
-                            class="w-full px-3 py-2.5 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
-                        >Đã đối chiếu chỉ số và đơn giá điện kỳ 02/2026. Gửi kết quả giải thích đến cư dân căn 0202.</textarea>
+                            placeholder="Nhập kết quả kiểm tra hoặc ghi chú nghiệm thu..."
+                            class="w-full px-3 py-2.5 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
+                        ></textarea>
                     </div>
 
                     <!-- Ảnh sau xử lý (tùy chọn) -->
@@ -141,20 +142,29 @@
         if (!modal || !backdrop || !panel) return;
 
         const id = data.id || (typeof idOrData === 'number' ? idOrData : 1);
-        const title = data.title || 'Đối chiếu tiền điện kỳ 02/2026';
-        const category = data.category || 'Hóa đơn';
-        const apt = data.apartment || '0202';
-        const creator = data.creator || '19 / Phan Nam';
-        const resolved = data.resolved_at || '11/02/2026 16:00';
+        const title = data.title || '—';
+        const category = data.category_label || data.category || 'Khác';
+        const apt = data.apartment || '—';
+        const creator = data.creator || data.creator_name || 'Cư dân';
+        const resolvedText = data.resolved_at ? `Đã xử lý lúc ${data.resolved_at}` : `Tạo lúc ${data.created_at || '—'}`;
 
         const form = document.getElementById('verifyTicketForm');
         if (form) {
             form.action = `/tickets/${id}/verify`;
         }
+        const actionInput = document.getElementById('verifyAction');
+        if (actionInput) {
+            actionInput.value = 'CLOSE';
+        }
 
         document.getElementById('verifyTicketBoxTitle').textContent = title;
         document.getElementById('verifyTicketBoxSub').textContent = `${category} · Căn ${apt} · Người tạo ${creator}`;
-        document.getElementById('verifyTicketBoxDate').textContent = `Đã xử lý lúc ${resolved}`;
+        document.getElementById('verifyTicketBoxDate').textContent = resolvedText;
+
+        const imgBox = document.getElementById('verifyTicketImgPreviewBox');
+        const fileLabel = document.getElementById('verifyTicketFileLabel');
+        if (imgBox) imgBox.innerHTML = '<span class="text-[10px] font-bold text-[#6B7280] uppercase">ẢNH SAU</span>';
+        if (fileLabel) fileLabel.textContent = 'Chưa có ảnh minh chứng được chọn.';
 
         modal.classList.remove('hidden');
         requestAnimationFrame(() => {

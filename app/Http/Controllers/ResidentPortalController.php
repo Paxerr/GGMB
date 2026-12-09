@@ -14,6 +14,7 @@ use App\Models\NotificationRecipient;
 use App\Models\Ticket;
 use App\Models\TicketResponse;
 use App\Models\User;
+use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
@@ -166,7 +167,7 @@ class ResidentPortalController extends Controller
     /**
      * Tiếp nhận yêu cầu hỗ trợ mới từ Cư dân.
      */
-    public function ticketStore(StorePortalTicketRequest $request): RedirectResponse|JsonResponse
+    public function ticketStore(StorePortalTicketRequest $request, TicketService $ticketService): RedirectResponse|JsonResponse
     {
         $user = $this->getCurrentResident();
 
@@ -175,7 +176,13 @@ class ResidentPortalController extends Controller
             ->first();
 
         $dto = PortalTicketDTO::fromRequest($request, $user->UserId, $activeResidency?->ApartmentId);
-        $ticket = Ticket::create($dto->toModelArray());
+        $data = $dto->toModelArray();
+        $data['Category'] = $ticketService->normalizeCategory($dto->category);
+        $ticket = Ticket::create($data);
+
+        if ($request->hasFile('attachment')) {
+            $ticketService->storeAttachment($ticket, $request->file('attachment'), $user->UserId);
+        }
 
         Cache::forget('dashboard_stats');
 

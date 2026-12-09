@@ -57,7 +57,7 @@
 
                     <!-- Flow Transition Info (Bám sát Ảnh 8) -->
                     <div class="pt-1">
-                        <h4 class="text-[14px] font-bold text-[#111827]">
+                        <h4 class="text-[14px] font-bold text-[#111827]" id="cancelTicketTransition">
                             Chờ xử lý ➔ Đã hủy
                         </h4>
                         <p class="text-[12px] text-[#6B7280] mt-0.5">
@@ -112,12 +112,13 @@
         if (!modal || !backdrop || !panel) return;
 
         const id = data.id || (typeof idOrData === 'number' ? idOrData : 1);
-        const title = data.title || 'Không xem được thông báo phí';
-        const category = data.category || 'Tài khoản';
-        const apt = data.apartment || '0101';
-        const creator = data.creator_name || 'Nguyễn An';
-        const created = data.created_at || '02/02/2026 08:30';
-        const statusLabel = data.status_label || 'Chờ xử lý';
+        const title = data.title || '—';
+        const category = data.category_label || data.category || 'Khác';
+        const apt = data.apartment || '—';
+        const creator = data.creator_name || 'Cư dân';
+        const created = data.created_at || '—';
+        const statusLabel = data.status_label || data.status || 'Chờ xử lý';
+        const assigneeText = data.assignee ? `Đang giao: ${data.assignee}` : 'Chưa phân công';
 
         const form = document.getElementById('cancelTicketForm');
         if (form) {
@@ -126,7 +127,11 @@
 
         document.getElementById('cancelTicketBoxTitle').textContent = title;
         document.getElementById('cancelTicketBoxSub').textContent = `${statusLabel} · ${category} · Căn ${apt} · ${creator}`;
-        document.getElementById('cancelTicketBoxDate').textContent = `Tạo ${created} · Chưa phân công`;
+        document.getElementById('cancelTicketBoxDate').textContent = `Tạo ${created} · ${assigneeText}`;
+        const transitionEl = document.getElementById('cancelTicketTransition');
+        if (transitionEl) {
+            transitionEl.textContent = `${statusLabel} ➔ Đã hủy`;
+        }
 
         modal.classList.remove('hidden');
         requestAnimationFrame(() => {

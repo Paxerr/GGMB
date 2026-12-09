@@ -20,6 +20,7 @@ class VerifyTicketRequest extends FormRequest
         return [
             'notes' => ['nullable', 'string', 'max:500'],
             'action' => ['nullable', 'string', 'in:RESOLVE,CLOSE,REOPEN,PROCESSING'],
+            'after_image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240'],
         ];
     }
 }
