@@ -469,7 +469,13 @@
             const container = document.getElementById('globalToastContainer');
             if (!container) return;
 
+            const existing = Array.from(container.children).find(el => el.dataset.toastMessage === message);
+            if (existing) {
+                existing.remove();
+            }
+
             const toast = document.createElement('div');
+            toast.dataset.toastMessage = message;
             toast.className = 'pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-[12px] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.12)] border text-[13px] font-medium transition-all duration-300 transform translate-y-4 scale-95 opacity-0 max-w-sm backdrop-blur-md';
 
             let iconSvg = '<svg class="w-4 h-4 shrink-0 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
@@ -725,6 +731,8 @@
                 }
 
                 e.preventDefault();
+                if (form.dataset.submitting === 'true') return;
+                form.dataset.submitting = 'true';
                 if (window.startTopProgress) window.startTopProgress();
 
                 const submitBtn = form.querySelector('button[type="submit"]');
@@ -813,6 +821,7 @@
                         window.showToast(err.message || 'Lỗi kết nối máy chủ.', 'error');
                     }
                 } finally {
+                    delete form.dataset.submitting;
                     if (window.doneTopProgress) window.doneTopProgress();
                     if (submitBtn) {
                         submitBtn.disabled = false;
