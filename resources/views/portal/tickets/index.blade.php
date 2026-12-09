@@ -1,4 +1,4 @@
-@extends('layouts.portal')
+﻿@extends('layouts.portal')
 
 @section('title', 'Yêu cầu hỗ trợ - GGMB')
 
@@ -75,15 +75,16 @@
     </div>
 </div>
 
-<!-- Modal Tạo yêu cầu hỗ trợ mới -->
+@push('modals')
+<!-- Modal Tạo yêu cầu hỗ trợ mới (Riot-style Dynamic Form) -->
 <div
     id="createTicketModal"
     onclick="if (event.target === this) closeCreateTicketModal()"
-    class="hidden fixed inset-0 z-50 items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto"
+    class="hidden fixed inset-0 z-[100] items-center justify-center bg-black/45 backdrop-blur-xs p-4 overflow-y-auto"
     role="dialog"
     aria-modal="true"
 >
-    <div class="relative w-full max-w-[640px] bg-white border border-[#E5E7EB] shadow-2xl rounded-[16px] overflow-hidden my-8" onclick="event.stopPropagation()">
+    <div class="relative w-full max-w-[660px] bg-white border border-[#E5E7EB] shadow-2xl rounded-[16px] overflow-hidden my-8" onclick="event.stopPropagation()">
         <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] flex items-center justify-between">
             <div>
                 <span class="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">BIỂU MẪU / YÊU CẦU HỖ TRỢ</span>
@@ -92,9 +93,30 @@
             <button type="button" onclick="closeCreateTicketModal()" class="text-[24px] leading-none text-[#6B7280] hover:text-[#111827] cursor-pointer p-1">&times;</button>
         </div>
 
-        <form action="{{ route('portal.tickets.store') }}" method="POST" enctype="multipart/form-data" data-ajax="true">
+        <form id="portalCreateTicketForm" action="{{ route('portal.tickets.store') }}" method="POST" enctype="multipart/form-data" data-ajax="true" onsubmit="preparePortalTicketDescription()">
             @csrf
             <div class="p-6 space-y-4 max-h-[calc(85vh-150px)] overflow-y-auto">
+                <!-- Chọn loại yêu cầu -->
+                <div>
+                    <label for="modal_ticket_category" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        Loại yêu cầu hỗ trợ <span class="text-rose-600">*</span>
+                    </label>
+                    <select
+                        id="modal_ticket_category"
+                        name="category"
+                        required
+                        onchange="onPortalTicketTypeChange()"
+                        class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
+                    >
+                        <option value="TECHNICAL">Kỹ thuật &amp; Sửa chữa (Điện, nước, thiết bị)</option>
+                        <option value="VEHICLE">Xe &amp; Thẻ gửi xe (Đăng ký, đổi biển số, mất thẻ)</option>
+                        <option value="BILLING">Hóa đơn &amp; Phí dịch vụ (Điện nước, thanh toán)</option>
+                        <option value="ACCOUNT">Tài khoản &amp; Hồ sơ cư dân (CCCD, SĐT, nhân khẩu)</option>
+                        <option value="GENERAL">Góp ý &amp; Hỗ trợ khác (Vệ sinh, an ninh, nội quy)</option>
+                    </select>
+                </div>
+
+                <!-- Tiêu đề & Căn hộ -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="modal_ticket_title" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
@@ -111,43 +133,111 @@
                         />
                     </div>
                     <div>
-                        <label for="modal_ticket_category" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                            Nhóm nghiệp vụ <span class="text-rose-600">*</span>
-                        </label>
-                        <select
-                            id="modal_ticket_category"
-                            name="category"
-                            required
-                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
-                        >
-                            <option value="Kỹ thuật & Sửa chữa">Kỹ thuật &amp; Sửa chữa</option>
-                            <option value="Vệ sinh & Môi trường">Vệ sinh &amp; Môi trường</option>
-                            <option value="An ninh & Trật tự">An ninh &amp; Trật tự</option>
-                            <option value="Hóa đơn & Phí">Hóa đơn &amp; Phí</option>
-                            <option value="Tài khoản & Cư dân">Tài khoản &amp; Cư dân</option>
-                            <option value="Khác">Khác</option>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Căn hộ liên quan</label>
+                        <div class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] flex items-center justify-between">
+                            <span class="truncate">Căn {{ $apartment?->ApartmentNumber ?? '—' }} · {{ $apartment?->floor?->building?->BuildingName ?? 'GGMB' }}</span>
+                            <span class="text-[11.5px] font-semibold text-[#0E4D3C] shrink-0">✓ Đã xác thực</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Fields: TECHNICAL -->
+                <div id="ticketFields_TECHNICAL" class="ticket-type-fields grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px]">
+                    <div>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Vị trí sự cố</label>
+                        <select data-extra-label="Vị trí" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
+                            <option value="Phòng khách">Phòng khách</option>
+                            <option value="Phòng ngủ">Phòng ngủ</option>
+                            <option value="Nhà vệ sinh">Nhà vệ sinh</option>
+                            <option value="Khu vực bếp / Ban công">Khu vực bếp / Ban công</option>
+                            <option value="Hành lang / Khu vực chung">Hành lang / Khu vực chung</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Mức độ ưu tiên</label>
+                        <select data-extra-label="Mức độ" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
+                            <option value="Bình thường">Bình thường</option>
+                            <option value="Khẩn cấp (mất điện / rò rỉ nước)">Khẩn cấp (mất điện / rò rỉ nước)</option>
                         </select>
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Căn hộ phát sinh sự cố</label>
-                    <div class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] flex items-center justify-between">
-                        <span>Căn {{ $apartment?->ApartmentNumber ?? '—' }} · {{ $apartment?->floor?->building?->BuildingName ?? 'GGMB Residence' }}</span>
-                        <span class="text-[12px] font-semibold text-[#0E4D3C]">✓ Đã xác thực</span>
+                <!-- Dynamic Fields: VEHICLE -->
+                <div id="ticketFields_VEHICLE" class="ticket-type-fields hidden grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px]">
+                    <div>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Nghiệp vụ xe</label>
+                        <select data-extra-label="Nghiệp vụ" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
+                            <option value="Đăng ký xe mới">Đăng ký xe mới</option>
+                            <option value="Đổi biển số / xe">Đổi biển số / xe</option>
+                            <option value="Báo mất thẻ xe">Báo mất thẻ xe</option>
+                            <option value="Hủy gửi xe">Hủy gửi xe</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Loại xe</label>
+                        <select data-extra-label="Loại xe" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
+                            <option value="Xe máy">Xe máy</option>
+                            <option value="Ô tô">Ô tô</option>
+                            <option value="Xe đạp điện">Xe đạp điện</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Biển số xe</label>
+                        <input type="text" data-extra-label="Biển số" placeholder="VD: 29A-12345" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]" />
                     </div>
                 </div>
 
+                <!-- Dynamic Fields: BILLING -->
+                <div id="ticketFields_BILLING" class="ticket-type-fields hidden grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px]">
+                    <div>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Vấn đề hóa đơn</label>
+                        <select data-extra-label="Vấn đề" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
+                            <option value="Sai chỉ số điện / nước">Sai chỉ số điện / nước</option>
+                            <option value="Đã thanh toán nhưng chưa gạch nợ">Đã thanh toán nhưng chưa gạch nợ</option>
+                            <option value="Thắc mắc phí quản lý / gửi xe">Thắc mắc phí quản lý / gửi xe</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Kỳ hóa đơn (Tháng/Năm)</label>
+                        <input type="text" data-extra-label="Kỳ hóa đơn" placeholder="VD: 12/2026" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]" />
+                    </div>
+                </div>
+
+                <!-- Dynamic Fields: ACCOUNT -->
+                <div id="ticketFields_ACCOUNT" class="ticket-type-fields hidden grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px]">
+                    <div>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Thông tin cần cập nhật</label>
+                        <select data-extra-label="Mục cập nhật" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
+                            <option value="Số điện thoại / Email">Số điện thoại / Email</option>
+                            <option value="Số CCCD / Họ tên">Số CCCD / Họ tên</option>
+                            <option value="Thêm / bớt nhân khẩu">Thêm / bớt nhân khẩu</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Giá trị mới đề xuất</label>
+                        <input type="text" data-extra-label="Giá trị mới" placeholder="Nhập thông tin mới..." class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]" />
+                    </div>
+                </div>
+
+                <!-- Dynamic Fields: GENERAL -->
+                <div id="ticketFields_GENERAL" class="ticket-type-fields hidden grid-cols-1 gap-4 p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px]">
+                    <div>
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Khu vực / Chủ đề liên quan</label>
+                        <input type="text" data-extra-label="Khu vực" placeholder="VD: Sảnh tầng 1, Thang máy B, Vệ sinh..." class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]" />
+                    </div>
+                </div>
+
+                <!-- Mô tả chi tiết -->
                 <div>
                     <label for="modal_ticket_description" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                        Mô tả chi tiết sự cố <span class="text-rose-600">*</span>
+                        Mô tả chi tiết <span class="text-rose-600">*</span>
                     </label>
                     <textarea
                         id="modal_ticket_description"
                         name="description"
-                        rows="4"
+                        rows="3"
                         required
-                        placeholder="Nhập vị trí và hiện tượng cần kiểm tra..."
+                        placeholder="Nhập nội dung chi tiết cần ban quản lý hỗ trợ..."
                         class="w-full p-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                     ></textarea>
                 </div>
@@ -166,9 +256,43 @@
 </div>
 
 <script>
+    window.onPortalTicketTypeChange = function() {
+        const type = document.getElementById('modal_ticket_category')?.value || 'TECHNICAL';
+        document.querySelectorAll('.ticket-type-fields').forEach(el => {
+            el.classList.add('hidden');
+            el.classList.remove('grid');
+        });
+        const activeBlock = document.getElementById('ticketFields_' + type);
+        if (activeBlock) {
+            activeBlock.classList.remove('hidden');
+            activeBlock.classList.add('grid');
+        }
+    };
+
+    window.preparePortalTicketDescription = function() {
+        const type = document.getElementById('modal_ticket_category')?.value || 'TECHNICAL';
+        const activeBlock = document.getElementById('ticketFields_' + type);
+        const descEl = document.getElementById('modal_ticket_description');
+        if (!activeBlock || !descEl) return;
+
+        const extras = [];
+        activeBlock.querySelectorAll('.ticket-extra-input').forEach(input => {
+            const label = input.dataset.extraLabel;
+            const val = (input.value || '').trim();
+            if (label && val) {
+                extras.push(`${label}: ${val}`);
+            }
+        });
+
+        if (extras.length > 0 && !descEl.value.includes('--- Thông tin bổ sung ---')) {
+            descEl.value = descEl.value.trim() + '\n\n--- Thông tin bổ sung ---\n' + extras.join('\n');
+        }
+    };
+
     window.openCreateTicketModal = function() {
         const modal = document.getElementById('createTicketModal');
         if (!modal) return;
+        window.onPortalTicketTypeChange();
         modal.classList.remove('hidden');
         modal.classList.add('flex');
     };
@@ -179,4 +303,4 @@
         modal.classList.remove('flex');
     };
 </script>
-@endsection
+@endpush
