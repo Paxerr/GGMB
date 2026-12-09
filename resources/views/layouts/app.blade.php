@@ -229,38 +229,40 @@
         @include('layouts.header', ['breadcrumbs' => $breadcrumbs ?? ['GGMB', 'Tổng quan']])
 
         <!-- Page Dynamic Body Content (Vùng duy nhất cuộn khi lăn chuột) -->
-        <main id="adminMainScroll" class="flex-1 overflow-y-auto flex flex-col scroll-smooth">
-            <div class="flex-1 p-4 sm:p-6 lg:p-7 ggmb-page-enter">
-                @if (isset($slot))
-                    {{ $slot }}
-                @else
-                    @yield('content')
-                @endif
-            </div>
+        <div class="relative flex-1 min-h-0 flex flex-col">
+            <main id="adminMainScroll" class="flex-1 overflow-y-auto flex flex-col scroll-smooth">
+                <div class="flex-1 p-4 sm:p-6 lg:p-7 ggmb-page-enter">
+                    @if (isset($slot))
+                        {{ $slot }}
+                    @else
+                        @yield('content')
+                    @endif
+                </div>
 
-            <!-- Reusable Footer (Nằm ở cuối trang cuộn) -->
-            @include('layouts.footer')
-        </main>
+                <!-- Reusable Footer (Nằm ở cuối trang cuộn) -->
+                @include('layouts.footer')
+            </main>
+
+            <!-- Content Loading Overlay (Chỉ phủ vùng nội dung chính, không che header/sidebar) -->
+            <div
+                id="ggmbGlobalLoadingOverlay"
+                class="hidden absolute inset-0 z-[40] items-center justify-center bg-[#f8faf8]/70 backdrop-blur-[2px] transition-opacity duration-200"
+                aria-live="polite"
+                aria-busy="true"
+            >
+                <div class="px-5 py-3.5 rounded-[14px] bg-white border border-[#e5e7eb] shadow-[0_14px_34px_-8px_rgba(14,77,60,0.18)] flex items-center gap-3">
+                    <svg class="w-5 h-5 text-[#0e4d3c] animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                        <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-[13.5px] font-semibold text-[#111827]">Đang tải dữ liệu...</span>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Global Toast Notification Container -->
     <div id="globalToastContainer" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2.5 pointer-events-none"></div>
-
-    <!-- Global Loading Overlay (Hiển thị khi lọc dữ liệu / chuyển trang / tải AJAX) -->
-    <div
-        id="ggmbGlobalLoadingOverlay"
-        class="hidden fixed inset-0 z-[105] items-center justify-center bg-[#f8faf8]/65 backdrop-blur-[2px] transition-opacity duration-200"
-        aria-live="polite"
-        aria-busy="true"
-    >
-        <div class="px-5 py-3.5 rounded-[14px] bg-white border border-[#e5e7eb] shadow-[0_14px_34px_-8px_rgba(14,77,60,0.18)] flex items-center gap-3">
-            <svg class="w-5 h-5 text-[#0e4d3c] animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <span class="text-[13.5px] font-semibold text-[#111827]">Đang tải dữ liệu...</span>
-        </div>
-    </div>
 
     <!-- Global Permission Denied Alert Modal -->
     <div id="permissionAlertModal" class="hidden fixed inset-0 z-[115] items-center justify-center bg-[#111827]/45 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="permModalTitle">
