@@ -78,6 +78,7 @@ class ResidentController extends Controller
             $aptId = (int) $request->input('apartment_id');
             $query->whereHas('apartmentResidents', function ($q) use ($aptId): void {
                 $q->where('ApartmentId', $aptId)
+                    ->where('Status', 'ACTIVE')
                     ->where('IsDeleted', false);
             });
         }
