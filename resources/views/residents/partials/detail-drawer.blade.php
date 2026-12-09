@@ -50,8 +50,6 @@
                         </h3>
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[12px] text-[#6B7280]">
                             <span>Mã cư dân: <strong class="font-mono text-[#111827]" id="drawerUserId">--</strong></span>
-                            <span>·</span>
-                            <span>Tài khoản: <strong class="font-mono text-[#111827]" id="drawerUserName">--</strong></span>
                         </div>
                     </div>
                     <div id="drawerStatusBadge">
@@ -76,9 +74,13 @@
                         <dt class="text-[11.5px] font-medium text-[#6B7280]">Số điện thoại</dt>
                         <dd class="font-semibold text-[#111827] mt-0.5 font-mono" id="drawerPhone">—</dd>
                     </div>
-                    <div class="sm:col-span-2 p-3 bg-[#F8FAF8] rounded-[8px] border border-[#E5E7EB]/70">
+                    <div class="p-3 bg-[#F8FAF8] rounded-[8px] border border-[#E5E7EB]/70">
+                        <dt class="text-[11.5px] font-medium text-[#6B7280]">Tên tài khoản</dt>
+                        <dd class="font-semibold text-[#111827] mt-0.5 font-mono" id="drawerUserName">—</dd>
+                    </div>
+                    <div class="p-3 bg-[#F8FAF8] rounded-[8px] border border-[#E5E7EB]/70">
                         <dt class="text-[11.5px] font-medium text-[#6B7280]">Địa chỉ Email</dt>
-                        <dd class="font-medium text-[#111827] mt-0.5" id="drawerEmail">—</dd>
+                        <dd class="font-medium text-[#111827] mt-0.5 truncate" id="drawerEmail">—</dd>
                     </div>
                 </dl>
             </div>
