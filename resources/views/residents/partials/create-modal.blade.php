@@ -42,9 +42,9 @@
             </div>
 
             <!-- Modal Form -->
-            <form action="{{ route('residents.store') }}" method="POST">
+            <form action="{{ route('residents.store') }}" method="POST" autocomplete="off">
                 @csrf
-                <div class="px-7 pb-6 space-y-4">
+                <div class="px-7 pt-5 pb-6 space-y-4">
                     <!-- Hàng 1: Tên đăng nhập * & Họ và tên * (2 cột) -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
@@ -57,6 +57,7 @@
                                 name="user_name"
                                 value="{{ old('user_name') }}"
                                 required
+                                autocomplete="off"
                                 placeholder="Ví dụ: cudan01"
                                 class="w-full h-[42px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                             />
