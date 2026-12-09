@@ -411,12 +411,15 @@
     <script>
         let loadingShownAt = 0;
         let hideLoadingTimer = null;
+        let activeProgressCount = 0;
 
         window.showLoadingOverlay = function() {
             clearTimeout(hideLoadingTimer);
             const overlay = document.getElementById('ggmbGlobalLoadingOverlay');
             if (overlay) {
-                loadingShownAt = Date.now();
+                if (overlay.classList.contains('hidden')) {
+                    loadingShownAt = Date.now();
+                }
                 overlay.classList.remove('hidden');
                 overlay.classList.add('flex');
             }
@@ -429,12 +432,14 @@
             const remaining = Math.max(0, 220 - elapsed);
             clearTimeout(hideLoadingTimer);
             hideLoadingTimer = setTimeout(() => {
+                if (activeProgressCount > 0) return;
                 overlay.classList.add('hidden');
                 overlay.classList.remove('flex');
             }, remaining);
         };
 
         window.startTopProgress = function() {
+            activeProgressCount++;
             window.showLoadingOverlay();
             const bar = document.getElementById('ggmbTopProgressBar');
             if (!bar) return;
@@ -448,6 +453,8 @@
         };
 
         window.doneTopProgress = function() {
+            activeProgressCount = Math.max(0, activeProgressCount - 1);
+            if (activeProgressCount > 0) return;
             window.hideLoadingOverlay();
             const bar = document.getElementById('ggmbTopProgressBar');
             if (!bar) return;
