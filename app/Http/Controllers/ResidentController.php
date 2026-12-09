@@ -332,8 +332,9 @@ class ResidentController extends Controller
             ->firstOrFail();
 
         $newStatus = (string) $request->validated('Status');
+        $apartmentId = $request->validated('apartment_id') ? (int) $request->validated('apartment_id') : null;
 
-        DB::transaction(function () use ($resident, $newStatus): void {
+        DB::transaction(function () use ($resident, $newStatus, $apartmentId): void {
             $resident->update(['Status' => $newStatus]);
 
             if ($newStatus === 'INACTIVE') {
@@ -357,20 +358,52 @@ class ResidentController extends Controller
                         Apartment::where('ApartmentId', $residency->ApartmentId)->update(['Status' => 'VACANT']);
                     }
                 }
-            } else {
-                $latestResidency = ApartmentResident::where('UserId', $resident->UserId)
+            } elseif ($apartmentId !== null) {
+                $oldActiveResidencies = ApartmentResident::where('UserId', $resident->UserId)
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->where('ApartmentId', '!=', $apartmentId)
+                    ->get();
+
+                foreach ($oldActiveResidencies as $oldResidency) {
+                    $oldResidency->update([
+                        'Status' => 'INACTIVE',
+                        'EndDate' => now()->toDateString(),
+                    ]);
+
+                    $stillOccupied = ApartmentResident::where('ApartmentId', $oldResidency->ApartmentId)
+                        ->where('Status', 'ACTIVE')
+                        ->where('IsDeleted', false)
+                        ->exists();
+
+                    if (! $stillOccupied) {
+                        Apartment::where('ApartmentId', $oldResidency->ApartmentId)->update(['Status' => 'VACANT']);
+                    }
+                }
+
+                $existingTarget = ApartmentResident::where('UserId', $resident->UserId)
+                    ->where('ApartmentId', $apartmentId)
                     ->where('IsDeleted', false)
                     ->orderByDesc('ApartmentResidentId')
                     ->first();
 
-                if ($latestResidency) {
-                    $latestResidency->update([
+                if ($existingTarget) {
+                    $existingTarget->update([
                         'Status' => 'ACTIVE',
+                        'StartDate' => $existingTarget->StartDate ?? now()->toDateString(),
                         'EndDate' => null,
                     ]);
-
-                    Apartment::where('ApartmentId', $latestResidency->ApartmentId)->update(['Status' => 'OCCUPIED']);
+                } else {
+                    ApartmentResident::create([
+                        'UserId' => $resident->UserId,
+                        'ApartmentId' => $apartmentId,
+                        'StartDate' => now()->toDateString(),
+                        'Status' => 'ACTIVE',
+                        'IsDeleted' => false,
+                    ]);
                 }
+
+                Apartment::where('ApartmentId', $apartmentId)->update(['Status' => 'OCCUPIED']);
             }
         });
 
