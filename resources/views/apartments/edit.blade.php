@@ -5,7 +5,7 @@
 ])
 
 @section('content')
-<div class="max-w-[1216px] mx-auto space-y-6">
+<div class="w-full space-y-6">
     <!-- Header Title & Subtitle (SCR-APT-05) -->
     <div>
         <h1 class="text-[24px] leading-[32px] font-bold text-[#111827]">
@@ -117,7 +117,7 @@
                                         </span>
                                     </div>
                                     <div class="flex-1 px-3 h-full flex items-center">
-                                        <button type="button" class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">
+                                        <button type="button" onclick="detachFromStandaloneEdit('/apartments/{{ $apartment->ApartmentId }}/residents/{{ $res->ApartmentResidentId }}', this)" class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">
                                             Khai trừ
                                         </button>
                                     </div>
@@ -159,13 +159,13 @@
                                         {{ $v->LicensePlate }}
                                     </div>
                                     <div class="w-[170px] min-w-[170px] px-3 border-r border-[#E5E7EB] h-full flex items-center text-[#6B7280]">
-                                        01/01/2024
+                                        {{ $v->CreatedAt ? \Carbon\Carbon::parse($v->CreatedAt)->format('d/m/Y') : '—' }}
                                     </div>
                                     <div class="w-[140px] min-w-[140px] px-3 border-r border-[#E5E7EB] h-full flex items-center">
-                                        {{ $v->VehicleType === 'CAR' ? 'Ô tô' : 'Xe máy' }}
+                                        {{ $v->type_label }}
                                     </div>
                                     <div class="flex-1 px-3 h-full flex items-center">
-                                        <button type="button" class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">
+                                        <button type="button" onclick="detachFromStandaloneEdit('/apartments/{{ $apartment->ApartmentId }}/vehicles/{{ $v->VehicleId }}', this)" class="text-xs text-rose-600 hover:underline font-semibold cursor-pointer">
                                             Khai trừ
                                         </button>
                                     </div>
@@ -216,4 +216,74 @@
         </form>
     </div>
 </div>
+
+<script>
+    function openStandaloneDetachConfirm(message) {
+        return new Promise((resolve) => {
+            let modal = document.getElementById('standaloneDetachConfirmModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'standaloneDetachConfirmModal';
+                modal.className = 'fixed inset-0 z-[120] hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4';
+                modal.innerHTML = `
+                    <div class="w-full max-w-[420px] bg-white border border-[#E5E7EB] rounded-[16px] shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+                        <div class="px-5 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] flex items-center justify-between">
+                            <h3 class="text-[16px] font-bold text-[#111827]">Xác nhận khai trừ</h3>
+                            <button type="button" id="standaloneDetachConfirmClose" class="text-[22px] leading-none text-[#6B7280] hover:text-[#111827] cursor-pointer">&times;</button>
+                        </div>
+                        <div class="p-5 text-[13.5px] text-[#374151]" id="standaloneDetachConfirmMessage"></div>
+                        <div class="px-5 py-3.5 bg-[#F8FAF8] border-t border-[#E5E7EB] flex items-center justify-end gap-2.5">
+                            <button type="button" id="standaloneDetachConfirmCancel" class="h-[36px] px-4 rounded-[8px] border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[13px] font-semibold text-[#374151] cursor-pointer">Hủy</button>
+                            <button type="button" id="standaloneDetachConfirmOk" class="h-[36px] px-4 rounded-[8px] bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold cursor-pointer">Xác nhận</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+
+            document.getElementById('standaloneDetachConfirmMessage').textContent = message;
+
+            const cleanup = (result) => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                resolve(result);
+            };
+
+            document.getElementById('standaloneDetachConfirmOk').onclick = () => cleanup(true);
+            document.getElementById('standaloneDetachConfirmCancel').onclick = () => cleanup(false);
+            document.getElementById('standaloneDetachConfirmClose').onclick = () => cleanup(false);
+            modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        });
+    }
+
+    async function detachFromStandaloneEdit(url, btn) {
+        const ok = await openStandaloneDetachConfirm('Bạn có chắc chắn muốn khai trừ khỏi căn hộ này?');
+        if (!ok) return;
+        if (btn) btn.disabled = true;
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(url, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            if (res.ok) {
+                window.location.reload();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                if (window.showToast) window.showToast(data.message || 'Thao tác không thành công.', 'error');
+                if (btn) btn.disabled = false;
+            }
+        } catch (err) {
+            if (window.showToast) window.showToast('Lỗi kết nối máy chủ.', 'error');
+            if (btn) btn.disabled = false;
+        }
+    }
+</script>
 @endsection

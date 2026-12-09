@@ -2,15 +2,28 @@
 
 namespace App\Http\Controllers;
 
+use App\DTOs\TicketDTO;
+use App\Exceptions\BusinessException;
+use App\Http\Requests\Ticket\AssignTicketRequest;
+use App\Http\Requests\Ticket\CancelTicketRequest;
+use App\Http\Requests\Ticket\StoreTicketRequest;
+use App\Http\Requests\Ticket\UpdateTicketRequest;
+use App\Http\Requests\Ticket\VerifyTicketRequest;
 use App\Models\Apartment;
+use App\Models\Ticket;
+use App\Models\TicketAssignment;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class TicketController extends Controller
 {
     /**
-     * Danh sách yêu cầu hỗ trợ dạng Kanban (Bám sát Ảnh 2).
+     * Danh sách yêu cầu hỗ trợ dạng Kanban (SCR-TCK-01).
      */
     public function index(Request $request): View
     {
@@ -18,309 +31,363 @@ class TicketController extends Controller
             ->orderBy('ApartmentNumber')
             ->get();
 
-        $tickets = collect([
-            (object) [
-                'id' => 1,
-                'category' => 'Tài khoản',
-                'title' => 'Không xem được thông báo phí',
-                'description' => 'Không xem được thông báo phí trên cổng cư dân.',
-                'apartment' => '0101',
-                'creator' => '10 · Nguyễn An',
-                'creator_name' => 'Nguyễn An',
-                'created_at' => '02/02/2026 08:30',
-                'status' => 'WAITING',
-                'status_label' => 'Chờ xử lý',
-                'assignee' => null,
-                'step' => 'Bước 1 / 5',
-                'has_attachment' => false,
-            ],
-            (object) [
-                'id' => 2,
-                'category' => 'Xe',
-                'title' => 'Sai thông tin phương tiện hiển thị',
-                'description' => 'Biển số xe máy của căn hộ đang hiển thị sai 1 ký tự.',
-                'apartment' => '0102',
-                'creator' => '11 · Trần Bình',
-                'creator_name' => 'Trần Bình',
-                'created_at' => '03/02/2026',
-                'status' => 'ASSIGNED',
-                'status_label' => 'Đã giao',
-                'assignee' => '6 · Lê Anh Hỗ trợ',
-                'step' => 'Bước 2 / 5',
-                'has_attachment' => false,
-            ],
-            (object) [
-                'id' => 3,
-                'category' => 'Kỹ thuật',
-                'title' => 'Đèn hành lang tầng 1 không sáng',
-                'description' => 'Đèn hành lang trước cửa căn 0103 bị chập chờn.',
-                'apartment' => '0103',
-                'creator' => '12 · Lê Chi',
-                'creator_name' => 'Lê Chi',
-                'created_at' => '04/02/2026',
-                'status' => 'PROCESSING',
-                'status_label' => 'Đang xử lý',
-                'assignee' => '7 · Phạm Hà Hỗ trợ',
-                'step' => 'Bước 3 / 5',
-                'has_attachment' => false,
-            ],
-            (object) [
-                'id' => 4,
-                'category' => 'Hóa đơn',
-                'title' => 'Đề nghị giải thích khoản phí quản lý',
-                'description' => 'Cần giải thích cách tính phí quản lý tháng 01.',
-                'apartment' => '0104',
-                'creator' => '13 · Hoàng Dũng',
-                'creator_name' => 'Hoàng Dũng',
-                'created_at' => '05/02/2026',
-                'status' => 'RESOLVED',
-                'status_label' => 'Đã xử lý',
-                'assignee' => '2 · Trần Thu Hỗ trợ',
-                'step' => 'Bước 4 / 5',
-                'has_attachment' => true,
-            ],
-            (object) [
-                'id' => 5,
-                'category' => 'Phản ánh',
-                'title' => 'Phản ánh tiếng ồn sau 22 giờ',
-                'description' => 'Căn hộ tầng trên thường xuyên gây ồn sau 22h đêm.',
-                'apartment' => '0105',
-                'creator' => '14 · Vũ Hà',
-                'creator_name' => 'Vũ Hà',
-                'created_at' => '06/02/2026',
-                'status' => 'CLOSED',
-                'status_label' => 'Đã đóng',
-                'assignee' => '3 · Lê Anh Hỗ trợ',
-                'step' => 'Bước 5 / 5',
-                'has_attachment' => false,
-            ],
-            (object) [
-                'id' => 6,
-                'category' => 'Khác',
-                'title' => 'Đề nghị hướng dẫn sử dụng cổng cư dân',
-                'description' => 'Hỏi về cách đổi mật khẩu ứng dụng cư dân.',
-                'apartment' => '0106',
-                'creator' => '15 · Đỗ Nam',
-                'creator_name' => 'Đỗ Nam',
-                'created_at' => '07/02/2026',
-                'status' => 'CANCELLED',
-                'status_label' => 'Đã hủy',
-                'assignee' => null,
-                'step' => 'Dừng xử lý · lưu lịch sử',
-                'has_attachment' => false,
-            ],
-            (object) [
-                'id' => 7,
-                'category' => 'Tài khoản',
-                'title' => 'Không nhận được thông báo mới',
-                'description' => 'Ứng dụng không đẩy thông báo tin tức tòa nhà.',
-                'apartment' => '0107',
-                'creator' => '16 · Ngô Lan',
-                'creator_name' => 'Ngô Lan',
-                'created_at' => '08/02/2026',
-                'status' => 'WAITING',
-                'status_label' => 'Chờ xử lý',
-                'assignee' => null,
-                'step' => 'Bước 1 / 5',
-                'has_attachment' => false,
-            ],
-            (object) [
-                'id' => 8,
-                'category' => 'Xe',
-                'title' => 'Không xem được xe đã đăng ký',
-                'description' => 'Đã đăng ký xe máy nhưng không thấy trong danh sách.',
-                'apartment' => '0108',
-                'creator' => '17 · Bùi Mai',
-                'creator_name' => 'Bùi Mai',
-                'created_at' => '09/02/2026',
-                'status' => 'ASSIGNED',
-                'status_label' => 'Đã giao',
-                'assignee' => '6 · Lê Anh Hỗ trợ',
-                'step' => 'Bước 2 / 5',
-                'has_attachment' => false,
-            ],
-            (object) [
-                'id' => 9,
-                'category' => 'Kỹ thuật',
-                'title' => 'Rò nước hành lang tầng 2',
-                'description' => 'Khu vực van nước tầng 2 có hiện tượng rò rỉ.',
-                'apartment' => '0201',
-                'creator' => '18 · Đặng Oanh',
-                'creator_name' => 'Đặng Oanh',
-                'created_at' => '10/02/2026',
-                'status' => 'PROCESSING',
-                'status_label' => 'Đang xử lý',
-                'assignee' => '7 · Phạm Hà Hỗ trợ',
-                'step' => 'Bước 3 / 5',
-                'has_attachment' => false,
-            ],
-            (object) [
-                'id' => 10,
-                'category' => 'Hóa đơn',
-                'title' => 'Đối chiếu tiền điện kỳ 02/2026',
-                'description' => 'Cư dân đề nghị đối chiếu tiền điện kỳ 02/2026 với chỉ số công tơ của căn 0202.',
-                'apartment' => '0202',
-                'creator' => 'Phan Nam / Căn 0202',
-                'creator_name' => 'Phan Nam',
-                'created_at' => '11/02/2026 08:30',
-                'resolved_at' => '11/02/2026 16:00',
-                'status' => 'RESOLVED',
-                'status_label' => 'Đã xử lý',
-                'assignee' => '2 · Trần Thu Hỗ trợ',
-                'assigned_at' => '11/02/2026 09:00',
-                'attachment' => 'minh-chung-10.jpg',
-                'attachment_type' => 'JPG',
-                'attachment_size' => '120 KB',
-                'step' => 'Bước 4 / 5',
-                'has_attachment' => true,
-                'reply_history' => [
-                    [
-                        'sender' => 'Trần Thu Hỗ trợ',
-                        'time' => '11/02/2026 15:45',
-                        'content' => 'Đã đối chiếu chỉ số và đơn giá; gửi kết quả kiểm tra cho cư dân, chờ xác nhận hoàn tất.',
-                    ],
-                ],
-            ],
-            (object) [
-                'id' => 11,
-                'category' => 'Phản ánh',
-                'title' => 'Phản ánh đỗ xe chắn lối đi',
-                'description' => 'Có xe lạ đỗ trước sảnh chắn lối đi bộ.',
-                'apartment' => '0203',
-                'creator' => '20 · Mai Phương',
-                'creator_name' => 'Mai Phương',
-                'created_at' => '12/02/2026',
-                'status' => 'CLOSED',
-                'status_label' => 'Đã đóng',
-                'assignee' => '3 · Lê Anh Hỗ trợ',
-                'step' => 'Bước 5 / 5',
-                'has_attachment' => false,
-            ],
-            (object) [
-                'id' => 12,
-                'category' => 'Khác',
-                'title' => 'Hướng dẫn nhận thông báo trên web',
-                'description' => 'Hỏi cách bật thông báo trên trình duyệt web.',
-                'apartment' => '0204',
-                'creator' => '21 · Vũ Quang',
-                'creator_name' => 'Vũ Quang',
-                'created_at' => '13/02/2026',
-                'status' => 'CANCELLED',
-                'status_label' => 'Đã hủy',
-                'assignee' => null,
-                'step' => 'Dừng xử lý · lưu lịch sử',
-                'has_attachment' => false,
-            ],
-        ]);
+        $staff = User::whereIn('Role', ['SUPPORT', 'TECHNICIAN', 'MANAGER'])
+            ->where('IsDeleted', false)
+            ->orderBy('FullName')
+            ->get();
+
+        $creators = User::where('IsDeleted', false)
+            ->orderBy('FullName')
+            ->get();
+
+        $query = Ticket::with(['creator', 'apartment', 'assignment.assignedTo', 'attachments'])
+            ->where('IsDeleted', false);
+
+        if ($request->filled('category') && $request->input('category') !== 'ALL') {
+            $query->where('Category', $request->input('category'));
+        }
+
+        if ($request->filled('creator_id')) {
+            $query->where('CreatedByUserId', (int) $request->input('creator_id'));
+        }
+
+        if ($request->filled('assignee_id')) {
+            $assigneeId = (int) $request->input('assignee_id');
+            $query->whereHas('assignment', function ($q) use ($assigneeId): void {
+                $q->where('AssignedToUserId', $assigneeId);
+            });
+        }
+
+        if ($request->filled('apartment_id')) {
+            $query->where('ApartmentId', (int) $request->input('apartment_id'));
+        }
+
+        if ($request->filled('keyword')) {
+            $kw = trim((string) $request->input('keyword'));
+            $query->where(function ($q) use ($kw): void {
+                $q->where('Subject', 'like', "%{$kw}%")
+                    ->orWhere('Description', 'like', "%{$kw}%");
+            });
+        }
+
+        $allTickets = $query->orderByDesc('TicketId')->get();
+
+        $stepMap = [
+            'WAITING' => 'Bước 1 / 5',
+            'ASSIGNED' => 'Bước 2 / 5',
+            'PROCESSING' => 'Bước 3 / 5',
+            'RESOLVED' => 'Bước 4 / 5',
+            'CLOSED' => 'Bước 5 / 5',
+            'CANCELLED' => 'Dừng xử lý · lưu lịch sử',
+        ];
+
+        $statusLabelMap = [
+            'WAITING' => 'Chờ xử lý',
+            'ASSIGNED' => 'Đã giao',
+            'PROCESSING' => 'Đang xử lý',
+            'RESOLVED' => 'Đã xử lý',
+            'CLOSED' => 'Đã đóng',
+            'CANCELLED' => 'Đã hủy',
+        ];
+
+        $tickets = $allTickets->map(function (Ticket $t) use ($stepMap, $statusLabelMap) {
+            $assigneeName = $t->assignment?->assignedTo
+                ? "{$t->assignment->assignedTo->UserId} · {$t->assignment->assignedTo->FullName}"
+                : null;
+
+            return (object) [
+                'id' => $t->TicketId,
+                'category' => $t->Category ?? 'Khác',
+                'title' => $t->Subject,
+                'description' => $t->Description,
+                'apartment' => $t->apartment?->ApartmentNumber ?? '—',
+                'apartment_id' => $t->ApartmentId,
+                'creator' => $t->creator ? "{$t->creator->UserId} · {$t->creator->FullName}" : 'Cư dân',
+                'creator_name' => $t->creator?->FullName ?? 'Cư dân',
+                'created_at' => $t->CreatedAt ? Carbon::parse($t->CreatedAt)->format('d/m/Y H:i') : '—',
+                'resolved_at' => $t->ResolvedAt ? Carbon::parse($t->ResolvedAt)->format('d/m/Y H:i') : null,
+                'assigned_at' => $t->assignment?->AssignedAt ? Carbon::parse($t->assignment->AssignedAt)->format('d/m/Y H:i') : null,
+                'status' => $t->Status,
+                'status_label' => $statusLabelMap[$t->Status] ?? $t->Status,
+                'assignee' => $assigneeName,
+                'step' => $stepMap[$t->Status] ?? '—',
+                'has_attachment' => $t->attachments->isNotEmpty(),
+            ];
+        });
 
         $columns = [
             'WAITING' => [
-                'key' => 'WAITING',
                 'title' => 'Chờ xử lý',
-                'count' => 17,
                 'step' => 'Bước 1 / 5',
-                'bg_header' => 'bg-[#f1f5f9]',
-                'badge_color' => 'bg-slate-100 text-slate-700',
-                'remaining' => 15,
+                'count' => $tickets->where('status', 'WAITING')->count(),
+                'remaining' => max(0, $tickets->where('status', 'WAITING')->count() - 2),
             ],
             'ASSIGNED' => [
-                'key' => 'ASSIGNED',
                 'title' => 'Đã giao',
-                'count' => 17,
                 'step' => 'Bước 2 / 5',
-                'bg_header' => 'bg-[#eef2ff]',
-                'badge_color' => 'bg-blue-50 text-[#2864ad]',
-                'remaining' => 15,
+                'count' => $tickets->where('status', 'ASSIGNED')->count(),
+                'remaining' => max(0, $tickets->where('status', 'ASSIGNED')->count() - 2),
             ],
             'PROCESSING' => [
-                'key' => 'PROCESSING',
                 'title' => 'Đang xử lý',
-                'count' => 17,
                 'step' => 'Bước 3 / 5',
-                'bg_header' => 'bg-[#f5f3ff]',
-                'badge_color' => 'bg-purple-50 text-purple-700',
-                'remaining' => 15,
+                'count' => $tickets->where('status', 'PROCESSING')->count(),
+                'remaining' => max(0, $tickets->where('status', 'PROCESSING')->count() - 2),
             ],
             'RESOLVED' => [
-                'key' => 'RESOLVED',
                 'title' => 'Đã xử lý',
-                'count' => 17,
                 'step' => 'Bước 4 / 5',
-                'bg_header' => 'bg-[#ecfdf5]',
-                'badge_color' => 'bg-emerald-50 text-emerald-700',
-                'remaining' => 15,
+                'count' => $tickets->where('status', 'RESOLVED')->count(),
+                'remaining' => max(0, $tickets->where('status', 'RESOLVED')->count() - 2),
             ],
             'CLOSED' => [
-                'key' => 'CLOSED',
                 'title' => 'Đã đóng',
-                'count' => 16,
                 'step' => 'Bước 5 / 5',
-                'bg_header' => 'bg-[#f0fdf4]',
-                'badge_color' => 'bg-green-50 text-green-700',
-                'remaining' => 14,
+                'count' => $tickets->where('status', 'CLOSED')->count(),
+                'remaining' => max(0, $tickets->where('status', 'CLOSED')->count() - 2),
             ],
             'CANCELLED' => [
-                'key' => 'CANCELLED',
                 'title' => 'Đã hủy',
-                'count' => 16,
                 'step' => 'Dừng xử lý · lưu lịch sử',
-                'bg_header' => 'bg-[#fdf2f2]',
-                'badge_color' => 'bg-rose-50 text-rose-700',
-                'remaining' => 14,
+                'count' => $tickets->where('status', 'CANCELLED')->count(),
+                'remaining' => max(0, $tickets->where('status', 'CANCELLED')->count() - 2),
             ],
-        ];
-
-        $staffList = [
-            ['id' => 2, 'name' => 'Trần Thu Hỗ trợ', 'department' => 'Chăm sóc cư dân'],
-            ['id' => 3, 'name' => 'Lê Anh Hỗ trợ', 'department' => 'Chăm sóc cư dân'],
-            ['id' => 4, 'name' => 'Phạm Hà Hỗ trợ', 'department' => 'Chăm sóc cư dân'],
         ];
 
         return view('tickets.index', [
             'tickets' => $tickets,
             'columns' => $columns,
             'apartments' => $apartments,
-            'staffList' => $staffList,
+            'staff' => $staff,
+            'creators' => $creators,
         ]);
     }
 
     /**
-     * Tạo phiếu sự cố mới.
+     * Tạo yêu cầu hỗ trợ mới (SCR-TCK-03).
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreTicketRequest $request): RedirectResponse
     {
-        return redirect()->route('tickets.index')->with('success', 'Tạo phiếu sự cố mới thành công.');
+        $dto = TicketDTO::fromStoreRequest($request, auth()->id() ?? 1);
+        $ticket = Ticket::create($dto->toModelArray());
+
+        Cache::forget('dashboard_stats');
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Tạo yêu cầu #{$ticket->TicketId} thành công.",
+                'data' => $ticket,
+            ]);
+        }
+
+        return redirect()->route('tickets.index')
+            ->with('success', "Tạo yêu cầu #{$ticket->TicketId} thành công.");
     }
 
     /**
-     * Cập nhật phiếu sự cố.
+     * Cập nhật yêu cầu hỗ trợ.
      */
-    public function update(int $id, Request $request): RedirectResponse
+    public function update(int $id, UpdateTicketRequest $request): RedirectResponse
     {
-        return redirect()->route('tickets.index')->with('success', "Cập nhật yêu cầu #{$id} thành công.");
+        $ticket = Ticket::findOrFail($id);
+
+        $dto = TicketDTO::fromUpdateRequest($request, $ticket->CreatedByUserId, $ticket->ApartmentId);
+        $updateData = [
+            'Subject' => $dto->subject,
+            'Description' => $dto->description,
+            'Category' => $dto->category,
+        ];
+
+        if ($request->filled('ApartmentId')) {
+            $updateData['ApartmentId'] = (int) $request->input('ApartmentId');
+        }
+
+        $ticket->update($updateData);
+
+        Cache::forget('dashboard_stats');
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Cập nhật yêu cầu #{$ticket->TicketId} thành công.",
+                'data' => $ticket,
+            ]);
+        }
+
+        return redirect()->route('tickets.index')
+            ->with('success', "Cập nhật yêu cầu #{$ticket->TicketId} thành công.");
     }
 
     /**
-     * Phân công người xử lý.
+     * Di chuyển yêu cầu sang trạng thái khác (Kéo thả Kanban).
      */
-    public function assign(int $id, Request $request): RedirectResponse
+    public function move(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        return redirect()->route('tickets.index')->with('success', "Phân công người xử lý cho yêu cầu #{$id} thành công.");
+        $ticket = Ticket::findOrFail($id);
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', 'in:WAITING,ASSIGNED,PROCESSING,RESOLVED,CLOSED,CANCELLED'],
+        ]);
+
+        $newStatus = $validated['status'];
+
+        if ($ticket->Status === 'CLOSED' && in_array($newStatus, ['CANCELLED'], true)) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể hủy yêu cầu đã hoàn tất và đóng.',
+                ], 422);
+            }
+            throw new BusinessException('Không thể hủy yêu cầu đã hoàn tất và đóng.');
+        }
+
+        $oldStatus = $ticket->Status;
+
+        $updateData = [
+            'Status' => $newStatus,
+        ];
+
+        if (in_array($newStatus, ['RESOLVED', 'CLOSED'], true)) {
+            $updateData['ResolvedAt'] = now();
+        } elseif (in_array($newStatus, ['WAITING', 'ASSIGNED', 'PROCESSING'], true)) {
+            $updateData['ResolvedAt'] = null;
+        }
+
+        $ticket->update($updateData);
+
+        Cache::forget('dashboard_stats');
+
+        $statusLabels = [
+            'WAITING' => 'Chờ xử lý',
+            'ASSIGNED' => 'Đã giao',
+            'PROCESSING' => 'Đang xử lý',
+            'RESOLVED' => 'Đã xử lý',
+            'CLOSED' => 'Đã đóng',
+            'CANCELLED' => 'Đã hủy',
+        ];
+
+        $newLabel = $statusLabels[$newStatus] ?? $newStatus;
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Đã chuyển yêu cầu #{$ticket->TicketId} sang {$newLabel}.",
+                'ticketId' => $ticket->TicketId,
+                'oldStatus' => $oldStatus,
+                'newStatus' => $newStatus,
+            ]);
+        }
+
+        return redirect()->route('tickets.index')
+            ->with('success', "Đã chuyển yêu cầu #{$ticket->TicketId} sang {$newLabel}.");
     }
 
     /**
-     * Nghiệm thu & đóng phiếu.
+     * Phân công kỹ thuật viên cho yêu cầu (SCR-TCK-04).
      */
-    public function verify(int $id, Request $request): RedirectResponse
+    public function assign(int $id, AssignTicketRequest $request): RedirectResponse
     {
-        return redirect()->route('tickets.index')->with('success', "Nghiệm thu và đóng yêu cầu #{$id} thành công.");
+        $ticket = Ticket::findOrFail($id);
+
+        if ($ticket->Status === 'CLOSED' || $ticket->Status === 'CANCELLED') {
+            throw new BusinessException('Không thể phân công yêu cầu đã đóng hoặc đã hủy.');
+        }
+
+        $techUserId = (int) $request->validated('AssignedToUserId');
+        $user = User::findOrFail($techUserId);
+
+        TicketAssignment::updateOrCreate(
+            ['TicketId' => $ticket->TicketId],
+            [
+                'AssignedToUserId' => $user->UserId,
+                'AssignedAt' => now(),
+            ]
+        );
+
+        $ticket->update([
+            'Status' => 'ASSIGNED',
+        ]);
+
+        Cache::forget('dashboard_stats');
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Đã phân công yêu cầu #{$ticket->TicketId} cho {$user->FullName}.",
+                'data' => $ticket,
+            ]);
+        }
+
+        return redirect()->route('tickets.index')
+            ->with('success', "Đã phân công yêu cầu #{$ticket->TicketId} cho {$user->FullName}.");
     }
 
     /**
-     * Hủy yêu cầu hỗ trợ.
+     * Xác nhận xử lý hoàn tất yêu cầu (SCR-TCK-05).
      */
-    public function cancel(int $id, Request $request): RedirectResponse
+    public function verify(int $id, VerifyTicketRequest $request): RedirectResponse
     {
-        return redirect()->route('tickets.index')->with('success', "Đã hủy yêu cầu #{$id} thành công.");
+        $ticket = Ticket::findOrFail($id);
+
+        $actionInput = (string) $request->validated('action');
+        $action = match ($actionInput) {
+            'CLOSE' => 'CLOSED',
+            'REOPEN', 'PROCESSING' => 'PROCESSING',
+            default => 'RESOLVED',
+        };
+
+        $ticket->update([
+            'Status' => $action,
+            'ResolvedAt' => in_array($action, ['CLOSED', 'RESOLVED'], true) ? now() : null,
+        ]);
+
+        Cache::forget('dashboard_stats');
+
+        $label = match ($action) {
+            'CLOSED' => 'đóng',
+            'PROCESSING' => 'chuyển lại xử lý',
+            default => 'xử lý xong',
+        };
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Đã xác nhận {$label} yêu cầu #{$ticket->TicketId}.",
+                'data' => $ticket,
+            ]);
+        }
+
+        return redirect()->route('tickets.index')
+            ->with('success', "Đã xác nhận {$label} yêu cầu #{$ticket->TicketId}.");
+    }
+
+    /**
+     * Hủy yêu cầu hỗ trợ (SCR-TCK-06).
+     */
+    public function cancel(int $id, CancelTicketRequest $request): RedirectResponse
+    {
+        $ticket = Ticket::findOrFail($id);
+
+        if ($ticket->Status === 'CLOSED') {
+            throw new BusinessException('Không thể hủy yêu cầu đã hoàn tất và đóng.');
+        }
+
+        $ticket->update([
+            'Status' => 'CANCELLED',
+        ]);
+
+        Cache::forget('dashboard_stats');
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Đã hủy yêu cầu #{$ticket->TicketId}.",
+                'data' => $ticket,
+            ]);
+        }
+
+        return redirect()->route('tickets.index')
+            ->with('success', "Đã hủy yêu cầu #{$ticket->TicketId}.");
     }
 }

@@ -1,0 +1,223 @@
+<!-- Modal Chọn Căn Hộ Chuyên Biệt (Apartment Picker) -->
+<div
+    id="apartmentPickerModal"
+    onclick="if (event.target === this) closeApartmentPickerModal()"
+    class="fixed inset-0 z-[65] hidden items-center justify-center bg-[#000000]/45 backdrop-blur-xs p-4 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="apartmentPickerTitle"
+>
+    <div
+        class="relative w-full max-w-[780px] bg-white border border-[#E5E7EB] shadow-2xl rounded-[16px] overflow-hidden flex flex-col max-h-[88vh]"
+        onclick="event.stopPropagation()"
+    >
+        <!-- Header -->
+        <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] flex items-center justify-between shrink-0">
+            <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">CHỌN CĂN HỘ CƯ TRÚ</span>
+                <h3 id="apartmentPickerTitle" class="text-[19px] font-bold text-[#111827] mt-0.5">
+                    Tìm và chọn căn hộ
+                </h3>
+            </div>
+            <button
+                type="button"
+                onclick="closeApartmentPickerModal()"
+                class="text-[24px] leading-none text-[#6B7280] hover:text-[#111827] cursor-pointer p-1"
+                aria-label="Đóng"
+            >
+                &times;
+            </button>
+        </div>
+
+        <!-- Filter Bar bên trong Picker -->
+        <div class="px-6 py-3.5 bg-[#F8FAF8] border-b border-[#E5E7EB] grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
+            <input
+                type="text"
+                id="pickerSearchInput"
+                oninput="filterApartmentPickerRows()"
+                placeholder="Tìm số căn hộ (VD: 0101, B02)..."
+                class="h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827] focus:outline-none focus:border-[#0E4D3C]"
+            />
+
+            <select
+                id="pickerBuildingFilter"
+                onchange="filterApartmentPickerRows()"
+                class="h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+            >
+                <option value="">Tất cả tòa nhà</option>
+                @foreach ($buildings ?? [] as $bld)
+                    <option value="{{ $bld->BuildingId }}">{{ $bld->BuildingName }}</option>
+                @endforeach
+            </select>
+
+            <select
+                id="pickerStatusFilter"
+                onchange="filterApartmentPickerRows()"
+                class="h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+            >
+                <option value="">Tất cả trạng thái</option>
+                <option value="VACANT">Trống (VACANT)</option>
+                <option value="OCCUPIED">Đang ở (OCCUPIED)</option>
+            </select>
+        </div>
+
+        <!-- Table List -->
+        <div class="overflow-y-auto flex-1">
+            <table class="w-full text-left border-collapse">
+                <thead class="sticky top-0 bg-[#F2F6F4] border-b border-[#E5E7EB] text-[12px] font-semibold text-[#374151] z-10">
+                    <tr>
+                        <th class="py-2.5 px-4">Số căn</th>
+                        <th class="py-2.5 px-4">Tòa · Tầng</th>
+                        <th class="py-2.5 px-4">Diện tích</th>
+                        <th class="py-2.5 px-4">Trạng thái</th>
+                        <th class="py-2.5 px-4 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="apartmentPickerTableBody" class="divide-y divide-[#E5E7EB] text-[13px] text-[#374151]">
+                    @foreach ($apartments as $apt)
+                        @if (! in_array($apt->Status, ['SUSPENDED', 'INACTIVE'], true))
+                            @php
+                                $bldId = $apt->floor?->BuildingId ?? '';
+                                $bldName = $apt->floor?->building?->BuildingName ?? '—';
+                                $flNum = $apt->floor?->FloorNumber ?? $apt->FloorId;
+                                $isOccupied = $apt->Status === 'OCCUPIED';
+                                $statusText = $isOccupied ? 'Đang ở' : 'Trống';
+                                $statusVal = $isOccupied ? 'OCCUPIED' : 'VACANT';
+                                $displayText = "{$apt->ApartmentNumber} · {$bldName} · Tầng {$flNum}";
+                            @endphp
+                            <tr
+                                class="picker-apt-row hover:bg-[#F9FBFA] transition-colors"
+                                data-number="{{ strtolower($apt->ApartmentNumber) }}"
+                                data-building-id="{{ $bldId }}"
+                                data-status="{{ $statusVal }}"
+                            >
+                                <td class="py-2.5 px-4 font-mono font-bold text-[#111827]">{{ $apt->ApartmentNumber }}</td>
+                                <td class="py-2.5 px-4 text-[#4B5563]">{{ $bldName }} · Tầng {{ $flNum }}</td>
+                                <td class="py-2.5 px-4 font-mono text-[#0E4D3C]">{{ $apt->Area ? number_format((float) $apt->Area, 1) . ' m²' : '—' }}</td>
+                                <td class="py-2.5 px-4">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $isOccupied ? 'bg-[#E4EFE9] text-[#0E4D3C]' : 'bg-amber-50 text-amber-800' }}">
+                                        {{ $statusText }}
+                                    </span>
+                                </td>
+                                <td class="py-2.5 px-4 text-right">
+                                    <button
+                                        type="button"
+                                        onclick="selectApartmentFromPicker('{{ $apt->ApartmentId }}', '{{ addslashes($displayText) }}')"
+                                        class="px-3 py-1.5 rounded-[7px] bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[12px] font-semibold transition-colors cursor-pointer"
+                                    >
+                                        Chọn
+                                    </button>
+                                </td>
+                            </tr>
+                        @endif
+                    @endforeach
+                </tbody>
+            </table>
+            <div id="pickerEmptyState" class="hidden p-8 text-center text-[13px] text-[#6B7280]">
+                Không tìm thấy căn hộ phù hợp.
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-6 py-3.5 bg-[#F8FAF8] border-t border-[#E5E7EB] flex items-center justify-between shrink-0">
+            <button
+                type="button"
+                onclick="clearApartmentFromPicker()"
+                class="text-[12.5px] font-semibold text-[#6B7280] hover:text-rose-600 transition-colors cursor-pointer"
+            >
+                Bỏ chọn / Giữ nguyên căn hộ hiện tại
+            </button>
+            <button
+                type="button"
+                onclick="closeApartmentPickerModal()"
+                class="h-[36px] px-4 bg-white border border-[#E5E7EB] hover:bg-[#F3F4F6] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
+            >
+                Đóng
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.activeApartmentPickerTarget = { inputId: null, displayId: null, defaultLabel: '' };
+
+    window.openApartmentPickerModal = function(inputId, displayId, defaultLabel) {
+        window.activeApartmentPickerTarget = {
+            inputId: inputId,
+            displayId: displayId,
+            defaultLabel: defaultLabel || '-- Chọn căn hộ --'
+        };
+
+        const modal = document.getElementById('apartmentPickerModal');
+        const search = document.getElementById('pickerSearchInput');
+        if (search) search.value = '';
+        if (typeof window.filterApartmentPickerRows === 'function') {
+            window.filterApartmentPickerRows();
+        }
+
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (search) setTimeout(() => search.focus(), 60);
+        }
+    };
+
+    window.closeApartmentPickerModal = function() {
+        const modal = document.getElementById('apartmentPickerModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    };
+
+    window.selectApartmentFromPicker = function(apartmentId, displayText) {
+        const { inputId, displayId } = window.activeApartmentPickerTarget;
+        const inputEl = inputId ? document.getElementById(inputId) : null;
+        const displayEl = displayId ? document.getElementById(displayId) : null;
+
+        if (inputEl) inputEl.value = apartmentId;
+        if (displayEl) {
+            displayEl.textContent = displayText;
+            displayEl.classList.remove('text-[#9CA3AF]');
+            displayEl.classList.add('text-[#111827]', 'font-semibold');
+        }
+        window.closeApartmentPickerModal();
+    };
+
+    window.clearApartmentFromPicker = function() {
+        const { inputId, displayId, defaultLabel } = window.activeApartmentPickerTarget;
+        const inputEl = inputId ? document.getElementById(inputId) : null;
+        const displayEl = displayId ? document.getElementById(displayId) : null;
+
+        if (inputEl) inputEl.value = '';
+        if (displayEl) {
+            displayEl.textContent = defaultLabel;
+            displayEl.classList.remove('font-semibold', 'text-[#111827]');
+            displayEl.classList.add('text-[#9CA3AF]');
+        }
+        window.closeApartmentPickerModal();
+    };
+
+    window.filterApartmentPickerRows = function() {
+        const kw = (document.getElementById('pickerSearchInput')?.value || '').trim().toLowerCase();
+        const bld = document.getElementById('pickerBuildingFilter')?.value || '';
+        const st = document.getElementById('pickerStatusFilter')?.value || '';
+        const rows = document.querySelectorAll('#apartmentPickerTableBody .picker-apt-row');
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+            const matchKw = !kw || (row.dataset.number || '').includes(kw);
+            const matchBld = !bld || row.dataset.buildingId === bld;
+            const matchSt = !st || row.dataset.status === st;
+            const show = matchKw && matchBld && matchSt;
+            row.style.display = show ? '' : 'none';
+            if (show) visibleCount++;
+        });
+
+        const emptyEl = document.getElementById('pickerEmptyState');
+        if (emptyEl) {
+            emptyEl.classList.toggle('hidden', visibleCount > 0);
+        }
+    };
+</script>
+

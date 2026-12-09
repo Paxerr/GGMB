@@ -1,6 +1,7 @@
 <!-- Modal Popup: Thay đổi trạng thái cư dân (16 · SCR-RES-05 · node-id=2539-1589 · 688px) -->
 <div
     id="statusResidentModal"
+    onclick="if (event.target === this) closeStatusResidentModal()"
     class="hidden fixed inset-0 z-50 items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto"
     aria-labelledby="statusResidentModalTitle"
     role="dialog"
@@ -80,6 +81,29 @@
                     </div>
                 </div>
 
+                <!-- Chọn căn hộ khi chuyển sang Đang cư trú -->
+                <div id="statusResidentApartmentWrap" class="hidden">
+                    <label for="statusResidentApartmentId" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        Căn hộ tiếp nhận <span class="text-rose-600">*</span>
+                    </label>
+                    <input type="hidden" id="statusResidentApartmentId" name="apartment_id" value="">
+                    <div class="flex items-center gap-2">
+                        <div
+                            id="statusResidentApartmentDisplay"
+                            class="flex-1 h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#6B7280] flex items-center truncate"
+                        >
+                            Chưa chọn căn hộ...
+                        </div>
+                        <button
+                            type="button"
+                            onclick="openApartmentPickerModal('statusResidentApartmentId', 'statusResidentApartmentDisplay', 'Chưa chọn căn hộ...')"
+                            class="h-[40px] px-4 bg-[#E4EFE9] hover:bg-[#D1E5DB] text-[#0E4D3C] rounded-[8px] font-semibold text-[13px] transition-colors cursor-pointer shrink-0"
+                        >
+                            Chọn căn hộ
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Chú thích nghiệp vụ -->
                 <div class="p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] text-[13px] text-[#6B7280] rounded-[8px]">
                     <span class="font-semibold text-[#374151]">Quy tắc vận hành:</span> Cập nhật quan hệ cư trú của cư dân đối với căn hộ. Khi cư dân chuyển đi (INACTIVE), hệ thống sẽ cập nhật ngày kết thúc cư trú và hủy các phân quyền quản lý liên quan đến căn hộ.
@@ -125,10 +149,35 @@
         
         // Default expected status to the opposite or matching
         expectedSelect.value = isCurrentlyActive ? 'INACTIVE' : 'ACTIVE';
+        toggleStatusApartmentField();
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
     }
+
+    function toggleStatusApartmentField() {
+        const expectedSelect = document.getElementById('statusResidentExpectedStatus');
+        const wrap = document.getElementById('statusResidentApartmentWrap');
+        const input = document.getElementById('statusResidentApartmentId');
+        const display = document.getElementById('statusResidentApartmentDisplay');
+        if (!expectedSelect || !wrap || !input) return;
+
+        if (expectedSelect.value === 'ACTIVE') {
+            wrap.classList.remove('hidden');
+            input.setAttribute('required', 'required');
+        } else {
+            wrap.classList.add('hidden');
+            input.removeAttribute('required');
+            input.value = '';
+            if (display) {
+                display.textContent = 'Chưa chọn căn hộ...';
+                display.classList.remove('text-[#111827]', 'font-medium');
+                display.classList.add('text-[#6B7280]');
+            }
+        }
+    }
+
+    document.getElementById('statusResidentExpectedStatus')?.addEventListener('change', toggleStatusApartmentField);
 
     function closeStatusResidentModal() {
         const modal = document.getElementById('statusResidentModal');

@@ -1,7 +1,8 @@
 <!-- Modal Popup: GGMB / Popup & biểu mẫu / Chỉnh sửa tòa nhà (SCR-BLD-03) -->
 <div
     id="editBuildingModal"
-    class="hidden fixed inset-0 z-50 items-center justify-center bg-[#111827]/40 backdrop-blur-xs p-4 overflow-y-auto"
+    onclick="if (event.target === this) closeEditBuildingModal()"
+    class="{{ ($errors->has('BuildingName') && old('_form') === 'edit_building') ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-[#111827]/40 backdrop-blur-xs p-4 overflow-y-auto"
     aria-labelledby="editModalTitle"
     role="dialog"
     aria-modal="true"
@@ -11,13 +12,21 @@
         class="relative w-full max-w-[688px] bg-white border border-[#e5e7eb] rounded-[16px] p-6 shadow-xl transition-all"
         onclick="event.stopPropagation()"
     >
-        <div class="mb-5 space-y-1">
-            <h2 id="editModalTitle" class="text-[26px] leading-[32px] font-bold text-[#111827]">
-                Chỉnh sửa tòa nhà
-            </h2>
-            <p id="editModalSubtitle" class="text-[14px] leading-[20px] text-[#6b7280]">
-                {{ $selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A' }}
-            </p>
+        <div class="flex items-start justify-between mb-5">
+            <div class="space-y-1">
+                <h2 id="editModalTitle" class="text-[26px] leading-[32px] font-bold text-[#111827]">
+                    Chỉnh sửa tòa nhà
+                </h2>
+                <p id="editModalSubtitle" class="text-[14px] leading-[20px] text-[#6b7280]">
+                    {{ $selectedBuilding->BuildingName ?? '—' }}
+                </p>
+            </div>
+            <button
+                type="button"
+                onclick="closeEditBuildingModal()"
+                class="text-[#6B7280] hover:text-[#111827] text-2xl leading-none cursor-pointer p-1"
+                aria-label="Đóng"
+            >&times;</button>
         </div>
 
         <form
@@ -27,6 +36,7 @@
         >
             @csrf
             @method('PUT')
+            <input type="hidden" name="_form" value="edit_building">
 
             <!-- Form Content Box -->
             <div class="space-y-5">
@@ -39,14 +49,14 @@
                         type="text"
                         id="editModalBuildingName"
                         name="BuildingName"
-                        value="{{ old('BuildingName', $selectedBuilding->BuildingName ?? 'GGMB Residence · Tòa A') }}"
+                        value="{{ old('_form') === 'edit_building' ? old('BuildingName') : ($selectedBuilding->BuildingName ?? '') }}"
                         required
                         placeholder="Nhập tên tòa nhà"
                         class="w-full h-[42px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[14px] leading-[20px] text-[#111827] placeholder:text-[#9ca3af] focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] transition-colors"
                     >
-                    @error('BuildingName')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                    @enderror
+                    @if ($errors->has('BuildingName') && old('_form') === 'edit_building')
+                        <p class="text-xs text-red-600 mt-1">{{ $errors->first('BuildingName') }}</p>
+                    @endif
                 </div>
 
                 <!-- Thao tác Buttons (Hủy & Lưu thay đổi) -->
@@ -75,19 +85,20 @@
 
 <script>
     function openEditBuildingModal(id, name) {
+        if (!id) return;
         const modal = document.getElementById('editBuildingModal');
         const form = document.getElementById('editBuildingForm');
         const input = document.getElementById('editModalBuildingName');
         const subtitle = document.getElementById('editModalSubtitle');
 
-        if (id && form) {
+        if (form) {
             form.action = '/buildings/' + id;
         }
-        if (name && input) {
-            input.value = name;
+        if (input) {
+            input.value = name || '';
         }
-        if (name && subtitle) {
-            subtitle.textContent = name;
+        if (subtitle) {
+            subtitle.textContent = name || '';
         }
 
         if (modal) {
@@ -110,6 +121,13 @@
     // Đóng khi click ngoài hộp thoại modal
     document.getElementById('editBuildingModal')?.addEventListener('click', function(e) {
         if (e.target === this) {
+            closeEditBuildingModal();
+        }
+    });
+
+    // Đóng khi bấm phím Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
             closeEditBuildingModal();
         }
     });

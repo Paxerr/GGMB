@@ -27,6 +27,7 @@ class Apartment extends Model
     protected $fillable = [
         'FloorId',
         'ApartmentNumber',
+        'Area',
         'Status',
         'Description',
         'IsDeleted',
@@ -36,9 +37,20 @@ class Apartment extends Model
     protected function casts(): array
     {
         return [
+            'Area' => 'decimal:2',
             'IsDeleted' => 'boolean',
             'DeletedAt' => 'datetime',
         ];
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->Status) {
+            'OCCUPIED' => 'Đang ở',
+            'VACANT', 'AVAILABLE' => 'Trống',
+            'SUSPENDED', 'INACTIVE' => 'Ngừng hoạt động',
+            default => $this->Status ?? '',
+        };
     }
 
     protected static function booted(): void

@@ -42,9 +42,9 @@
             </div>
 
             <!-- Modal Form -->
-            <form action="{{ route('residents.store') }}" method="POST">
+            <form action="{{ route('residents.store') }}" method="POST" autocomplete="off">
                 @csrf
-                <div class="px-7 pb-6 space-y-4">
+                <div class="px-7 pt-5 pb-6 space-y-4">
                     <!-- Hàng 1: Tên đăng nhập * & Họ và tên * (2 cột) -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
@@ -57,6 +57,7 @@
                                 name="user_name"
                                 value="{{ old('user_name') }}"
                                 required
+                                autocomplete="off"
                                 placeholder="Ví dụ: cudan01"
                                 class="w-full h-[42px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                             />
@@ -140,27 +141,18 @@
                     <!-- Hàng 4: Căn hộ tiếp nhận & Ngày bắt đầu cư trú (2 cột) -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label for="create_apartment_id" class="block text-[12px] font-semibold text-[#334b5d] mb-1.5">
+                            <label class="block text-[12px] font-semibold text-[#334b5d] mb-1.5">
                                 Căn hộ <span class="text-rose-600">*</span>
                             </label>
-                            <div class="relative">
-                                <select
-                                    id="create_apartment_id"
-                                    name="apartment_id"
-                                    required
-                                    class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
-                                >
-                                    <option value="" disabled selected>Chọn căn hộ tiếp nhận…</option>
-                                    @foreach ($apartments as $apt)
-                                        <option value="{{ $apt->ApartmentId }}" {{ old('apartment_id') == $apt->ApartmentId ? 'selected' : '' }}>
-                                            Căn {{ $apt->ApartmentNumber }} · Tầng {{ $apt->floor->FloorNumber ?? $apt->FloorId }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#334b5d]">
-                                    ▾
-                                </div>
-                            </div>
+                            <input type="hidden" id="create_apartment_id" name="apartment_id" value="{{ old('apartment_id') }}" required>
+                            <button
+                                type="button"
+                                onclick="openApartmentPickerModal('create_apartment_id', 'create_apartment_display', 'Chọn căn hộ tiếp nhận…')"
+                                class="w-full h-[40px] px-3 bg-white hover:bg-[#F9FBFA] border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[8px] text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer text-left"
+                            >
+                                <span id="create_apartment_display" class="truncate text-[#9CA3AF]">Chọn căn hộ tiếp nhận…</span>
+                                <span class="shrink-0 px-2 py-0.5 rounded bg-[#E4EFE9] text-[#0E4D3C] text-[11px] font-semibold">Chọn căn hộ</span>
+                            </button>
                         </div>
 
                         <div>
@@ -231,6 +223,12 @@
         setTimeout(() => {
             modal.classList.add('hidden');
         }, 200);
+
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('create')) {
+            url.searchParams.delete('create');
+            window.history.replaceState({}, '', url);
+        }
     }
 
     // Tự động mở popup nếu URL có tham số ?create=1

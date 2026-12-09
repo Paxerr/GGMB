@@ -6,6 +6,7 @@ use App\Models\Apartment;
 use App\Models\ApartmentResident;
 use App\Models\Building;
 use App\Models\Floor;
+use App\Models\Invoice;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,6 +15,19 @@ use Tests\TestCase;
 class ApartmentTest extends TestCase
 {
     use RefreshDatabase;
+
+    private User $adminUser;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->adminUser = User::factory()->create([
+            'Role' => 'MANAGER',
+            'Status' => 'ACTIVE',
+        ]);
+        $this->actingAs($this->adminUser);
+    }
 
     /**
      * Kiểm tra hiển thị màn hình Quản lý căn hộ (SCR-APT-01).
@@ -363,5 +377,220 @@ class ApartmentTest extends TestCase
         $response->assertSee('Trạng thái hiện tại');
         $response->assertSee('Trạng thái dự kiến');
         $response->assertSee('Xác nhận ngừng');
+    }
+
+    /**
+     * Kiểm tra bộ lọc tầng không bị lặp số tầng giữa nhiều tòa và lọc đúng theo floor_number.
+     */
+    public function test_floor_filter_deduplicates_floor_numbers_and_filters_by_floor_number(): void
+    {
+        $buildingA = Building::factory()->create(['BuildingName' => 'Tòa A']);
+        $buildingB = Building::factory()->create(['BuildingName' => 'Tòa B']);
+
+        $floorA1 = Floor::factory()->create(['BuildingId' => $buildingA->BuildingId, 'FloorNumber' => 1]);
+        $floorB1 = Floor::factory()->create(['BuildingId' => $buildingB->BuildingId, 'FloorNumber' => 1]);
+        $floorA2 = Floor::factory()->create(['BuildingId' => $buildingA->BuildingId, 'FloorNumber' => 2]);
+
+        Apartment::factory()->create(['FloorId' => $floorA1->FloorId, 'ApartmentNumber' => 'A101']);
+        Apartment::factory()->create(['FloorId' => $floorB1->FloorId, 'ApartmentNumber' => 'B101']);
+        Apartment::factory()->create(['FloorId' => $floorA2->FloorId, 'ApartmentNumber' => 'A201']);
+
+        // Dropdown bộ lọc tầng chỉ hiển thị "Tầng 1" 1 lần duy nhất
+        $indexResponse = $this->get('/apartments');
+        $indexResponse->assertStatus(200);
+        preg_match('/<select[^>]*id="floorIdSelect"[^>]*>.*?<\/select>/s', $indexResponse->getContent(), $matches);
+        $this->assertNotEmpty($matches[0] ?? null);
+        $this->assertSame(1, substr_count($matches[0], 'Tầng 1'));
+
+        // Lọc theo floor_number=1 trả về cả A101 và B101, không trả về A201
+        $filteredResponse = $this->get('/apartments?floor_number=1');
+        $filteredResponse->assertStatus(200);
+        $filteredResponse->assertSee('A101');
+        $filteredResponse->assertSee('B101');
+        $filteredResponse->assertDontSee('A201');
+
+        // Kết hợp lọc theo building_id và floor_number=1 chỉ trả về A101
+        $combinedResponse = $this->get('/apartments?building_id='.$buildingA->BuildingId.'&floor_number=1');
+        $combinedResponse->assertStatus(200);
+        $combinedResponse->assertSee('A101');
+        $combinedResponse->assertDontSee('B101');
+    }
+
+    /**
+     * Kiểm tra Drawer của căn hộ trống không hiển thị dữ liệu giả.
+     */
+    public function test_empty_apartment_drawer_does_not_show_fake_data(): void
+    {
+        $building = Building::factory()->create(['BuildingName' => 'Tòa A']);
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $apt = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0199',
+            'Status' => 'VACANT',
+        ]);
+
+        $response = $this->get('/apartments?selected_id='.$apt->ApartmentId);
+
+        $response->assertStatus(200);
+        $response->assertSee('Chưa có cư dân liên kết');
+        $response->assertSee('Không có phương tiện đăng ký');
+        $response->assertSee('Chưa có chỉ số điện/nước.');
+        $response->assertSee('Không có nợ phí phát sinh.');
+        $response->assertDontSee('1.685.000 đ');
+        $response->assertDontSee('29A-10001');
+    }
+
+    /**
+     * Kiểm tra khai trừ cư dân/xe khỏi căn hộ và ràng buộc chuyển trạng thái SUSPENDED.
+     */
+    public function test_can_remove_resident_and_vehicle_and_enforce_suspend_rules(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $apt = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0108',
+            'Status' => 'OCCUPIED',
+        ]);
+        $residentUser = User::factory()->create(['FullName' => 'Trần Test', 'Role' => 'RESIDENT']);
+        $ar = ApartmentResident::factory()->create([
+            'ApartmentId' => $apt->ApartmentId,
+            'UserId' => $residentUser->UserId,
+            'Status' => 'ACTIVE',
+        ]);
+        $vehicle = Vehicle::factory()->create([
+            'ApartmentId' => $apt->ApartmentId,
+            'LicensePlate' => '30A-99999',
+            'VehicleType' => 'CAR',
+        ]);
+        $invoice = Invoice::factory()->create([
+            'ApartmentId' => $apt->ApartmentId,
+            'TotalAmount' => 500000,
+            'Status' => 'UNPAID',
+        ]);
+
+        // Còn cư dân ACTIVE -> không thể ngừng hoạt động
+        $this->patchJson('/apartments/'.$apt->ApartmentId.'/status', ['Status' => 'SUSPENDED'])
+            ->assertStatus(400);
+
+        // Khai trừ cư dân & phương tiện
+        $this->deleteJson('/apartments/'.$apt->ApartmentId.'/residents/'.$ar->ApartmentResidentId)
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+        $this->assertSoftDeleted('ApartmentResident', ['ApartmentResidentId' => $ar->ApartmentResidentId]);
+
+        $this->deleteJson('/apartments/'.$apt->ApartmentId.'/vehicles/'.$vehicle->VehicleId)
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+        $this->assertSoftDeleted('Vehicle', ['VehicleId' => $vehicle->VehicleId]);
+
+        // Còn hóa đơn UNPAID -> vẫn chặn SUSPENDED
+        $this->patchJson('/apartments/'.$apt->ApartmentId.'/status', ['Status' => 'SUSPENDED'])
+            ->assertStatus(400);
+
+        // Đã tất toán hóa đơn -> cho phép SUSPENDED
+        $invoice->update(['Status' => 'PAID']);
+        $this->patchJson('/apartments/'.$apt->ApartmentId.'/status', ['Status' => 'SUSPENDED'])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+        $this->assertDatabaseHas('Apartment', [
+            'ApartmentId' => $apt->ApartmentId,
+            'Status' => 'SUSPENDED',
+        ]);
+    }
+
+    /**
+     * Kiểm tra tạo lại số căn hộ đã từng bị xóa mềm trên cùng một tầng.
+     */
+    public function test_can_recreate_soft_deleted_apartment_on_same_floor(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $apt = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0110',
+            'Status' => 'VACANT',
+        ]);
+        $apt->delete();
+
+        $res = $this->postJson('/apartments', [
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0110',
+            'Status' => 'VACANT',
+            'Description' => 'Khôi phục căn hộ',
+        ]);
+
+        $res->assertStatus(200)->assertJsonPath('success', true);
+        $this->assertDatabaseHas('Apartment', [
+            'ApartmentId' => $apt->ApartmentId,
+            'ApartmentNumber' => '0110',
+            'IsDeleted' => false,
+            'Description' => 'Khôi phục căn hộ',
+        ]);
+    }
+
+    /**
+     * Không cho phép chuyển phòng trống sang Đang ở (OCCUPIED) khi chưa có cư dân đang cư trú.
+     */
+    public function test_cannot_switch_vacant_apartment_to_occupied_without_active_resident(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $apt = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0111',
+            'Status' => 'VACANT',
+        ]);
+
+        $this->patchJson('/apartments/'.$apt->ApartmentId.'/status', ['Status' => 'OCCUPIED'])
+            ->assertStatus(400)
+            ->assertJsonPath('success', false);
+
+        $this->putJson('/apartments/'.$apt->ApartmentId, [
+            'ApartmentNumber' => '0111',
+            'Status' => 'OCCUPIED',
+            'Description' => 'Thử chuyển sang đang ở',
+        ])->assertStatus(400)->assertJsonPath('success', false);
+
+        $this->assertDatabaseHas('Apartment', [
+            'ApartmentId' => $apt->ApartmentId,
+            'Status' => 'VACANT',
+        ]);
+    }
+
+    /**
+     * Cho phép vừa thêm cư dân vừa chuyển trạng thái sang Đang ở (OCCUPIED) trong cùng 1 lần chỉnh sửa.
+     */
+    public function test_can_add_resident_and_switch_to_occupied_in_single_edit(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $apt = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0112',
+            'Status' => 'VACANT',
+        ]);
+        $residentUser = User::factory()->resident()->create([
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        $this->putJson('/apartments/'.$apt->ApartmentId, [
+            'ApartmentNumber' => '0112',
+            'Status' => 'OCCUPIED',
+            'Description' => 'Đã có cư dân nhận phòng',
+            'AddResidentUserId' => $residentUser->UserId,
+        ])->assertStatus(200)->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('Apartment', [
+            'ApartmentId' => $apt->ApartmentId,
+            'Status' => 'OCCUPIED',
+        ]);
+        $this->assertDatabaseHas('ApartmentResident', [
+            'ApartmentId' => $apt->ApartmentId,
+            'UserId' => $residentUser->UserId,
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
     }
 }

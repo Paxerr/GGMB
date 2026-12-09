@@ -1,6 +1,7 @@
 <!-- Modal Popup: Thay đổi trạng thái / Ngừng hoạt động căn hộ (14 · SCR-APT-06 · 688px) -->
 <div
     id="statusApartmentModal"
+    onclick="if (event.target === this) closeStatusApartmentModal()"
     class="{{ isset($statusApartment) ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto"
     aria-labelledby="statusModalTitle"
     role="dialog"
@@ -32,7 +33,7 @@
                 Ngừng hoạt động căn hộ
             </h2>
             <p id="statusModalSubtitle" class="text-[13px] text-[#6B7280] mt-0.5">
-                Căn hộ {{ isset($statusApartment) ? $statusApartment->ApartmentNumber : '0505' }} · Tầng {{ isset($statusApartment) ? ($statusApartment->floor->FloorNumber ?? $statusApartment->FloorId) : '5' }} · {{ isset($statusApartment) ? $statusApartment->Status : 'Trống' }}
+                Căn hộ {{ isset($statusApartment) ? $statusApartment->ApartmentNumber : '0505' }} · Tầng {{ isset($statusApartment) ? ($statusApartment->floor->FloorNumber ?? $statusApartment->FloorId) : '5' }} · {{ isset($statusApartment) ? $statusApartment->status_label : 'Trống' }}
             </p>
         </div>
 
@@ -54,7 +55,7 @@
                             Trạng thái hiện tại
                         </label>
                         <div id="statusModalCurrentStatus" class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] font-medium text-[#111827] flex items-center">
-                            {{ isset($statusApartment) ? $statusApartment->Status : 'Trống' }}
+                            {{ isset($statusApartment) ? $statusApartment->status_label : 'Trống' }}
                         </div>
                     </div>
 
@@ -75,16 +76,13 @@
                                 <option value="VACANT">Trống (VACANT)</option>
                                 <option value="OCCUPIED">Đang ở (OCCUPIED)</option>
                             </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">
-                                ▾
-                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Chú thích nghiệp vụ -->
                 <div id="statusModalNoticeBox" class="p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] text-[13px] text-[#6B7280] rounded-[8px]">
-                    <span class="font-semibold text-[#374151]">Quy tắc vận hành:</span> Kiểm tra điều kiện trước khi chuyển trạng thái căn hộ. Khi ngừng hoạt động, căn hộ không được còn cư dân đang cư trú và nợ phí quá hạn chưa tất toán.
+                    <span class="font-semibold text-[#374151]">Quy tắc vận hành:</span> Kiểm tra điều kiện trước khi chuyển trạng thái căn hộ. Khi chuyển sang Trống hoặc Ngừng hoạt động, căn hộ không được còn cư dân đang cư trú (và không còn hóa đơn chưa thanh toán khi Ngừng hoạt động).
                 </div>
             </div>
 
@@ -114,25 +112,21 @@
         const data = window.apartmentsMap ? window.apartmentsMap[apartmentId] : null;
         if (!data) return;
 
-        // Form action
         const form = document.getElementById('statusApartmentForm');
         if (form) {
             form.action = `/apartments/${apartmentId}/status`;
         }
 
-        // Subtitle
         const subtitle = document.getElementById('statusModalSubtitle');
         if (subtitle) {
-            subtitle.textContent = `Căn hộ ${data.ApartmentNumber} · Tầng ${data.FloorId} · ${data.Status}`;
+            subtitle.textContent = `Căn hộ ${data.ApartmentNumber} · Tầng ${data.FloorNumber} (${data.BuildingName}) · ${data.StatusLabel}`;
         }
 
-        // Current status display
         const currentDisplay = document.getElementById('statusModalCurrentStatus');
         if (currentDisplay) {
-            currentDisplay.textContent = data.Status;
+            currentDisplay.textContent = `${data.StatusLabel} (${data.Status})`;
         }
 
-        // Expected status select
         const select = document.getElementById('statusModalExpectedStatus');
         if (select) {
             if (data.Status === 'SUSPENDED' || data.Status === 'INACTIVE') {
@@ -169,11 +163,4 @@
             modal.classList.remove('flex');
         }
     }
-
-    // Đóng khi click ngoài backdrop
-    document.getElementById('statusApartmentModal')?.addEventListener('click', function(e) {
-        if (e.target === this) {
-            closeStatusApartmentModal();
-        }
-    });
 </script>

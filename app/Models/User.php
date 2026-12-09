@@ -44,6 +44,17 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    protected $appends = [
+        'id',
+        'name',
+        'username',
+        'role_label',
+        'status_label',
+        'is_current_user',
+        'citizen_id',
+        'dept',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -100,5 +111,71 @@ class User extends Authenticatable
     public function notificationRecipients(): HasMany
     {
         return $this->hasMany(NotificationRecipient::class, 'UserId', 'UserId');
+    }
+
+    public function getIdAttribute(): int
+    {
+        return (int) ($this->attributes['UserId'] ?? 0);
+    }
+
+    public function getEmailAttribute(): ?string
+    {
+        return $this->attributes['Email'] ?? null;
+    }
+
+    public function getPhoneAttribute(): ?string
+    {
+        return $this->attributes['Phone'] ?? null;
+    }
+
+    public function getRoleAttribute(): ?string
+    {
+        return $this->attributes['Role'] ?? null;
+    }
+
+    public function getNameAttribute(): string
+    {
+        return $this->FullName ?? '';
+    }
+
+    public function getUsernameAttribute(): string
+    {
+        return $this->attributes['UserName'] ?? '';
+    }
+
+    public function getRoleLabelAttribute(): string
+    {
+        return match ($this->Role) {
+            'MANAGER' => 'Quản lý',
+            'SUPPORT' => 'Hỗ trợ',
+            'TECHNICIAN' => 'Kỹ thuật',
+            'RESIDENT' => 'Cư dân',
+            default => $this->Role ?? '',
+        };
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->Status) {
+            'ACTIVE' => 'Hoạt động',
+            'LOCKED' => 'Bị khóa',
+            'INACTIVE' => 'Ngừng hoạt động',
+            default => $this->Status ?? '',
+        };
+    }
+
+    public function getCitizenIdAttribute(): ?string
+    {
+        return $this->attributes['CitizenId'] ?? null;
+    }
+
+    public function getDeptAttribute(): ?string
+    {
+        return $this->attributes['Department'] ?? null;
+    }
+
+    public function getIsCurrentUserAttribute(): bool
+    {
+        return auth()->id() === $this->UserId;
     }
 }

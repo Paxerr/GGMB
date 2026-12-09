@@ -29,8 +29,89 @@
     --color-ggmb-blue: #0e4d3c;
 }
 
+@keyframes ggmbFadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ggmbScaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.97) translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes ggmbBarGrow {
+    from {
+        transform: scaleY(0);
+    }
+    to {
+        transform: scaleY(1);
+    }
+}
+
+@keyframes ggmbTopProgress {
+    0% {
+        width: 0%;
+        opacity: 1;
+    }
+    70% {
+        width: 82%;
+        opacity: 1;
+    }
+    100% {
+        width: 100%;
+        opacity: 0;
+    }
+}
+
 @layer components {
-    /* Primary Action Button (Bo góc 8px) */
+    /* Smooth Entrance & Micro-interaction Animations */
+    .ggmb-page-enter {
+        animation: ggmbFadeInUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .ggmb-stagger > * {
+        animation: ggmbFadeInUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .ggmb-stagger > *:nth-child(1) { animation-delay: 0.02s; }
+    .ggmb-stagger > *:nth-child(2) { animation-delay: 0.06s; }
+    .ggmb-stagger > *:nth-child(3) { animation-delay: 0.10s; }
+    .ggmb-stagger > *:nth-child(4) { animation-delay: 0.14s; }
+    .ggmb-stagger > *:nth-child(5) { animation-delay: 0.18s; }
+    .ggmb-stagger > *:nth-child(6) { animation-delay: 0.22s; }
+
+    .ggmb-modal-pop {
+        animation: ggmbScaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .ggmb-bar-grow {
+        transform-origin: bottom;
+        animation: ggmbBarGrow 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .ggmb-card-hover {
+        transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                    border-color 0.2s ease;
+    }
+    .ggmb-card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px -6px rgba(14, 77, 60, 0.08), 0 4px 10px -4px rgba(0, 0, 0, 0.04);
+        border-color: #cde0d5;
+    }
+
+    /* Primary Action Button */
     .ggmb-btn-primary {
         background-color: #0e4d3c;
         border: 1px solid #0e4d3c;
@@ -39,8 +120,8 @@
         font-size: 13px;
         line-height: 20px;
         padding: 8px 16px;
-        border-radius: 8px;
-        transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+        border-radius: 10px;
+        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
         cursor: pointer;
         display: inline-flex;
         align-items: center;
@@ -49,9 +130,13 @@
     .ggmb-btn-primary:hover {
         background-color: #0a3d2f;
         border-color: #0a3d2f;
+        box-shadow: 0 4px 12px rgba(14, 77, 60, 0.18);
+    }
+    .ggmb-btn-primary:active {
+        transform: scale(0.98);
     }
 
-    /* Secondary / Neutral Button (Bo góc 8px) */
+    /* Secondary / Neutral Button */
     .ggmb-btn-secondary {
         background-color: #ffffff;
         border: 1px solid #e5e7eb;
@@ -60,8 +145,8 @@
         font-size: 13px;
         line-height: 20px;
         padding: 8px 16px;
-        border-radius: 8px;
-        transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+        border-radius: 10px;
+        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
         cursor: pointer;
         display: inline-flex;
         align-items: center;
@@ -71,31 +156,35 @@
         background-color: #f9fafb;
         border-color: #d1d5db;
     }
+    .ggmb-btn-secondary:active {
+        transform: scale(0.98);
+    }
 
-    /* Standard Form Inputs (Bo góc 8px) */
+    /* Standard Form Inputs */
     .ggmb-input, .ggmb-select {
         width: 100%;
         height: 42px;
         padding: 0 12px;
         background-color: #ffffff;
         border: 1px solid #e5e7eb;
-        border-radius: 8px;
+        border-radius: 10px;
         font-size: 14px;
         line-height: 20px;
         color: #111827;
-        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
     .ggmb-input:focus, .ggmb-select:focus {
         outline: none;
         border-color: #0e4d3c;
-        box-shadow: 0 0 0 1px #0e4d3c;
+        box-shadow: 0 0 0 3px rgba(14, 77, 60, 0.12);
     }
 
-    /* Cards (Bo góc 14px - 16px) */
+    /* Cards */
     .ggmb-card {
         background-color: #ffffff;
         border: 1px solid #e5e7eb;
         border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
     }
 
     .ggmb-kpi-card {
@@ -105,20 +194,27 @@
         padding: 20px;
     }
 
-    /* Tables (Bo góc 12px) */
+    /* Tables */
     .ggmb-table-container {
         background-color: #ffffff;
         border: 1px solid #e5e7eb;
-        border-radius: 12px;
+        border-radius: 14px;
         overflow: hidden;
     }
 
     .ggmb-table-header {
-        background-color: #f9fafb;
+        background-color: #f4f7f5;
         border-bottom: 1px solid #e5e7eb;
         color: #374151;
         font-size: 12px;
         font-weight: 600;
         line-height: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
     }
 }

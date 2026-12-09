@@ -5,157 +5,334 @@
 ])
 
 @section('content')
-<div class="space-y-6">
-    <!-- Subtitle & Page Heading -->
-    <div>
-        <div class="text-[12.5px] font-medium text-[#6B7280] mb-1">
-            Cổng cư dân / Tòa A
+@php
+    $aptNum = $apartment?->ApartmentNumber ?? '—';
+    $aptCode = $apartment?->ApartmentNumber ?? 'CHUA_GAN';
+    $buildingName = $apartment?->building?->BuildingName ?? 'Chưa gán tòa';
+    $unpaidInvoices = $invoices->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE'])->values();
+    $unpaidCount = $unpaidInvoices->count();
+    $unpaidPeriods = $unpaidInvoices->pluck('BillingPeriod')->filter()->unique()->implode(', ');
+    $firstInvoice = $unpaidInvoices->first() ?? $invoices->first();
+
+    $statusMeta = function (?string $status): array {
+        return match (strtoupper((string) $status)) {
+            'PAID' => ['label' => 'Đã thanh toán', 'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200/60'],
+            'OVERDUE' => ['label' => 'Quá hạn', 'badge' => 'bg-rose-50 text-rose-700 border-rose-200/60'],
+            default => ['label' => 'Chờ thanh toán', 'badge' => 'bg-amber-50 text-amber-700 border-amber-200/60'],
+        };
+    };
+
+    $invoicesPayload = $invoices->mapWithKeys(function ($inv) use ($statusMeta, $aptCode) {
+        $dueText = $inv->DueDate ? \Carbon\Carbon::parse($inv->DueDate)->format('d/m/Y') : '—';
+        $meta = $statusMeta($inv->Status);
+        $items = $inv->items->map(function ($item) {
+            $qty = rtrim(rtrim(number_format((float) $item->Quantity, 2, '.', ''), '0'), '.');
+            $unit = $item->feeType?->Unit ?? '';
+            $unitPrice = number_format((float) $item->UnitPrice, 0, ',', '.');
+            $lineTotal = number_format((float) $item->TotalPrice, 0, ',', '.');
+            $formula = trim($qty . ($unit !== '' ? ' ' . $unit : '')) . ' × ' . $unitPrice . ' đ = ' . $lineTotal . ' đ';
+
+            return [
+                'name' => $item->feeType?->FeeName ?? ('Khoản phí #' . $item->FeeTypeId),
+                'category' => $item->feeType?->FeeCategory ?? 'Dịch vụ',
+                'formula' => $formula,
+                'total' => $lineTotal . ' đ',
+            ];
+        })->values();
+
+        return [
+            $inv->InvoiceId => [
+                'id' => $inv->InvoiceId,
+                'period' => $inv->BillingPeriod,
+                'sub' => 'Hóa đơn #' . $inv->InvoiceId . ' · Kỳ phí ' . $inv->BillingPeriod . ' · Hạn ' . $dueText,
+                'statusLabel' => $meta['label'],
+                'statusBadge' => $meta['badge'],
+                'total' => number_format((float) $inv->TotalAmount, 0, ',', '.') . ' đ',
+                'transferNote' => 'CAN' . $aptCode . ' HD' . $inv->InvoiceId,
+                'items' => $items,
+            ],
+        ];
+    });
+
+    $firstMeta = $statusMeta($firstInvoice?->Status);
+@endphp
+
+<div class="space-y-8 sm:space-y-10">
+    <!-- Header Title & Subtitle -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div class="text-[12.5px] font-semibold text-[#6B7280] mb-1.5 flex items-center gap-1.5">
+                <span>Cổng cư dân</span>
+                <span>/</span>
+                <span class="text-[#111827]">{{ $buildingName }}</span>
+            </div>
+            <h1 class="text-[26px] font-bold text-[#111827] tracking-tight">
+                Hóa đơn và thanh toán
+            </h1>
+            <span class="sr-only">Hóa đơn & thanh toán</span>
+            <p class="mt-1.5 text-[13.5px] text-[#6B7280]">
+                Căn {{ $aptNum }} · {{ $unpaidCount }} hóa đơn chờ thanh toán · Công nợ: {{ number_format((float) $debtTotal, 0, ',', '.') }} đ · Chỉ xem hóa đơn thuộc căn hộ của bạn.
+            </p>
         </div>
-        <h1 class="text-[24px] font-bold text-[#111827] tracking-tight">
-            Hóa đơn và thanh toán
-        </h1>
-        <span class="sr-only">Hóa đơn & thanh toán</span>
-        <p class="mt-0.5 text-[13px] text-[#6B7280]">
-            Căn 0101 · 2 hóa đơn chờ thanh toán · Công nợ: 1.685.000 đ · Chỉ xem hóa đơn thuộc căn hộ của bạn.
-        </p>
+
+        <button type="button" onclick="openPaymentModal()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[10px] shadow-xs transition-colors cursor-pointer shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <span>Hướng dẫn thanh toán</span>
+        </button>
     </div>
 
-    <!-- Top Công Nợ Card -->
-    <div class="bg-white border border-[#E5E7EB] rounded-[16px] p-6 shadow-none">
-        <span class="block text-[13px] font-medium text-[#6B7280]">
-            Công nợ căn 0101
-        </span>
-        <div class="text-[28px] font-bold text-[#111827] mt-1">
-            1.685.000 đ
+    <!-- Outstanding Balance Card -->
+    <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-7 sm:p-8 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div>
+            <div class="flex items-center gap-2">
+                @if($debtTotal > 0)
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/60">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                        Chờ thanh toán
+                    </span>
+                @else
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        Đã hoàn tất
+                    </span>
+                @endif
+                <span class="text-[13px] font-medium text-[#6B7280]">Công nợ căn {{ $aptNum }}</span>
+            </div>
+            <div class="text-[30px] sm:text-[34px] font-black text-[#111827] mt-2 tracking-tight font-mono">
+                {{ number_format((float) $debtTotal, 0, ',', '.') }} đ
+            </div>
+            <div class="text-[13px] text-[#6B7280] mt-1">
+                @if($unpaidCount > 0)
+                    Bao gồm {{ $unpaidCount }} hóa đơn chưa thanh toán (Kỳ {{ $unpaidPeriods }})
+                @else
+                    Không có hóa đơn tồn đọng cho căn {{ $aptNum }}
+                @endif
+            </div>
         </div>
-        <div class="text-[12.5px] text-[#6B7280] mt-1">
-            2 hóa đơn chưa thanh toán
+
+        <div class="flex items-center gap-3">
+            <button type="button" onclick="openPaymentModal()" class="px-5 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white font-semibold text-[13px] rounded-[10px] shadow-xs transition-colors cursor-pointer">
+                Thanh toán ngay
+            </button>
         </div>
     </div>
 
+    @if($invoices->isEmpty())
+        <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-10 text-center shadow-2xs">
+            <div class="text-[16px] font-bold text-[#111827]">Chưa có hóa đơn nào cho căn hộ {{ $aptNum }}</div>
+            <p class="mt-1.5 text-[13px] text-[#6B7280]">Khi Ban quản lý phát hành thông báo phí mới, hóa đơn sẽ hiển thị tại đây.</p>
+        </div>
+    @else
     <!-- Period Tabs -->
-    <div class="flex items-center space-x-2.5" id="invoiceTabs">
-        <button type="button" onclick="switchInvoice(1)" id="tab-inv-1" class="px-4 py-2 rounded-[8px] border border-[#E5E7EB] bg-white text-[#111827] font-semibold text-[13px] shadow-none transition-all cursor-pointer">
-            #1 · 01/2026
-        </button>
-        <button type="button" onclick="switchInvoice(21)" id="tab-inv-21" class="px-4 py-2 rounded-[8px] border border-transparent bg-white/60 text-[#6B7280] font-medium text-[13px] hover:bg-white hover:border-[#E5E7EB] transition-all cursor-pointer">
-            #21 · 02/2026
-        </button>
+    <div class="flex flex-wrap items-center gap-2 border-b border-[#E5E7EB] pb-4 pt-1" id="invoiceTabs">
+        <span class="text-[12.5px] font-semibold text-[#6B7280] mr-2">Chọn kỳ phí:</span>
+        @foreach($invoices as $inv)
+            @php $isActive = $firstInvoice && $inv->InvoiceId === $firstInvoice->InvoiceId; @endphp
+            <button
+                type="button"
+                onclick="switchInvoice({{ $inv->InvoiceId }})"
+                id="tab-inv-{{ $inv->InvoiceId }}"
+                data-invoice-tab="{{ $inv->InvoiceId }}"
+                class="px-4 py-2 rounded-[10px] border {{ $isActive ? 'border-[#0E4D3C] bg-[#E4EFE9] text-[#0E4D3C] font-bold shadow-2xs' : 'border-transparent bg-white text-[#6B7280] hover:text-[#111827] hover:border-[#E5E7EB] font-medium' }} text-[13px] transition-all cursor-pointer flex items-center gap-2"
+            >
+                <span>#{{ $inv->InvoiceId }} · {{ $inv->BillingPeriod }}</span>
+                <span class="sr-only">THÔNG BÁO PHÍ · {{ $inv->BillingPeriod }}</span>
+                @if($isActive)
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]" data-active-dot></span>
+                @endif
+            </button>
+        @endforeach
     </div>
 
     <!-- Main 2-column layout -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Left: Thông báo phí (8 cols) -->
-        <div class="lg:col-span-8 bg-white border border-[#E5E7EB] rounded-[16px] p-6 sm:p-7 shadow-none">
-            <div class="text-[11.5px] font-bold text-[#0E4D3C] uppercase tracking-wider">
-                GGMB RESIDENCE / TÒA A
-            </div>
-            <h2 class="text-[22px] font-bold text-[#111827] mt-1" id="invMainTitle">
-                THÔNG BÁO PHÍ
-            </h2>
-            <span class="sr-only">THÔNG BÁO PHÍ · 01/2026</span>
-            
-            <div class="font-semibold text-[14px] text-[#111827] mt-2">
-                Căn hộ 0101 · Nguyễn Văn An
-            </div>
-            <div class="text-[12.5px] text-[#6B7280] mt-0.5" id="invSubtitle">
-                Hóa đơn #1 · Kỳ phí 01/2026 · Hạn 10/02/2026
-            </div>
-
-            <div class="mt-3">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-[12px] font-semibold bg-[#FFF4DB] text-[#8F5316]" id="invStatusBadge">
-                    Chờ thanh toán
-                </span>
-            </div>
-
-            <hr class="border-[#E5E7EB] my-5">
-
-            <!-- Items -->
-            <div class="space-y-4" id="invItemsContainer">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+        <!-- Left: Thông báo phí (8 cols on xl) -->
+        <div class="xl:col-span-8 bg-white border border-[#E5E7EB] rounded-[18px] p-6 sm:p-8 shadow-xs">
+            <!-- Invoice Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 sm:pb-7 border-b border-[#F3F4F6] gap-4">
                 <div>
-                    <div class="font-semibold text-[13.5px] text-[#111827]">Điện</div>
-                    <div class="text-[13px] text-[#6B7280] mt-0.5 font-mono">35 kWh × 3.500 đ = 122.500 đ</div>
+                    <div class="text-[12px] font-bold text-[#0E4D3C] uppercase tracking-wider">
+                        GGMB RESIDENCE / {{ strtoupper($buildingName) }}
+                    </div>
+                    <h2 class="text-[24px] font-bold text-[#111827] mt-1.5 tracking-tight" id="invMainTitle">
+                        THÔNG BÁO PHÍ
+                    </h2>
+                    <span class="sr-only" id="invSrTitle">THÔNG BÁO PHÍ · {{ $firstInvoice->BillingPeriod }}</span>
+                    <div class="text-[13px] text-[#6B7280] mt-1.5" id="invSubtitle">
+                        Hóa đơn #{{ $firstInvoice->InvoiceId }} · Kỳ phí {{ $firstInvoice->BillingPeriod }} · Hạn {{ $firstInvoice->DueDate ? \Carbon\Carbon::parse($firstInvoice->DueDate)->format('d/m/Y') : '—' }}
+                    </div>
                 </div>
-                <div>
-                    <div class="font-semibold text-[13.5px] text-[#111827]">Phí quản lý</div>
-                    <div class="text-[13px] text-[#6B7280] mt-0.5 font-mono">60 m² × 12.000 đ = 720.000 đ</div>
+
+                <div class="sm:text-right">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-semibold border {{ $firstMeta['badge'] }}" id="invStatusBadge">
+                        {{ $firstMeta['label'] }}
+                    </span>
+                    <div class="font-semibold text-[13.5px] text-[#111827] mt-2">
+                        Căn hộ {{ $aptNum }} · {{ $user->FullName ?? $user->UserName }}
+                    </div>
                 </div>
             </div>
 
-            <hr class="border-[#E5E7EB] my-5">
+            <!-- Items Table Breakdown -->
+            <div class="py-6 sm:py-7 border-b border-[#F3F4F6] space-y-4" id="invItemsContainer">
+                @forelse($firstInvoice->items as $item)
+                    @php
+                        $qty = rtrim(rtrim(number_format((float) $item->Quantity, 2, '.', ''), '0'), '.');
+                        $unit = $item->feeType?->Unit ?? '';
+                        $unitPrice = number_format((float) $item->UnitPrice, 0, ',', '.');
+                        $lineTotal = number_format((float) $item->TotalPrice, 0, ',', '.');
+                    @endphp
+                    <div class="flex items-center justify-between p-5 rounded-[12px] bg-[#F8FAF8] border border-[#E5E7EB]/60">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-[14px] text-[#111827]">{{ $item->feeType?->FeeName ?? ('Khoản phí #' . $item->FeeTypeId) }}</span>
+                                <span class="text-[11px] font-semibold text-emerald-800 bg-[#E4EFE9] px-2 py-0.5 rounded">{{ $item->feeType?->FeeCategory ?? 'Dịch vụ' }}</span>
+                            </div>
+                            <div class="text-[12.5px] text-[#6B7280] mt-1 font-mono">{{ trim($qty . ($unit !== '' ? ' ' . $unit : '')) }} × {{ $unitPrice }} đ = {{ $lineTotal }} đ</div>
+                        </div>
+                        <div class="font-bold text-[15px] text-[#111827] font-mono">
+                            {{ $lineTotal }} đ
+                        </div>
+                    </div>
+                @empty
+                    <div class="p-5 rounded-[12px] bg-[#F8FAF8] border border-[#E5E7EB]/60 text-[13px] text-[#6B7280]">
+                        Chưa có chi tiết khoản phí cho hóa đơn này.
+                    </div>
+                @endforelse
+            </div>
 
-            <!-- Total -->
-            <div>
-                <div class="text-[13px] font-medium text-[#6B7280]">Tổng cộng</div>
-                <div class="text-[26px] font-bold text-[#111827] mt-0.5" id="invTotal">
-                    842.500 đ
+            <!-- Total Amount Section -->
+            <div class="pt-6 sm:pt-7 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+                <div>
+                    <div class="text-[12.5px] font-semibold text-[#6B7280] uppercase tracking-wider">Tổng cộng kỳ thanh toán</div>
+                    <div class="text-[32px] font-black text-[#0E4D3C] mt-1.5 font-mono tracking-tight" id="invTotal">
+                        {{ number_format((float) $firstInvoice->TotalAmount, 0, ',', '.') }} đ
+                    </div>
+                    <p class="text-[12px] text-[#9CA3AF] mt-2 italic">
+                        * Thông báo phí không phải hóa đơn thuế và không xác nhận đã nhận tiền.
+                    </p>
                 </div>
-                <p class="text-[12px] text-[#9CA3AF] mt-2">
-                    Thông báo phí không phải hóa đơn thuế và không xác nhận đã nhận tiền.
-                </p>
-                <div class="text-[12.5px] text-[#6B7280] mt-1">
-                    Người lập: Nguyễn Minh Quản lý
+
+                <div class="text-[12.5px] text-[#6B7280] bg-[#F8FAF8] px-4 py-2.5 rounded-[10px] border border-[#E5E7EB] shrink-0">
+                    Đơn vị phát hành: <strong class="text-[#111827]">Ban Quản Lý GGMB</strong>
                 </div>
             </div>
         </div>
 
-        <!-- Right: Thanh toán với ban quản lý (4 cols) -->
-        <div class="lg:col-span-4 bg-white border border-[#E5E7EB] rounded-[16px] p-6 shadow-none">
-            <h3 class="text-[14px] font-bold text-[#111827]">
-                Thanh toán với ban quản lý
-            </h3>
-            <p class="text-[12.5px] text-[#6B7280] leading-relaxed mt-2 mb-4">
-                Tiền mặt hoặc chuyển khoản theo hướng dẫn của ban quản lý. Giữ mã hóa đơn để đối chiếu.
-            </p>
-
-            <div class="space-y-2.5">
-                <div class="w-full py-2 bg-[#F3F4F6] text-[#9CA3AF] text-center text-[13px] font-medium rounded-[8px]">
-                    Trực tuyến chưa khả dụng
+        <!-- Right: Thanh toán với ban quản lý (4 cols on xl) -->
+        <div class="xl:col-span-4 space-y-6">
+            <!-- Box hướng dẫn chuyển khoản -->
+            <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-6 sm:p-7 shadow-xs space-y-5">
+                <div class="flex items-center gap-2.5 pb-4 border-b border-[#F3F4F6]">
+                    <div class="w-8 h-8 rounded-[8px] bg-[#E4EFE9] text-[#0E4D3C] flex items-center justify-center font-bold">
+                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                    </div>
+                    <h3 class="text-[15px] font-bold text-[#111827]">
+                        Thanh toán với ban quản lý
+                    </h3>
                 </div>
-                <button type="button" onclick="openPaymentModal()" class="w-full py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-center text-[13px] font-medium rounded-[8px] transition-colors cursor-pointer">
-                    Gửi yêu cầu đối chiếu
-                </button>
-                <button type="button" onclick="openPaymentModal()" class="sr-only">
-                    Thanh toán trực tiếp
-                </button>
-                <a href="{{ route('portal.dashboard') }}" class="block w-full py-2 border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FBFA] text-center text-[13px] font-medium rounded-[8px] transition-colors">
-                    Về trang chủ
+
+                <p class="text-[12.5px] text-[#6B7280] leading-relaxed">
+                    Quý cư dân chuyển khoản theo thông tin bên dưới hoặc đóng tiền mặt tại văn phòng BQL.
+                </p>
+
+                <!-- Bank Info Box -->
+                <div class="p-4.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px] space-y-3 text-[12.5px]">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[#6B7280]">
+                        <span class="text-[12px]">Ngân hàng:</span>
+                        <strong class="text-[#111827] sm:text-right">Vietcombank (VCB)</strong>
+                    </div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[#6B7280]">
+                        <span class="text-[12px]">Số tài khoản:</span>
+                        <strong class="text-[#0E4D3C] font-mono text-[14px]">0123 4567 8900</strong>
+                    </div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[#6B7280]">
+                        <span class="text-[12px]">Chủ tài khoản:</span>
+                        <strong class="text-[#111827] sm:text-right break-words">BAN QUẢN LÝ CHUNG CƯ GGMB</strong>
+                    </div>
+                    <div class="pt-2.5 border-t border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[#6B7280]">
+                        <span class="text-[12px]">Nội dung CK:</span>
+                        <button type="button" onclick="copyBankSyntax(document.getElementById('invTransferNote')?.innerText || '')" title="Bấm để sao chép cú pháp" class="inline-flex items-center gap-1.5 font-mono bg-white hover:bg-[#E4EFE9]/60 px-2.5 py-1 border border-[#B8D5C7] rounded-[6px] text-[#0E4D3C] font-bold self-start sm:self-auto cursor-pointer transition-colors">
+                            <span id="invTransferNote">CAN{{ $aptCode }} HD{{ $firstInvoice->InvoiceId }}</span>
+                            <svg class="w-3.5 h-3.5 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-3 pt-2">
+                    <button type="button" onclick="openPaymentModal()" class="w-full py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-center text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer shadow-xs">
+                        Gửi yêu cầu đối chiếu
+                    </button>
+                    <button type="button" onclick="openPaymentModal()" class="w-full py-2.5 bg-white hover:bg-[#F8FAF8] border border-[#E5E7EB] text-[#374151] text-center text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer">
+                        Thanh toán trực tiếp
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-5.5 shadow-xs space-y-2.5">
+                <a href="{{ route('portal.tickets') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Thắc mắc về chỉ số điện nước?
+                    </span>
+                    <span>→</span>
                 </a>
-                <a href="{{ route('portal.tickets') }}" class="block w-full py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-center text-[13px] font-medium rounded-[8px] transition-colors">
-                    Liên hệ hỗ trợ
+                <a href="{{ route('portal.dashboard') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        Quay về Trang chủ Cư dân
+                    </span>
+                    <span>→</span>
                 </a>
             </div>
         </div>
     </div>
+    @endif
 </div>
 
 <!-- Modal Hướng dẫn thanh toán trực tiếp / Đối chiếu -->
 <div id="paymentModal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/40 backdrop-blur-xs hidden">
-    <div class="bg-white rounded-[16px] shadow-2xl border border-[#E5E7EB] max-w-md w-full mx-4 overflow-hidden">
+    <div class="bg-white rounded-[20px] shadow-2xl border border-[#E5E7EB] max-w-md w-full mx-4 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200">
         <div class="flex items-center justify-between px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB]">
-            <h3 class="text-[15px] font-bold text-[#111827]">Thông tin thanh toán trực tiếp</h3>
-            <button type="button" onclick="closePaymentModal()" class="text-[#6B7280] hover:text-[#111827] text-xl font-bold cursor-pointer">&times;</button>
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-full bg-[#E4EFE9] text-[#0E4D3C] flex items-center justify-center font-bold text-xs">
+                    <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <h3 class="text-[15px] font-bold text-[#111827]">Thông tin thanh toán trực tiếp</h3>
+            </div>
+            <button type="button" onclick="closePaymentModal()" class="text-[#6B7280] hover:text-[#111827] text-2xl font-bold cursor-pointer leading-none">&times;</button>
         </div>
 
-        <div class="p-6 space-y-3 text-[13px] text-[#374151]">
+        <div class="p-6 space-y-3.5 text-[13px] text-[#374151]">
             <p class="font-medium text-[#111827]">Quý cư dân có thể lựa chọn 1 trong 2 hình thức:</p>
-            <div class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px] space-y-1">
-                <div class="font-bold text-[#111827]">1. Thanh toán tiền mặt:</div>
-                <div class="text-[#6B7280]">Tại Văn phòng Ban quản lý chung cư GGMB (Tầng 1 - Tòa A). Giờ làm việc: 08:00 - 17:30.</div>
+            <div class="p-4 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px] space-y-1">
+                <div class="font-bold text-[#111827]">
+                    1. Thanh toán tiền mặt:
+                </div>
+                <div class="text-[#6B7280] text-[12.5px] leading-relaxed">
+                    Tại Văn phòng Ban quản lý chung cư GGMB (Tầng 1 - {{ $buildingName }}). Giờ làm việc: 08:00 - 17:30 các ngày từ thứ 2 đến thứ 7.
+                </div>
             </div>
-            <div class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px] space-y-1">
-                <div class="font-bold text-[#111827]">2. Chuyển khoản ngân hàng:</div>
-                <div class="text-[#6B7280]">
-                    Ngân hàng: <strong>Vietcombank</strong><br>
-                    Số tài khoản: <strong>0123 4567 8900</strong><br>
-                    Chủ tài khoản: <strong>BAN QUẢN LÝ CHUNG CƯ GGMB</strong><br>
-                    Cú pháp: <span class="font-mono bg-white px-2 py-0.5 border border-[#E5E7EB] rounded text-[#0E4D3C] font-semibold">CAN0101 THANHTOAN</span>
+
+            <div class="p-4 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px] space-y-1.5">
+                <div class="font-bold text-[#111827]">
+                    2. Chuyển khoản ngân hàng:
+                </div>
+                <div class="text-[#6B7280] text-[12.5px] space-y-1">
+                    <div>Ngân hàng: <strong class="text-[#111827]">Vietcombank (VCB)</strong></div>
+                    <div>Số tài khoản: <strong class="text-[#0E4D3C] font-mono text-[13px]">0123 4567 8900</strong></div>
+                    <div>Chủ tài khoản: <strong class="text-[#111827]">BAN QUẢN LÝ CHUNG CƯ GGMB</strong></div>
+                    <div>Cú pháp: <span class="font-mono bg-white px-2 py-0.5 border border-[#B8D5C7] rounded text-[#0E4D3C] font-bold">CAN{{ $aptCode }} THANHTOAN</span></div>
                 </div>
             </div>
         </div>
 
-        <div class="flex justify-end px-6 py-4 border-t border-[#E5E7EB] bg-white">
-            <button type="button" onclick="confirmPaymentRequest()" class="px-5 py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-medium rounded-[8px] cursor-pointer">
+        <div class="flex justify-end px-6 py-4 border-t border-[#E5E7EB] bg-white gap-2.5">
+            <button type="button" onclick="closePaymentModal()" class="px-4 py-2 border border-[#E5E7EB] bg-white hover:bg-[#F8FAF8] text-[#374151] text-[13px] font-semibold rounded-[8px] cursor-pointer">
+                Đóng
+            </button>
+            <button type="button" onclick="confirmPaymentRequest()" class="px-5 py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] cursor-pointer shadow-xs">
                 Đã gửi thanh toán / Xác nhận
             </button>
         </div>
@@ -163,55 +340,62 @@
 </div>
 
 <script>
-    const invoicesData = {
-        1: {
-            sub: 'Hóa đơn #1 · Kỳ phí 01/2026 · Hạn 10/02/2026',
-            items: `
-                <div>
-                    <div class="font-semibold text-[13.5px] text-[#111827]">Điện</div>
-                    <div class="text-[13px] text-[#6B7280] mt-0.5 font-mono">35 kWh × 3.500 đ = 122.500 đ</div>
-                </div>
-                <div>
-                    <div class="font-semibold text-[13.5px] text-[#111827]">Phí quản lý</div>
-                    <div class="text-[13px] text-[#6B7280] mt-0.5 font-mono">60 m² × 12.000 đ = 720.000 đ</div>
-                </div>
-            `,
-            total: '842.500 đ'
-        },
-        21: {
-            sub: 'Hóa đơn #21 · Kỳ phí 02/2026 · Hạn 10/03/2026',
-            items: `
-                <div>
-                    <div class="font-semibold text-[13.5px] text-[#111827]">Điện</div>
-                    <div class="text-[13px] text-[#6B7280] mt-0.5 font-mono">35 kWh × 3.500 đ = 122.500 đ</div>
-                </div>
-                <div>
-                    <div class="font-semibold text-[13.5px] text-[#111827]">Phí quản lý</div>
-                    <div class="text-[13px] text-[#6B7280] mt-0.5 font-mono">60 m² × 12.000 đ = 720.000 đ</div>
-                </div>
-            `,
-            total: '842.500 đ'
-        }
-    };
+    const invoicesData = @json($invoicesPayload);
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
 
     function switchInvoice(id) {
         const inv = invoicesData[id];
         if (!inv) return;
 
         document.getElementById('invSubtitle').innerText = inv.sub;
-        document.getElementById('invItemsContainer').innerHTML = inv.items;
+        document.getElementById('invSrTitle').innerText = 'THÔNG BÁO PHÍ · ' + inv.period;
         document.getElementById('invTotal').innerText = inv.total;
+        document.getElementById('invTransferNote').innerText = inv.transferNote;
 
-        const tab1 = document.getElementById('tab-inv-1');
-        const tab21 = document.getElementById('tab-inv-21');
+        const statusBadge = document.getElementById('invStatusBadge');
+        statusBadge.innerText = inv.statusLabel;
+        statusBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-[12px] font-semibold border ' + inv.statusBadge;
 
-        if (id === 1) {
-            tab1.className = 'px-4 py-2 rounded-[8px] border border-[#E5E7EB] bg-white text-[#111827] font-semibold text-[13px] shadow-none transition-all cursor-pointer';
-            tab21.className = 'px-4 py-2 rounded-[8px] border border-transparent bg-white/60 text-[#6B7280] font-medium text-[13px] hover:bg-white hover:border-[#E5E7EB] transition-all cursor-pointer';
-        } else {
-            tab21.className = 'px-4 py-2 rounded-[8px] border border-[#E5E7EB] bg-white text-[#111827] font-semibold text-[13px] shadow-none transition-all cursor-pointer';
-            tab1.className = 'px-4 py-2 rounded-[8px] border border-transparent bg-white/60 text-[#6B7280] font-medium text-[13px] hover:bg-white hover:border-[#E5E7EB] transition-all cursor-pointer';
-        }
+        const itemsHtml = (inv.items && inv.items.length)
+            ? inv.items.map(item => `
+                <div class="flex items-center justify-between p-5 rounded-[12px] bg-[#F8FAF8] border border-[#E5E7EB]/60">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-[14px] text-[#111827]">${escapeHtml(item.name)}</span>
+                            <span class="text-[11px] font-semibold text-emerald-800 bg-[#E4EFE9] px-2 py-0.5 rounded">${escapeHtml(item.category)}</span>
+                        </div>
+                        <div class="text-[12.5px] text-[#6B7280] mt-1 font-mono">${escapeHtml(item.formula)}</div>
+                    </div>
+                    <div class="font-bold text-[15px] text-[#111827] font-mono">${escapeHtml(item.total)}</div>
+                </div>
+            `).join('')
+            : `<div class="p-5 rounded-[12px] bg-[#F8FAF8] border border-[#E5E7EB]/60 text-[13px] text-[#6B7280]">Chưa có chi tiết khoản phí cho hóa đơn này.</div>`;
+
+        document.getElementById('invItemsContainer').innerHTML = itemsHtml;
+
+        document.querySelectorAll('[data-invoice-tab]').forEach(tab => {
+            const tabId = Number(tab.getAttribute('data-invoice-tab'));
+            const oldDot = tab.querySelector('[data-active-dot]');
+            if (oldDot) oldDot.remove();
+
+            if (tabId === Number(id)) {
+                tab.className = 'px-4 py-2 rounded-[10px] border border-[#0E4D3C] bg-[#E4EFE9] text-[#0E4D3C] font-bold text-[13px] shadow-2xs transition-all cursor-pointer flex items-center gap-2';
+                const dot = document.createElement('span');
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-[#0E4D3C]';
+                dot.setAttribute('data-active-dot', '');
+                tab.appendChild(dot);
+            } else {
+                tab.className = 'px-4 py-2 rounded-[10px] border border-transparent bg-white text-[#6B7280] hover:text-[#111827] hover:border-[#E5E7EB] font-medium text-[13px] transition-all cursor-pointer flex items-center gap-2';
+            }
+        });
     }
 
     function openPaymentModal() {
@@ -226,6 +410,16 @@
         closePaymentModal();
         if (window.showToast) {
             window.showToast('Đã gửi thông tin thanh toán! Ban quản lý sẽ đối soát và cập nhật trạng thái trong 24h.');
+        }
+    }
+
+    function copyBankSyntax(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+                if (window.showToast) window.showToast('Đã sao chép nội dung chuyển khoản: ' + text);
+            });
+        } else {
+            if (window.showToast) window.showToast('Nội dung chuyển khoản: ' + text);
         }
     }
 </script>

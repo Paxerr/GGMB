@@ -8,18 +8,13 @@
 <div class="space-y-6 pb-12">
     <span class="sr-only">GGMB</span>
 
-    <!-- Breadcrumb & Tiêu đề -->
+    <!-- Tiêu đề & Nút thao tác -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <nav class="flex items-center text-[12px] text-[#6B7280] space-x-1.5 mb-1.5">
-                <span>Quản trị</span>
-                <span>/</span>
-                <span class="text-[#111827] font-medium">Thông báo</span>
-            </nav>
-            <h1 class="text-[24px] font-bold text-[#111827] tracking-tight">
+            <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
                 Bảng tin tòa nhà
             </h1>
-            <p class="mt-0.5 text-[13.5px] text-[#6B7280]">
+            <p class="mt-1 text-[13.5px] text-[#6B7280]">
                 Gửi thông báo theo đúng phạm vi; theo dõi đã đọc / chưa đọc cho từng người nhận.
             </p>
         </div>
@@ -27,7 +22,7 @@
             <button
                 type="button"
                 onclick="openCreateNotificationModal()"
-                class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[8px] shadow-sm transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[10px] shadow-xs transition-all cursor-pointer"
             >
                 <span>＋</span> Soạn thông báo
             </button>
@@ -35,50 +30,42 @@
     </div>
 
     <!-- Filter Bar -->
-    <div class="bg-white border border-[#E5E7EB] rounded-[14px] p-4 flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-4 shadow-none">
-        <form method="GET" action="{{ route('notifications.index') }}" class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 flex-1">
+    <div class="bg-white border border-[#E5E7EB] rounded-[14px] p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 shadow-2xs">
+        <form method="GET" action="{{ route('notifications.index') }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
             <!-- Phạm vi -->
-            <div class="space-y-1.5 w-full sm:w-[220px]">
-                <label for="filterScope" class="block text-[12px] font-semibold text-[#374151]">
+            <div class="w-full sm:w-[220px]">
+                <label for="filterScope" class="sr-only">
                     Phạm vi
                 </label>
                 <div class="relative">
                     <select
                         id="filterScope"
                         name="scope"
-                        class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
+                        class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
                     >
-                        <option value="">Tất cả phạm vi ▾</option>
-                        <option value="Tòa nhà">Tòa nhà</option>
-                        <option value="Tất cả">Tất cả</option>
-                        <option value="Tầng">Tầng</option>
-                        <option value="Căn hộ">Căn hộ</option>
+                        <option value="">Tất cả phạm vi</option>
+                        <option value="Tòa nhà" {{ request('scope') === 'Tòa nhà' ? 'selected' : '' }}>Tòa nhà</option>
+                        <option value="Tất cả" {{ request('scope') === 'Tất cả' ? 'selected' : '' }}>Tất cả</option>
+                        <option value="Tầng" {{ request('scope') === 'Tầng' ? 'selected' : '' }}>Tầng</option>
+                        <option value="Căn hộ" {{ request('scope') === 'Căn hộ' ? 'selected' : '' }}>Căn hộ</option>
                     </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
                 </div>
             </div>
 
             <!-- Tìm tiêu đề thông báo -->
-            <div class="space-y-1.5 flex-1">
-                <label for="filterSearch" class="block text-[12px] font-semibold text-[#374151]">
+            <div class="flex-1">
+                <label for="filterSearch" class="sr-only">
                     Tìm tiêu đề thông báo
                 </label>
                 <input
                     type="text"
                     id="filterSearch"
                     name="q"
-                    placeholder="Nhập tiêu đề thông báo"
-                    class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
+                    value="{{ request('q') }}"
+                    placeholder="Tìm kiếm tiêu đề thông báo..."
+                    class="w-full h-[40px] px-3.5 bg-white border border-[#E5E7EB] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C]"
                 />
             </div>
-
-            <!-- Nút Lọc -->
-            <button
-                type="submit"
-                class="h-[40px] px-5 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
-            >
-                Lọc
-            </button>
         </form>
     </div>
 
@@ -86,46 +73,50 @@
     @php
         $notificationsMap = [];
     @endphp
-    <div class="bg-white border border-[#E5E7EB] rounded-[14px] overflow-hidden shadow-none">
+    <div class="bg-white border border-[#E5E7EB] rounded-[14px] overflow-x-auto shadow-2xs">
         <!-- Table Header -->
-        <div class="bg-[#F2F6F4] border-b border-[#E5E7EB] flex h-[44px] items-center text-[12px] font-semibold text-[#374151] select-none">
-            <div class="w-[60px] min-w-[50px] px-4 border-r border-[#E5E7EB] h-full flex items-center">ID</div>
-            <div class="flex-1 min-w-[200px] px-4 border-r border-[#E5E7EB] h-full flex items-center">Tiêu đề</div>
-            <div class="w-[130px] min-w-[100px] px-4 border-r border-[#E5E7EB] h-full flex items-center">Phạm vi</div>
-            <div class="w-[200px] min-w-[180px] px-4 border-r border-[#E5E7EB] h-full flex items-center">Người tạo · Mã</div>
-            <div class="w-[160px] min-w-[140px] px-4 border-r border-[#E5E7EB] h-full flex items-center">Ngày tạo</div>
-            <div class="w-[160px] min-w-[130px] px-4 border-r border-[#E5E7EB] h-full flex items-center">Đọc / Chưa / Tổng</div>
-            <div class="w-[140px] min-w-[120px] px-4 h-full flex items-center">Thao tác</div>
+        <div class="bg-[#F2F6F4] border-b border-[#E5E7EB] flex h-[44px] items-center text-[12px] font-semibold text-[#374151] select-none px-4">
+            <div class="w-[64px] min-w-[54px]">ID</div>
+            <div class="flex-1 min-w-[220px]">Tiêu đề thông báo</div>
+            <div class="w-[140px] min-w-[110px]">Phạm vi</div>
+            <div class="w-[200px] min-w-[180px]">Người tạo</div>
+            <div class="w-[150px] min-w-[130px]">Ngày tạo</div>
+            <div class="w-[150px] min-w-[130px]">Đọc / Chưa / Tổng</div>
+            <div class="w-[110px] min-w-[100px] text-[#0E4D3C]">Thao tác</div>
         </div>
 
         <!-- Table Rows -->
-        @foreach ($notifications as $notif)
+        @forelse ($notifications as $notif)
             @php
                 $notificationsMap[$notif->id] = (array) $notif;
             @endphp
             <div
-                class="bg-white border-b border-[#E5E7EB] last:border-b-0 flex h-[52px] items-center text-[#374151] text-[13.5px] hover:bg-[#F9FBFA] transition-colors cursor-pointer"
+                class="bg-white border-b border-[#E5E7EB] last:border-b-0 flex h-[54px] items-center text-[#374151] text-[13.5px] hover:bg-[#F9FBFA] transition-colors cursor-pointer px-4 group"
                 onclick="if(!event.target.closest('button')) openNotificationDetailDrawer({{ $notif->id }})"
             >
-                <div class="w-[60px] min-w-[50px] px-4 border-r border-[#E5E7EB] h-full flex items-center text-[#6B7280]">{{ $notif->id }}</div>
-                <div class="flex-1 min-w-[200px] px-4 border-r border-[#E5E7EB] h-full flex items-center font-semibold text-[#111827] truncate">
+                <div class="w-[64px] min-w-[54px] font-mono text-[13px] text-[#6B7280]">#{{ $notif->id }}</div>
+                <div class="flex-1 min-w-[220px] pr-3 font-semibold text-[#111827] group-hover:text-[#0E4D3C] transition-colors truncate">
                     {{ $notif->title }}
                 </div>
-                <div class="w-[130px] min-w-[100px] px-4 border-r border-[#E5E7EB] h-full flex items-center">
-                    <span class="inline-block px-2.5 py-0.5 rounded-[6px] text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
+                <div class="w-[140px] min-w-[110px]">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
                         {{ $notif->scope }}
                     </span>
                 </div>
-                <div class="w-[200px] min-w-[180px] px-4 border-r border-[#E5E7EB] h-full flex items-center text-[13px] text-[#6B7280] truncate">
+                <div class="w-[200px] min-w-[180px] pr-2 text-[13px] text-[#6B7280] truncate">
                     {{ $notif->creator }}
                 </div>
-                <div class="w-[160px] min-w-[140px] px-4 border-r border-[#E5E7EB] h-full flex items-center text-[13px] text-[#6B7280]">
+                <div class="w-[150px] min-w-[130px] font-mono text-[12.5px] text-[#6B7280]">
                     {{ $notif->created_at }}
                 </div>
-                <div class="w-[160px] min-w-[130px] px-4 border-r border-[#E5E7EB] h-full flex items-center font-medium font-mono text-[13px] text-[#111827]">
-                    {{ $notif->read_count }} / {{ $notif->unread_count }} / {{ $notif->total_count }}
+                <div class="w-[150px] min-w-[130px] font-medium font-mono text-[13px] text-[#111827]">
+                    <span class="text-[#0E4D3C] font-bold">{{ $notif->read_count }}</span>
+                    <span class="text-[#9CA3AF]">/</span>
+                    <span class="text-amber-700">{{ $notif->unread_count }}</span>
+                    <span class="text-[#9CA3AF]">/</span>
+                    <span>{{ $notif->total_count }}</span>
                 </div>
-                <div class="w-[140px] min-w-[120px] px-4 h-full flex items-center gap-1.5 text-[13px]">
+                <div class="w-[110px] min-w-[100px] flex items-center gap-1.5 text-[13px]">
                     <button
                         type="button"
                         onclick="event.stopPropagation(); openNotificationDetailDrawer({{ $notif->id }});"
@@ -151,39 +142,21 @@
                     </button>
                 </div>
             </div>
-        @endforeach
-    </div>
-
-    <!-- Informational Scope Box -->
-    <div class="bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px] p-4 space-y-2 text-[13px] text-[#6B7280]">
-        <h4 class="text-[12px] font-bold text-[#111827] uppercase tracking-wider">
-            PHẠM VI GỬI THÔNG BÁO
-        </h4>
-        <div class="space-y-1 text-[#374151] font-mono text-xs">
-            <p>#1 · Toàn tòa A: Lịch bảo trì thang máy</p>
-            <p>#2 · Tất cả cư dân: Nhắc thanh toán phí tháng 02/2026</p>
-            <p>#3 · Tầng 2, Tòa A: Cập nhật xử lý yêu cầu kỹ thuật</p>
-            <p>#4 · Căn hộ 0101: Thông báo riêng</p>
-        </div>
-        <p class="text-[12px] text-[#9CA3AF] pt-1">
-            Chọn Xem để theo dõi người nhận đã đọc hoặc chưa đọc thông báo.
-        </p>
+        @empty
+            <div class="px-6 py-12 text-center text-[#6B7280]">
+                <p class="text-[14px] font-medium text-[#374151]">Chưa có thông báo nào phù hợp</p>
+                <p class="text-[12.5px] mt-1">Thử thay đổi bộ lọc hoặc tạo thông báo mới cho cư dân.</p>
+            </div>
+        @endforelse
     </div>
 
     <!-- Pagination & Row Info -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1 pb-6">
         <div class="text-[13px] text-[#6B7280]">
-            Hiển thị 1–4 trong 4 thông báo
+            Hiển thị {{ count($notifications) }} thông báo
         </div>
 
-        <div class="flex items-center gap-2">
-            <button class="px-3 py-1.5 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#374151] hover:bg-[#F9FBFA] transition-colors cursor-pointer">
-                Trang trước
-            </button>
-            <button class="px-3 py-1.5 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#374151] hover:bg-[#F9FBFA] transition-colors cursor-pointer">
-                Trang sau
-            </button>
-        </div>
+        @include('layouts.partials.pagination')
     </div>
 </div>
 

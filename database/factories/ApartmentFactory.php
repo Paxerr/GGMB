@@ -18,6 +18,7 @@ class ApartmentFactory extends Factory
         return [
             'FloorId' => Floor::factory(),
             'ApartmentNumber' => fake()->bothify('0#0#'),
+            'Area' => fake()->randomFloat(1, 45, 130),
             'Status' => fake()->randomElement(['AVAILABLE', 'OCCUPIED', 'INACTIVE']),
             'Description' => fake()->sentence(),
             'IsDeleted' => false,

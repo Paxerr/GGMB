@@ -8,18 +8,13 @@
 <div class="space-y-6 pb-12">
     <span class="sr-only">GGMB</span>
 
-    <!-- Breadcrumb & Tiêu đề -->
+    <!-- Tiêu đề & Nút tạo phiếu -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <nav class="flex items-center text-[12px] text-[#6B7280] space-x-1.5 mb-1.5">
-                <span>Quản trị</span>
-                <span>/</span>
-                <span class="text-[#111827] font-medium">Yêu cầu hỗ trợ</span>
-            </nav>
-            <h1 class="text-[24px] font-bold text-[#111827] tracking-tight">
+            <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
                 Quản lý yêu cầu hỗ trợ
             </h1>
-            <p class="mt-0.5 text-[13.5px] text-[#6B7280]">
+            <p class="mt-1 text-[13.5px] text-[#6B7280]">
                 Tiếp nhận phản ánh, sự cố và yêu cầu hỗ trợ; phân công và theo dõi kết quả xử lý.
             </p>
         </div>
@@ -27,7 +22,7 @@
             <button
                 type="button"
                 onclick="openCreateTicketModal()"
-                class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[8px] shadow-sm transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[10px] shadow-xs transition-all cursor-pointer"
             >
                 <span>＋</span> Tạo phiếu
             </button>
@@ -35,89 +30,82 @@
     </div>
 
     <!-- Filter Bar -->
-    <div class="bg-white border border-[#E5E7EB] rounded-[14px] p-4 flex flex-wrap items-end gap-3 shadow-none">
+    <form method="GET" action="{{ route('tickets.index') }}" class="bg-white border border-[#E5E7EB] rounded-[14px] p-4 flex flex-wrap items-center gap-3 shadow-none">
+        <!-- Từ khóa -->
+        <div class="flex-1 min-w-[200px]">
+            <label for="filterKeyword" class="sr-only">
+                Tìm kiếm
+            </label>
+            <input
+                type="text"
+                id="filterKeyword"
+                name="keyword"
+                value="{{ request('keyword') }}"
+                placeholder="Tìm tiêu đề, mô tả..."
+                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
+            />
+        </div>
+
         <!-- Nhóm yêu cầu -->
-        <div class="space-y-1.5 flex-1 min-w-[160px]">
-            <label for="filterCategory" class="block text-[12px] font-semibold text-[#374151]">
+        <div class="flex-1 min-w-[150px]">
+            <label for="filterCategory" class="sr-only">
                 Nhóm yêu cầu
             </label>
             <div class="relative">
-                <select id="filterCategory" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
-                    <option value="">Tất cả ▾</option>
-                    <option value="Tài khoản">Tài khoản</option>
-                    <option value="Xe">Xe & Đăng ký</option>
-                    <option value="Kỹ thuật">Kỹ thuật</option>
-                    <option value="Hóa đơn">Hóa đơn</option>
-                    <option value="Phản ánh">Phản ánh</option>
-                    <option value="Khác">Khác</option>
+                <select id="filterCategory" name="category" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
+                    <option value="">Tất cả nhóm yêu cầu</option>
+                    @foreach (['Tài khoản', 'Phương tiện', 'Xe', 'Kỹ thuật', 'Hóa đơn', 'Phản ánh', 'Khác'] as $cat)
+                        <option value="{{ $cat }}" {{ request('category') === $cat ? 'selected' : '' }}>{{ $cat }}</option>
+                    @endforeach
                 </select>
-                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
             </div>
         </div>
 
         <!-- Người tạo -->
-        <div class="space-y-1.5 flex-1 min-w-[160px]">
-            <label for="filterCreator" class="block text-[12px] font-semibold text-[#374151]">
+        <div class="flex-1 min-w-[150px]">
+            <label for="filterCreator" class="sr-only">
                 Người tạo
             </label>
             <div class="relative">
-                <select id="filterCreator" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
-                    <option value="">Tất cả ▾</option>
-                    <option value="Nguyễn An">Nguyễn An (Căn 0101)</option>
-                    <option value="Phan Nam">Phan Nam (Căn 0202)</option>
-                    <option value="Trần Bình">Trần Bình (Căn 0102)</option>
+                <select id="filterCreator" name="creator_id" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
+                    <option value="">Tất cả người tạo</option>
+                    @foreach ($creators as $c)
+                        <option value="{{ $c->UserId }}" {{ request('creator_id') == $c->UserId ? 'selected' : '' }}>{{ $c->FullName }}</option>
+                    @endforeach
                 </select>
-                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
             </div>
         </div>
 
         <!-- Người phụ trách -->
-        <div class="space-y-1.5 flex-1 min-w-[160px]">
-            <label for="filterAssignee" class="block text-[12px] font-semibold text-[#374151]">
+        <div class="flex-1 min-w-[160px]">
+            <label for="filterAssignee" class="sr-only">
                 Người phụ trách
             </label>
             <div class="relative">
-                <select id="filterAssignee" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
-                    <option value="">Tất cả ▾</option>
-                    <option value="Trần Thu Hỗ trợ">2 · Trần Thu Hỗ trợ</option>
-                    <option value="Lê Anh Hỗ trợ">3 · Lê Anh Hỗ trợ</option>
-                    <option value="Phạm Hà Hỗ trợ">4 · Phạm Hà Hỗ trợ</option>
+                <select id="filterAssignee" name="assignee_id" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
+                    <option value="">Tất cả người phụ trách</option>
+                    @foreach ($staff as $s)
+                        <option value="{{ $s->UserId }}" {{ request('assignee_id') == $s->UserId ? 'selected' : '' }}>{{ $s->UserId }} · {{ $s->FullName }}</option>
+                    @endforeach
                 </select>
-                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
             </div>
         </div>
 
         <!-- Căn hộ -->
-        <div class="space-y-1.5 flex-1 min-w-[160px]">
-            <label for="filterApartment" class="block text-[12px] font-semibold text-[#374151]">
+        <div class="flex-1 min-w-[140px]">
+            <label for="filterApartment" class="sr-only">
                 Căn hộ
             </label>
             <div class="relative">
-                <select id="filterApartment" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
-                    <option value="">Tất cả ▾</option>
+                <select id="filterApartment" name="apartment_id" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
+                    <option value="">Tất cả căn hộ</option>
                     @foreach ($apartments as $apt)
-                        <option value="{{ $apt->ApartmentNumber }}">{{ $apt->ApartmentNumber }}</option>
+                        <option value="{{ $apt->ApartmentId }}" {{ request('apartment_id') == $apt->ApartmentId ? 'selected' : '' }}>{{ $apt->ApartmentNumber }}</option>
                     @endforeach
                 </select>
-                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
             </div>
         </div>
-
-        <div class="flex items-center gap-2">
-            <button
-                type="button"
-                class="h-[40px] px-4 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
-            >
-                Áp dụng
-            </button>
-            <button
-                type="button"
-                class="h-[40px] px-4 bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
-            >
-                Đặt lại
-            </button>
-        </div>
-    </div>
+    </form>
 
     <!-- Workflow Description & Stage Indicator -->
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[12.5px] text-[#6B7280]">
@@ -138,34 +126,63 @@
             @php
                 $colTickets = $tickets->where('status', $statusKey);
             @endphp
-            <div class="bg-[#F9FBFA] border border-[#E5E7EB] rounded-[14px] flex flex-col min-h-[460px] overflow-hidden">
+            <div
+                class="ticket-column-wrapper bg-[#F9FBFA] border border-[#E5E7EB] rounded-[14px] flex flex-col min-h-[460px] overflow-hidden transition-all duration-150"
+                data-column-status="{{ $statusKey }}"
+            >
                 <!-- Column Header -->
-                <div class="px-3.5 py-3 border-b border-[#E5E7EB] bg-white">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[13px] font-bold text-[#111827]">
-                            {{ $col['title'] }} · {{ $col['count'] }}
+                @php
+                    $colDotColor = match ($statusKey) {
+                        'WAITING' => 'bg-amber-500',
+                        'ASSIGNED' => 'bg-sky-500',
+                        'PROCESSING' => 'bg-blue-600',
+                        'RESOLVED' => 'bg-emerald-500',
+                        'CLOSED' => 'bg-[#0E4D3C]',
+                        'CANCELLED' => 'bg-rose-500',
+                        default => 'bg-gray-400',
+                    };
+                @endphp
+                <div class="px-3.5 py-3 border-b border-[#E5E7EB] bg-white flex items-center justify-between">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full {{ $colDotColor }} shrink-0"></span>
+                            <span class="text-[13px] font-bold text-[#111827] truncate">
+                                {{ $col['title'] }}
+                            </span>
+                        </div>
+                        <span class="text-[11px] text-[#6B7280] block mt-0.5 pl-4">
+                            {{ $col['step'] }}
                         </span>
                     </div>
-                    <span class="text-[11px] text-[#6B7280] block mt-0.5">
-                        {{ $col['step'] }}
-                    </span>
+                    <span class="col-count-badge px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[#F3F4F6] text-[#374151]" data-col-status="{{ $statusKey }}">{{ $col['count'] }}</span>
                 </div>
 
-                <!-- Column Cards List -->
-                <div class="p-2.5 space-y-2.5 flex-1">
+                <!-- Column Cards List (Jira Drag & Drop Zone) -->
+                <div
+                    class="ticket-column-body p-2.5 space-y-2.5 flex-1 min-h-[380px] transition-all rounded-b-[14px]"
+                    data-column-status="{{ $statusKey }}"
+                >
                     @foreach ($colTickets as $ticket)
                         @php
                             $ticketsMap[$ticket->id] = (array) $ticket;
                         @endphp
                         <div
-                            class="bg-white border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[10px] p-3 shadow-xs hover:shadow-sm transition-all cursor-pointer group"
-                            onclick="openTicketDetailDrawer({{ $ticket->id }})"
+                            class="ticket-card bg-white border border-[#E5E7EB] hover:border-[#0E4D3C]/60 rounded-[11px] p-3 shadow-2xs hover:shadow-[0_8px_20px_-6px_rgba(14,77,60,0.12)] hover:-translate-y-0.5 transition-all duration-200 cursor-grab active:cursor-grabbing select-none group relative"
+                            draggable="true"
+                            data-ticket-id="{{ $ticket->id }}"
+                            data-status="{{ $ticket->status }}"
+                            onclick="handleTicketCardClick(event, {{ $ticket->id }})"
                         >
-                            <!-- Card Header: Tag & Dropdown options -->
+                            <!-- Card Header: Drag Handle & Tag & Dropdown options -->
                             <div class="flex items-center justify-between mb-1.5">
-                                <span class="inline-block text-[11px] font-semibold text-[#6B7280]">
-                                    #{{ $ticket->id }} · {{ $ticket->category }}
-                                </span>
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <svg class="w-3.5 h-3.5 text-[#9CA3AF] opacity-0 group-hover:opacity-100 transition-opacity cursor-grab shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" title="Kéo thả">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/>
+                                    </svg>
+                                    <span class="inline-block text-[11px] font-semibold text-[#6B7280] truncate">
+                                        #{{ $ticket->id }} · {{ $ticket->category }}
+                                    </span>
+                                </div>
                                 <div class="relative" onclick="event.stopPropagation()">
                                     <button
                                         type="button"
@@ -261,8 +278,12 @@
     </div>
 
     <!-- Bottom summary -->
-    <div class="text-[13px] text-[#6B7280] pt-1">
-        Hiển thị 12 trong 100 yêu cầu · Chọn yêu cầu để xem chi tiết
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
+        <div class="text-[13px] text-[#6B7280]">
+            Hiển thị {{ $tickets->count() }} yêu cầu · Chọn yêu cầu để xem chi tiết
+        </div>
+
+        @include('layouts.partials.pagination')
     </div>
 </div>
 
@@ -274,8 +295,41 @@
 @include('tickets.partials.verify-modal')
 @include('tickets.partials.cancel-modal')
 
+<style>
+    .ticket-card.is-dragging {
+        opacity: 0.4 !important;
+        transform: scale(0.97) rotate(1.5deg) !important;
+        box-shadow: 0 12px 28px -5px rgba(14, 77, 60, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        border-color: #0E4D3C !important;
+        cursor: grabbing !important;
+    }
+    .ticket-column-body.drag-over {
+        background-color: #E4EFE9 !important;
+        outline: 2px dashed #0E4D3C;
+        outline-offset: -3px;
+    }
+    .jira-drop-placeholder {
+        border: 2px dashed #0E4D3C;
+        background-color: rgba(228, 239, 233, 0.65);
+        border-radius: 10px;
+        min-height: 76px;
+        margin: 6px 0;
+        pointer-events: none;
+        transition: all 0.12s ease-in-out;
+    }
+</style>
+
 <script>
     window.ticketsMap = @json($ticketsMap ?? []);
+    window.isDraggingCard = false;
+
+    function handleTicketCardClick(e, ticketId) {
+        if (window.isDraggingCard) return;
+        if (e.target.closest('[id^="cardMenu_"]') || e.target.closest('button[onclick^="toggleCardMenu"]')) {
+            return;
+        }
+        openTicketDetailDrawer(ticketId);
+    }
 
     function toggleCardMenu(id) {
         const menu = document.getElementById(`cardMenu_${id}`);
@@ -296,5 +350,193 @@
             document.querySelectorAll('[id^="cardMenu_"]').forEach(el => el.classList.add('hidden'));
         }
     });
+
+    // ==========================================
+    // JIRA-LIKE DRAG & DROP INTERACTION LOGIC
+    // ==========================================
+    function initKanbanDragDrop() {
+        const cards = document.querySelectorAll('.ticket-card');
+        const columnBodies = document.querySelectorAll('.ticket-column-body');
+
+        let draggedCard = null;
+        let dragOriginalCol = null;
+        let dragOriginalStatus = null;
+        let dragNextSibling = null;
+        let activePlaceholder = null;
+
+        function createPlaceholder() {
+            const el = document.createElement('div');
+            el.className = 'jira-drop-placeholder';
+            return el;
+        }
+
+        function removePlaceholder() {
+            if (activePlaceholder && activePlaceholder.parentElement) {
+                activePlaceholder.parentElement.removeChild(activePlaceholder);
+            }
+            activePlaceholder = null;
+        }
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.ticket-card:not(.is-dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        function updateColumnBadge(statusKey, delta) {
+            const badge = document.querySelector(`.col-count-badge[data-col-status="${statusKey}"]`);
+            if (badge) {
+                let current = parseInt(badge.textContent.trim(), 10) || 0;
+                current = Math.max(0, current + delta);
+                badge.textContent = current;
+            }
+        }
+
+        cards.forEach(card => {
+            card.addEventListener('dragstart', function(e) {
+                window.isDraggingCard = true;
+                draggedCard = card;
+                dragOriginalCol = card.closest('.ticket-column-body');
+                dragOriginalStatus = card.getAttribute('data-status');
+                dragNextSibling = card.nextElementSibling;
+
+                card.classList.add('is-dragging');
+
+                e.dataTransfer.setData('text/plain', card.getAttribute('data-ticket-id'));
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            card.addEventListener('dragend', function() {
+                card.classList.remove('is-dragging');
+                removePlaceholder();
+                columnBodies.forEach(col => col.classList.remove('drag-over'));
+
+                setTimeout(() => {
+                    window.isDraggingCard = false;
+                    draggedCard = null;
+                }, 100);
+            });
+        });
+
+        columnBodies.forEach(col => {
+            col.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+
+                if (!col.classList.contains('drag-over')) {
+                    col.classList.add('drag-over');
+                }
+
+                if (!activePlaceholder) {
+                    activePlaceholder = createPlaceholder();
+                }
+
+                const afterElement = getDragAfterElement(col, e.clientY);
+                if (afterElement == null) {
+                    col.appendChild(activePlaceholder);
+                } else {
+                    col.insertBefore(activePlaceholder, afterElement);
+                }
+            });
+
+            col.addEventListener('dragleave', function(e) {
+                // Check if leaving column to outside
+                if (!col.contains(e.relatedTarget)) {
+                    col.classList.remove('drag-over');
+                    if (activePlaceholder && activePlaceholder.parentElement === col) {
+                        removePlaceholder();
+                    }
+                }
+            });
+
+            col.addEventListener('drop', function(e) {
+                e.preventDefault();
+                col.classList.remove('drag-over');
+
+                if (!draggedCard) return;
+
+                const ticketId = draggedCard.getAttribute('data-ticket-id');
+                const targetStatus = col.getAttribute('data-column-status');
+                const sourceStatus = dragOriginalStatus;
+
+                // Place card where placeholder is
+                if (activePlaceholder && activePlaceholder.parentElement === col) {
+                    col.insertBefore(draggedCard, activePlaceholder);
+                } else {
+                    col.appendChild(draggedCard);
+                }
+                removePlaceholder();
+
+                // If dropped in the same column, no status update needed
+                if (targetStatus === sourceStatus) {
+                    return;
+                }
+
+                // Optimistically update counts and card data
+                updateColumnBadge(sourceStatus, -1);
+                updateColumnBadge(targetStatus, 1);
+                draggedCard.setAttribute('data-status', targetStatus);
+
+                const currentOriginalCol = dragOriginalCol;
+                const currentNextSibling = dragNextSibling;
+                const currentCard = draggedCard;
+
+                // Call Backend API
+                const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+                fetch(`/tickets/${ticketId}/move`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({ status: targetStatus })
+                })
+                .then(async response => {
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        throw new Error(data.message || 'Không thể thay đổi trạng thái yêu cầu');
+                    }
+                    if (window.ticketsMap && window.ticketsMap[ticketId]) {
+                        window.ticketsMap[ticketId].status = targetStatus;
+                    }
+                    if (window.showToast) {
+                        window.showToast(data.message, 'success');
+                    }
+                })
+                .catch(err => {
+                    // Revert position on failure
+                    if (currentCard && currentOriginalCol) {
+                        if (currentNextSibling && currentOriginalCol.contains(currentNextSibling)) {
+                            currentOriginalCol.insertBefore(currentCard, currentNextSibling);
+                        } else {
+                            currentOriginalCol.appendChild(currentCard);
+                        }
+                        currentCard.setAttribute('data-status', sourceStatus);
+                    }
+                    // Revert badges
+                    updateColumnBadge(targetStatus, -1);
+                    updateColumnBadge(sourceStatus, 1);
+
+                    if (window.showToast) {
+                        window.showToast(err.message || 'Có lỗi xảy ra khi di chuyển yêu cầu', 'error');
+                    }
+                });
+            });
+        });
+    }
+
+    window.initKanbanDragDrop = initKanbanDragDrop;
+    document.addEventListener('DOMContentLoaded', initKanbanDragDrop);
 </script>
 @endsection

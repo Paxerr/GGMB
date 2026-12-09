@@ -5,16 +5,16 @@
 ])
 
 @section('content')
-<div class="max-w-[1216px] mx-auto space-y-6">
+<div class="w-full space-y-6">
     @if (session('success'))
-        <div class="p-4 bg-[#e6f5ec] border border-[#c3e6cb] text-[#16734b] text-[14px] rounded-[4px] flex items-center justify-between">
+        <div class="p-4 bg-[#e6f5ec] border border-[#c3e6cb] text-[#16734b] text-[13.5px] rounded-[10px] flex items-center justify-between">
             <span>{{ session('success') }}</span>
             <button type="button" onclick="this.parentElement.remove()" class="text-[#16734b] font-bold text-lg leading-none cursor-pointer">&times;</button>
         </div>
     @endif
 
     @if ($errors->any())
-        <div class="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-[14px] rounded-[4px] flex items-center justify-between">
+        <div class="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-[13.5px] rounded-[10px] flex items-center justify-between">
             <div>
                 @foreach ($errors->all() as $error)
                     <p>{{ $error }}</p>
@@ -24,41 +24,32 @@
         </div>
     @endif
 
-    <!-- Header Title & Subtitle -->
-    <div>
-        <nav class="text-[12px] font-normal text-[#6b7280] mb-1" aria-label="Breadcrumb">
-            <span>Quản trị</span>
-            <span class="mx-1 text-[#9ca3af]">/</span>
-            <span class="text-[#374151]">Cư dân</span>
-        </nav>
-        <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
-            Danh bạ cư dân
-        </h1>
-        <p class="mt-1 text-[13px] leading-[20px] text-[#6b7280]">
-            Thông tin tài khoản cư dân và quan hệ cư trú
-        </p>
-    </div>
+    <!-- Header Title & Action -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
+                Danh bạ cư dân
+            </h1>
+            <p class="mt-1 text-[13.5px] leading-[20px] text-[#6b7280]">
+                Thông tin tài khoản cư dân và quan hệ cư trú
+            </p>
+        </div>
 
-    <!-- Heading & Action Button Row -->
-    <div class="flex items-center justify-between">
-        <h2 class="text-[16px] font-bold text-[#111827]">
-            Danh sách cư dân
-        </h2>
         <button
             type="button"
             onclick="openCreateResidentModal()"
-            class="px-4 py-2 bg-[#0e4d3c] hover:bg-[#0a3d2f] text-white rounded-[8px] text-[13.5px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm"
+            class="px-4 py-2 bg-[#0e4d3c] hover:bg-[#0a3d2f] text-white rounded-[10px] text-[13.5px] font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-xs self-start sm:self-auto"
         >
             ＋ Tiếp nhận cư dân
         </button>
     </div>
 
     <!-- Filter Card: 3 Filter Dropdowns -->
-    <div class="bg-white border border-[#e5e7eb] rounded-[14px] p-4 shadow-none">
-        <form method="GET" action="{{ route('residents.index') }}" class="flex flex-wrap items-end gap-3 sm:gap-4 flex-1">
+    <div class="bg-white border border-[#e5e7eb] rounded-[14px] p-4 shadow-2xs">
+        <form method="GET" action="{{ route('residents.index') }}" class="flex flex-wrap items-center gap-3 sm:gap-4 flex-1">
             <!-- Filter 1: Họ tên / CCCD / SĐT -->
-            <div class="space-y-1.5 flex-1 min-w-[200px]">
-                <label for="keywordInput" class="block text-[12px] leading-[18px] font-semibold text-[#374151]">
+            <div class="flex-1 min-w-[220px]">
+                <label for="keywordInput" class="sr-only">
                     Họ tên / CCCD / SĐT
                 </label>
                 <div class="relative">
@@ -67,179 +58,195 @@
                         id="keywordInput"
                         name="keyword"
                         value="{{ request('keyword') }}"
-                        placeholder="Nhập từ khóa…"
-                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9ca3af] focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c]"
+                        placeholder="Tìm kiếm cư dân (Họ tên, SĐT, CCCD)..."
+                        class="w-full h-[40px] px-3.5 pr-8 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] placeholder:text-[#9ca3af] focus:outline-none focus:border-[#0e4d3c]"
                     />
                     @if (request('keyword'))
-                        <a href="{{ route('residents.index', request()->except('keyword')) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600">
+                        <a href="{{ route('residents.index', request()->except(['keyword', 'page'])) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600" title="Xóa từ khóa">
                             &times;
                         </a>
                     @endif
                 </div>
             </div>
 
-            <!-- Filter 2: Căn hộ · ApartmentId -->
-            <div class="space-y-1.5 flex-1 min-w-[200px]">
-                <label for="apartmentIdSelect" class="block text-[12px] leading-[18px] font-semibold text-[#374151]">
+            <!-- Filter 2: Tòa nhà · BuildingId -->
+            <div class="w-full sm:w-[200px]">
+                <label for="buildingIdSelect" class="sr-only">
+                    Tòa nhà · BuildingId
+                </label>
+                <div class="relative">
+                    <select
+                        id="buildingIdSelect"
+                        name="building_id"
+                        onchange="const aptSel = document.getElementById('apartmentIdSelect'); if (aptSel) aptSel.value = '';"
+                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
+                    >
+                        <option value="">Tất cả tòa nhà</option>
+                        @foreach ($buildings ?? [] as $bld)
+                            <option value="{{ $bld->BuildingId }}" {{ request('building_id') == $bld->BuildingId ? 'selected' : '' }}>
+                                {{ $bld->BuildingName }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <!-- Filter 3: Căn hộ · ApartmentId -->
+            <div class="w-full sm:w-[160px]">
+                <label for="apartmentIdSelect" class="sr-only">
                     Căn hộ · ApartmentId
                 </label>
                 <div class="relative">
                     <select
                         id="apartmentIdSelect"
                         name="apartment_id"
-                        onchange="this.form.submit()"
-                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
+                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
                     >
-                        <option value="">Tất cả ▾</option>
+                        <option value="">Tất cả căn hộ</option>
                         @foreach ($apartments as $apt)
                             <option value="{{ $apt->ApartmentId }}" {{ request('apartment_id') == $apt->ApartmentId ? 'selected' : '' }}>
                                 {{ $apt->ApartmentNumber }}
                             </option>
                         @endforeach
                     </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6b7280]">
-                        ▾
-                    </div>
                 </div>
             </div>
 
             <!-- Filter 3: Trạng thái cư trú -->
-            <div class="space-y-1.5 flex-1 min-w-[200px]">
-                <label for="statusSelect" class="block text-[12px] leading-[18px] font-semibold text-[#374151]">
+            <div class="w-full sm:w-[190px]">
+                <label for="statusSelect" class="sr-only">
                     Trạng thái cư trú
                 </label>
                 <div class="relative">
                     <select
                         id="statusSelect"
                         name="status"
-                        onchange="this.form.submit()"
-                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
+                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
                     >
-                        <option value="">Tất cả ▾</option>
+                        <option value="">Tất cả trạng thái</option>
                         <option value="ACTIVE" {{ request('status') === 'ACTIVE' ? 'selected' : '' }}>Đang cư trú</option>
                         <option value="INACTIVE" {{ request('status') === 'INACTIVE' ? 'selected' : '' }}>Đã rời đi</option>
                     </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6b7280]">
-                        ▾
-                    </div>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
                 <a
                     href="{{ route('residents.index') }}"
-                    class="h-[40px] px-4 bg-[#f3f4f6] hover:bg-[#e5e7eb] rounded-[8px] text-[13px] font-medium text-[#374151] transition-colors inline-flex items-center justify-center"
+                    class="h-[40px] px-4 bg-[#f3f4f6] hover:bg-[#e5e7eb] rounded-[10px] text-[13px] font-medium text-[#374151] transition-colors inline-flex items-center justify-center"
                 >
                     Đặt lại
                 </a>
             </div>
-
-            <button type="submit" class="hidden">Tìm</button>
         </form>
     </div>
 
     <!-- Data Table (Bảng dữ liệu) -->
-    <div class="bg-white border border-[#e5e7eb] rounded-[14px] overflow-hidden shadow-none" data-name="Bảng dữ liệu">
-        <!-- Table Header (Tiêu đề cột) -->
-        <div class="bg-[#f2f6f4] border-b border-[#e5e7eb] flex h-[44px] items-center text-[#374151] text-[12px] font-semibold select-none px-4">
-            <div class="w-[80px] min-w-[80px]">
+    <div class="bg-white border border-[#e5e7eb] rounded-[14px] overflow-x-auto shadow-2xs" data-name="Bảng dữ liệu">
+        <!-- Table Header -->
+        <div class="bg-[#f2f6f4] border-b border-[#e5e7eb] flex h-[44px] items-center text-[#374151] text-[12px] font-semibold select-none px-4 min-w-[820px]">
+            <div class="w-[80px] min-w-[75px]">
                 UserId
             </div>
-            <div class="flex-1 min-w-[160px]">
+            <div class="flex-1 min-w-[170px]">
                 Họ tên
             </div>
-            <div class="w-[180px] min-w-[160px]">
+            <div class="w-[170px] min-w-[155px]">
                 CCCD
             </div>
-            <div class="w-[160px] min-w-[140px]">
+            <div class="w-[150px] min-w-[135px]">
                 Điện thoại
             </div>
-            <div class="w-[100px] min-w-[100px]">
+            <div class="w-[110px] min-w-[95px]">
                 Căn hộ
             </div>
-            <div class="w-[140px] min-w-[130px]">
+            <div class="w-[150px] min-w-[135px]">
                 Cư trú
             </div>
-            <div class="w-[180px] min-w-[160px] text-[#0e4d3c]">
+            <div class="w-[150px] min-w-[135px] text-[#0e4d3c]">
                 Thao tác
             </div>
         </div>
 
-        <!-- Table Rows (h=48px, text=[14px] #334b5d) -->
+        <!-- Table Rows -->
         @php
             $residentsMap = [];
         @endphp
-        @forelse ($residents as $index => $resident)
+        @forelse ($residents as $resident)
             @php
-                $activeResidency = $resident->apartmentResidents instanceof \Illuminate\Support\Collection
-                    ? $resident->apartmentResidents->firstWhere('Status', 'ACTIVE')
+                $residencies = $resident->apartmentResidents instanceof \Illuminate\Support\Collection
+                    ? $resident->apartmentResidents->where('IsDeleted', false)
+                    : collect([]);
+                $activeResidency = $residencies->firstWhere('Status', 'ACTIVE');
+                $displayResidency = $activeResidency ?? $residencies->sortByDesc('ApartmentResidentId')->first();
+
+                $isResidentActive = ($resident->residence_status ?? ($activeResidency?->Status ?? ($resident->Status ?? 'INACTIVE'))) === 'ACTIVE';
+                $apartmentNum = $isResidentActive
+                    ? ($resident->apartment_number ?? ($activeResidency?->apartment?->ApartmentNumber ?? '—'))
+                    : '—';
+                $startDate = $resident->StartDate
+                    ?? ($displayResidency?->StartDate ? \Carbon\Carbon::parse($displayResidency->StartDate)->format('d/m/Y') : '—');
+                $endDate = $displayResidency?->EndDate
+                    ? \Carbon\Carbon::parse($displayResidency->EndDate)->format('d/m/Y')
                     : null;
-                $apartmentNum = $resident->apartment_number 
-                    ?? ($activeResidency?->apartment?->ApartmentNumber ?? ($resident->apartmentResidents?->first()?->apartment?->ApartmentNumber ?? '—'));
-                $isResidentActive = ($resident->residence_status ?? ($activeResidency?->Status ?? ($resident->Status ?? 'ACTIVE'))) === 'ACTIVE';
-                $startDate = $resident->StartDate 
-                    ?? ($activeResidency?->StartDate ? \Carbon\Carbon::parse($activeResidency->StartDate)->format('d/m/Y') : '—');
-                
+
                 $jsData = [
                     'userId' => $resident->UserId,
+                    'userName' => $resident->UserName,
                     'fullName' => $resident->FullName,
                     'citizenId' => $resident->CitizenId,
                     'phone' => $resident->Phone,
                     'email' => $resident->Email ?? 'Chưa cập nhật',
+                    'apartmentId' => $activeResidency?->ApartmentId,
                     'apartmentNumber' => $apartmentNum,
-                    'buildingName' => $activeResidency?->apartment?->floor?->building?->BuildingName ?? 'Tòa A',
-                    'floorNumber' => $activeResidency?->apartment?->floor?->FloorNumber ?? '1',
+                    'buildingName' => $displayResidency?->apartment?->floor?->building?->BuildingName ?? '—',
+                    'floorNumber' => $displayResidency?->apartment?->floor?->FloorNumber ?? '—',
                     'startDate' => $startDate,
+                    'endDate' => $endDate,
                     'residenceStatus' => $isResidentActive ? 'ACTIVE' : 'INACTIVE',
                 ];
                 $residentsMap[$resident->UserId] = $jsData;
             @endphp
             <div
-                class="bg-white border-b last:border-b-0 border-[#d9e4ec] flex h-[48px] items-center text-[#334b5d] text-[14px] leading-[20px] hover:bg-[#f8fbfd] transition-colors cursor-pointer"
+                class="bg-white border-b last:border-b-0 border-[#e5e7eb] flex h-[54px] items-center text-[#374151] text-[13.5px] hover:bg-[#f9fbfa] transition-colors cursor-pointer px-4 group min-w-[820px]"
                 onclick="if(!event.target.closest('a') && !event.target.closest('button')) openResidentDetailDrawer({{ $resident->UserId }})"
             >
-                <!-- UserId: 80px -->
-                <div class="w-[80px] min-w-[80px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-normal">
-                    {{ $resident->UserId }}
+                <div class="w-[80px] min-w-[75px] font-mono text-[13px] text-[#6b7280]">
+                    #{{ $resident->UserId }}
                 </div>
 
-                <!-- Họ tên: flex-1 -->
-                <div class="flex-1 min-w-[160px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-normal truncate">
+                <div class="flex-1 min-w-[170px] pr-3 font-semibold text-[#111827] group-hover:text-[#0e4d3c] transition-colors truncate">
                     {{ $resident->FullName }}
                 </div>
 
-                <!-- CCCD: 180px -->
-                <div class="w-[180px] min-w-[160px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-normal truncate">
-                    {{ $resident->CitizenId }}
+                <div class="w-[170px] min-w-[155px] font-mono text-[13px] text-[#4b5563] truncate">
+                    {{ $resident->CitizenId ?? '—' }}
                 </div>
 
-                <!-- Điện thoại: 160px -->
-                <div class="w-[160px] min-w-[140px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-normal truncate">
-                    {{ $resident->Phone }}
+                <div class="w-[150px] min-w-[135px] font-mono text-[13px] text-[#374151] truncate">
+                    {{ $resident->Phone ?? '—' }}
                 </div>
 
-                <!-- Căn hộ: 100px -->
-                <div class="w-[100px] min-w-[100px] px-3 border-r border-[#e5e7eb] h-full flex items-center font-normal">
+                <div class="w-[110px] min-w-[95px] font-mono font-semibold text-[#111827]">
                     {{ $apartmentNum }}
                 </div>
 
-                <!-- Cư trú: 140px -->
-                <div class="w-[140px] min-w-[130px] px-3 border-r border-[#e5e7eb] h-full flex items-center font-normal">
+                <div class="w-[150px] min-w-[135px]">
                     <button
                         type="button"
                         onclick="event.stopPropagation(); openStatusResidentModal({{ $resident->UserId }})"
                         title="Bấm để thay đổi trạng thái cư trú"
-                        class="inline-block px-2.5 py-1 text-xs font-semibold rounded-[6px] transition-opacity cursor-pointer {{ $isResidentActive ? 'text-[#0e4d3c] bg-[#e4efe9]' : 'text-[#6b7280] bg-[#f3f4f6]' }}"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-full transition-opacity cursor-pointer {{ $isResidentActive ? 'text-[#0e4d3c] bg-[#e4efe9]' : 'text-[#6b7280] bg-[#f3f4f6]' }}"
                     >
-                        {{ $isResidentActive ? 'Đang cư trú' : 'Đã rời đi' }}
+                        <span class="w-1.5 h-1.5 rounded-full {{ $isResidentActive ? 'bg-[#0e4d3c]' : 'bg-[#9ca3af]' }}"></span>
+                        <span>{{ $isResidentActive ? 'Đang cư trú' : 'Đã rời đi' }}</span>
                     </button>
                 </div>
 
-                <!-- Thao tác: 180px -->
-                <div class="w-[180px] min-w-[160px] px-3 h-full flex items-center gap-1.5 text-[13px]">
-                    <a
-                        href="{{ route('residents.show', $resident->UserId) }}"
-                        onclick="if (!event.ctrlKey && !event.metaKey) { event.preventDefault(); openResidentDetailDrawer({{ $resident->UserId }}); }"
+                <div class="w-[150px] min-w-[135px] flex items-center gap-1.5 text-[13px]">
+                    <button
+                        type="button"
+                        onclick="event.stopPropagation(); openResidentDetailDrawer({{ $resident->UserId }})"
                         title="Xem hồ sơ cư dân"
                         class="p-1.5 text-[#0E4D3C] hover:bg-[#E4EFE9] rounded-[6px] transition-colors cursor-pointer inline-flex items-center justify-center"
                     >
@@ -248,10 +255,10 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                         <span class="sr-only">Xem hồ sơ</span>
-                    </a>
-                    <a
-                        href="{{ route('residents.edit', $resident->UserId) }}"
-                        onclick="event.stopPropagation()"
+                    </button>
+                    <button
+                        type="button"
+                        onclick="event.stopPropagation(); openEditResidentModal({{ $resident->UserId }})"
                         title="Chỉnh sửa thông tin cư dân"
                         class="p-1.5 text-[#374151] hover:text-[#0E4D3C] hover:bg-[#F3F4F6] rounded-[6px] transition-colors cursor-pointer inline-flex items-center justify-center"
                     >
@@ -259,7 +266,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                         </svg>
                         <span class="sr-only">Sửa</span>
-                    </a>
+                    </button>
                     <button
                         type="button"
                         onclick="event.stopPropagation(); openStatusResidentModal({{ $resident->UserId }})"
@@ -275,56 +282,46 @@
             </div>
         @empty
             <div class="px-6 py-12 text-center text-[#6b7280]">
-                <p class="text-[15px] font-medium">Không tìm thấy cư dân nào phù hợp</p>
+                <p class="text-[15px] font-medium text-[#374151]">Không tìm thấy cư dân nào phù hợp</p>
                 <p class="text-[13px] mt-1 text-[#9ca3af]">Vui lòng thử lại với bộ lọc hoặc từ khóa khác</p>
             </div>
         @endforelse
     </div>
 
-    <!-- Pagination Controls (Trang trước / Trang sau hoặc số trang bo góc 8px) -->
+    <!-- Pagination Controls -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1 pb-6">
-        <div class="text-[12px] text-[#6b7280]">
+        <div class="text-[13px] text-[#6b7280]">
             Trang {{ $residents->currentPage() }}/{{ $residents->lastPage() }} · {{ $residents->total() }} bản ghi hiện có
         </div>
 
-        @if ($residents->hasPages())
-            <div class="flex items-center space-x-1 border border-[#e5e7eb] bg-white h-[38px] px-2 rounded-[8px] select-none text-[13px] text-[#374151]">
-                {{-- Nút Trước ‹ --}}
-                @if ($residents->onFirstPage())
-                    <span class="px-2 text-gray-300 cursor-not-allowed">‹</span>
-                @else
-                    <a href="{{ $residents->previousPageUrl() }}" class="px-2 text-[#374151] hover:text-[#0e4d3c] transition-colors" rel="prev">‹</a>
-                @endif
-
-                @foreach ($residents->getUrlRange(1, min(5, $residents->lastPage())) as $page => $url)
-                    @if ($page == $residents->currentPage())
-                        <span class="px-2.5 py-1 font-semibold text-[#0e4d3c] bg-[#e4efe9] rounded-[6px]">
-                            {{ $page }}
-                        </span>
-                    @else
-                        <a href="{{ $url }}" class="px-2.5 py-1 text-[#374151] hover:text-[#0e4d3c] transition-colors">
-                            {{ $page }}
-                        </a>
-                    @endif
-                @endforeach
-
-                {{-- Nút Sau › --}}
-                @if ($residents->hasMorePages())
-                    <a href="{{ $residents->nextPageUrl() }}" class="px-2 text-[#374151] hover:text-[#0e4d3c] transition-colors" rel="next">›</a>
-                @else
-                    <span class="px-2 text-gray-300 cursor-not-allowed">›</span>
-                @endif
-            </div>
-        @endif
+        @include('layouts.partials.pagination', ['paginator' => $residents])
     </div>
 </div>
 
-<!-- Partials: Chi tiết cư dân Drawer, Tiếp nhận cư dân Modal & Đổi trạng thái Modal -->
+<!-- Popups: Chi tiết, Tiếp nhận, Chỉnh sửa & Đổi trạng thái cư dân -->
 @include('residents.partials.detail-drawer')
 @include('residents.partials.create-modal')
+@include('residents.partials.edit-modal')
 @include('residents.partials.status-modal')
+@include('residents.partials.apartment-picker-modal')
 
 <script>
     window.residentsMap = @json($residentsMap ?? []);
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const selectedId = new URLSearchParams(window.location.search).get('selected_id');
+        if (selectedId && window.residentsMap[selectedId]) {
+            openResidentDetailDrawer(selectedId);
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            if (typeof closeResidentDetailDrawer === 'function') closeResidentDetailDrawer();
+            if (typeof closeEditResidentModal === 'function') closeEditResidentModal();
+            if (typeof closeCreateResidentModal === 'function') closeCreateResidentModal();
+            if (typeof closeStatusResidentModal === 'function') closeStatusResidentModal();
+        }
+    });
 </script>
 @endsection

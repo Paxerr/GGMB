@@ -5,116 +5,119 @@
 ])
 
 @section('content')
-<div class="max-w-[1216px] mx-auto space-y-6">
+<div class="w-full space-y-6">
     @if (session('success'))
-        <div class="p-4 bg-[#e6f5ec] border border-[#c3e6cb] text-[#16734b] text-[14px] rounded-[4px] flex items-center justify-between">
+        <div class="p-4 bg-[#e6f5ec] border border-[#c3e6cb] text-[#16734b] text-[13.5px] rounded-[10px] flex items-center justify-between">
             <span>{{ session('success') }}</span>
             <button type="button" onclick="this.parentElement.remove()" class="text-[#16734b] font-bold text-lg leading-none cursor-pointer">&times;</button>
         </div>
     @endif
 
-    <!-- Tiêu đề & Phụ đề -->
-    <div>
-        <nav class="text-[12px] font-normal text-[#6b7280] mb-1" aria-label="Breadcrumb">
-            <span>Quản trị</span>
-            <span class="mx-1 text-[#9ca3af]">/</span>
-            <span class="text-[#374151]">Điện & nước</span>
-        </nav>
-        <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
-            Sổ chỉ số điện nước
-        </h1>
-        <p class="mt-1 text-[13px] leading-[20px] text-[#6b7280]">
-            Ghi nhận chỉ số điện, nước theo căn hộ và kỳ; đối chiếu số kỳ trước.
-        </p>
-    </div>
+    <!-- Tiêu đề & Nút thao tác -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
+                Sổ chỉ số điện nước
+            </h1>
+            <p class="mt-1 text-[13.5px] leading-[20px] text-[#6b7280]">
+                Ghi nhận chỉ số điện, nước theo căn hộ và kỳ; đối chiếu số kỳ trước.
+            </p>
+        </div>
 
-    <!-- Heading & Action Button Row -->
-    <div class="flex items-center justify-between">
-        <h2 class="text-[16px] font-bold text-[#111827]">
-            Danh sách chỉ số
-        </h2>
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2.5 shrink-0">
             <button
                 type="button"
                 onclick="openHistoryDrawer({apartment: '0101', type: 'Điện', period: '02/2026', old_num: 103, new_num: 142, usage: 39})"
-                class="px-4 py-2 bg-white border border-[#e5e7eb] hover:bg-[#f9fafb] text-[#374151] text-[13px] font-medium rounded-[8px] transition-colors cursor-pointer"
+                class="px-4 py-2 bg-white border border-[#e5e7eb] hover:bg-[#f9fafb] text-[#374151] text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer shadow-2xs"
             >
                 Lịch sử
             </button>
             <button
                 type="button"
-                onclick="alert('Chức năng nhập chỉ số theo kỳ (Demo UI)')"
-                class="px-4 py-2 bg-[#0e4d3c] hover:bg-[#0a3d2f] text-white text-[13.5px] font-semibold rounded-[8px] transition-colors cursor-pointer shadow-sm"
+                onclick="openFirstTimeModal()"
+                class="px-4 py-2 bg-[#0e4d3c] hover:bg-[#0a3d2f] text-white text-[13.5px] font-semibold rounded-[10px] transition-all cursor-pointer shadow-xs"
             >
-                Nhập kỳ
+                ＋ Nhập chỉ số
             </button>
         </div>
     </div>
 
     <!-- Filter Card: 3 Filter Fields -->
-    <div class="bg-white border border-[#e5e7eb] rounded-[14px] p-4 shadow-none">
-        <div class="flex flex-wrap items-end gap-3 sm:gap-4 flex-1">
+    <div class="bg-white border border-[#e5e7eb] rounded-[14px] p-4 shadow-2xs">
+        <form method="GET" action="{{ route('utilities.index') }}" class="flex flex-wrap items-center gap-3 sm:gap-4 flex-1">
             <!-- Kỳ ghi -->
-            <div class="space-y-1.5 flex-1 min-w-[200px]">
-                <label class="block text-[12px] leading-[18px] font-semibold text-[#374151]">
+            <div class="flex-1 min-w-[200px]">
+                <label for="filterUtilityPeriod" class="sr-only">
                     Kỳ ghi
                 </label>
                 <div class="relative">
-                    <select class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer">
-                        <option value="02/2026">02/2026 ▾</option>
-                        <option value="01/2026">01/2026 ▾</option>
-                        <option value="12/2025">12/2025 ▾</option>
+                    <select
+                        id="filterUtilityPeriod"
+                        name="period"
+                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
+                    >
+                        <option value="">Tất cả kỳ ghi</option>
+                        <option value="02/2026" {{ request('period') === '02/2026' ? 'selected' : '' }}>02/2026</option>
+                        <option value="01/2026" {{ request('period') === '01/2026' ? 'selected' : '' }}>01/2026</option>
+                        <option value="12/2025" {{ request('period') === '12/2025' ? 'selected' : '' }}>12/2025</option>
                     </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6b7280]">▾</div>
                 </div>
             </div>
 
-            <!-- Tầng -->
-            <div class="space-y-1.5 flex-1 min-w-[200px]">
-                <label class="block text-[12px] leading-[18px] font-semibold text-[#374151]">
-                    Tầng
+            <!-- Căn hộ -->
+            <div class="flex-1 min-w-[200px]">
+                <label for="filterUtilityApartment" class="sr-only">
+                    Căn hộ
                 </label>
                 <div class="relative">
-                    <select class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer">
-                        <option value="">Tất cả ▾</option>
-                        <option value="1">Tầng 1</option>
-                        <option value="2">Tầng 2</option>
-                        <option value="3">Tầng 3</option>
+                    <select
+                        id="filterUtilityApartment"
+                        name="apartment_id"
+                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
+                    >
+                        <option value="">Tất cả căn hộ</option>
+                        @foreach ($apartments as $apt)
+                            <option value="{{ $apt->ApartmentId }}" {{ request('apartment_id') == $apt->ApartmentId ? 'selected' : '' }}>
+                                {{ $apt->ApartmentNumber }}
+                            </option>
+                        @endforeach
                     </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6b7280]">▾</div>
                 </div>
             </div>
 
             <!-- Loại chỉ số -->
-            <div class="space-y-1.5 flex-1 min-w-[200px]">
-                <label class="block text-[12px] leading-[18px] font-semibold text-[#374151]">
+            <div class="flex-1 min-w-[200px]">
+                <label for="filterUtilityType" class="sr-only">
                     Loại chỉ số
                 </label>
                 <div class="relative">
-                    <select class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer">
-                        <option value="ALL">Điện & nước ▾</option>
-                        <option value="Điện">Điện</option>
-                        <option value="Nước">Nước</option>
+                    <select
+                        id="filterUtilityType"
+                        name="type"
+                        class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] cursor-pointer"
+                    >
+                        <option value="ALL">Điện & nước</option>
+                        <option value="Điện" {{ request('type') === 'Điện' ? 'selected' : '' }}>Điện</option>
+                        <option value="Nước" {{ request('type') === 'Nước' ? 'selected' : '' }}>Nước</option>
                     </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6b7280]">▾</div>
                 </div>
             </div>
-        </div>
+        </form>
     </div>
 
     <!-- Bảng dữ liệu Sổ chỉ số -->
-    <div class="bg-white border border-[#e5e7eb] rounded-[14px] overflow-hidden shadow-none">
+    <div class="bg-white border border-[#e5e7eb] rounded-[14px] overflow-x-auto shadow-2xs">
         <!-- Table Header -->
         <div class="bg-[#f2f6f4] border-b border-[#e5e7eb] flex h-[44px] items-center text-[#374151] text-[12px] font-semibold select-none px-4">
-            <div class="w-[60px] min-w-[50px]">ID</div>
-            <div class="w-[110px] min-w-[90px]">Căn hộ</div>
-            <div class="w-[100px] min-w-[80px]">Loại</div>
+            <div class="w-[65px] min-w-[55px]">ID</div>
+            <div class="w-[115px] min-w-[95px]">Căn hộ</div>
+            <div class="w-[110px] min-w-[90px]">Loại</div>
             <div class="w-[120px] min-w-[100px]">Kỳ ghi</div>
-            <div class="w-[100px] min-w-[80px]">Số cũ</div>
-            <div class="w-[100px] min-w-[80px]">Số mới</div>
-            <div class="w-[100px] min-w-[80px]">Tiêu thụ</div>
-            <div class="w-[150px] min-w-[120px]">Người ghi</div>
-            <div class="flex-1 min-w-[160px] text-[#0e4d3c]">Thao tác</div>
+            <div class="w-[105px] min-w-[85px]">Số cũ</div>
+            <div class="w-[105px] min-w-[85px]">Số mới</div>
+            <div class="w-[115px] min-w-[95px]">Tiêu thụ</div>
+            <div class="w-[160px] min-w-[130px]">Người ghi</div>
+            <div class="flex-1 min-w-[130px] text-[#0e4d3c]">Thao tác</div>
         </div>
 
         <!-- Table Rows -->
@@ -137,18 +140,22 @@
                 $utilitiesMap[$row->id] = $rowData;
             @endphp
             <div
-                class="bg-white border-b last:border-b-0 border-[#E5E7EB] flex h-[52px] items-center text-[#374151] text-[13.5px] hover:bg-[#F9FBFA] transition-colors cursor-pointer"
+                class="bg-white border-b last:border-b-0 border-[#E5E7EB] flex h-[54px] items-center text-[#374151] text-[13.5px] hover:bg-[#F9FBFA] transition-colors cursor-pointer px-4 group"
                 onclick="if(!event.target.closest('button')) openHistoryDrawer({{ $row->id }})"
             >
-                <div class="w-[60px] min-w-[50px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal">{{ $row->id }}</div>
-                <div class="w-[110px] min-w-[90px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-semibold text-[#111827]">{{ $row->apartment }}</div>
-                <div class="w-[100px] min-w-[80px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal text-[#374151]">{{ $row->type }}</div>
-                <div class="w-[120px] min-w-[100px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal">{{ $row->period }}</div>
-                <div class="w-[100px] min-w-[80px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal">{{ $row->old_num }}</div>
-                <div class="w-[100px] min-w-[80px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal text-[#111827]">{{ $row->new_num }}</div>
-                <div class="w-[100px] min-w-[80px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-semibold text-[#111827]">{{ $row->usage }}</div>
-                <div class="w-[150px] min-w-[120px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal text-[#6B7280]">{{ $row->recorder }}</div>
-                <div class="flex-1 min-w-[160px] px-3 h-full flex items-center gap-1.5 text-[13px]">
+                <div class="w-[65px] min-w-[55px] font-mono text-[13px] text-[#6B7280]">#{{ $row->id }}</div>
+                <div class="w-[115px] min-w-[95px] font-mono font-semibold text-[#111827] group-hover:text-[#0E4D3C] transition-colors">{{ $row->apartment }}</div>
+                <div class="w-[110px] min-w-[90px]">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-semibold {{ $row->type === 'Nước' ? 'bg-sky-50 text-sky-700' : 'bg-[#E4EFE9] text-[#0E4D3C]' }}">
+                        {{ $row->type }}
+                    </span>
+                </div>
+                <div class="w-[120px] min-w-[100px] font-mono text-[13px]">{{ $row->period }}</div>
+                <div class="w-[105px] min-w-[85px] font-mono text-[13px] text-[#6B7280]">{{ $row->old_num }}</div>
+                <div class="w-[105px] min-w-[85px] font-mono font-medium text-[#111827]">{{ $row->new_num }}</div>
+                <div class="w-[115px] min-w-[95px] font-mono font-bold text-[#0E4D3C]">+{{ $row->usage }}</div>
+                <div class="w-[160px] min-w-[130px] text-[13px] text-[#6B7280] truncate pr-2">{{ $row->recorder }}</div>
+                <div class="flex-1 min-w-[130px] flex items-center gap-1.5 text-[13px]">
                     <button
                         type="button"
                         onclick="event.stopPropagation(); openHistoryDrawer({{ $row->id }});"
@@ -177,32 +184,19 @@
         @endforeach
     </div>
 
-    <!-- Dòng chú thích nghiệp vụ (Bám sát Ảnh 1 & 2) -->
-    <div class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#6B7280]">
-        Tiêu thụ = số mới – số kỳ trước; số mới ≥ số kỳ trước. Kiểm tra căn hộ và kỳ trước khi lưu.
-    </div>
-
-    <!-- Thanh phân trang & Nút "Nhập chỉ số lần đầu" (Bám sát Ảnh 1 & 2) -->
+    <!-- Thanh phân trang & Nút "Nhập chỉ số lần đầu" -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1 pb-6">
         <div>
             <button
                 type="button"
                 onclick="openFirstTimeModal()"
-                class="h-[40px] px-5 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
+                class="h-[38px] px-4 bg-white border border-[#E5E7EB] hover:bg-[#F9FBFA] text-[#374151] text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer select-none shadow-2xs"
             >
                 Nhập chỉ số lần đầu
             </button>
         </div>
 
-        <!-- Phân trang chuẩn -->
-        <div class="h-[40px] bg-white border border-[#E5E7EB] rounded-[8px] flex items-center justify-between px-3 select-none text-[13px] text-[#374151] gap-3">
-            <span class="text-[#9CA3AF] cursor-not-allowed">‹</span>
-            <span class="font-semibold text-[#0E4D3C] border-b-2 border-[#0E4D3C] pb-0.5">1</span>
-            <span class="text-[#374151] hover:text-[#0E4D3C] cursor-pointer">2</span>
-            <span class="text-[#9CA3AF]">...</span>
-            <span class="text-[#374151] hover:text-[#0E4D3C] cursor-pointer">8</span>
-            <span class="text-[#374151] hover:text-[#0E4D3C] cursor-pointer">›</span>
-        </div>
+        @include('layouts.partials.pagination', ['paginator' => $readings])
     </div>
 </div>
 

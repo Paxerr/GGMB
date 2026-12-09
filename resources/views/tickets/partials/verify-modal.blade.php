@@ -39,8 +39,9 @@
             </div>
 
             <!-- Modal Form -->
-            <form id="verifyTicketForm" method="POST" action="" onsubmit="event.preventDefault(); simulateVerifyTicket();">
+            <form id="verifyTicketForm" method="POST" action="">
                 @csrf
+                <input type="hidden" name="action" id="verifyAction" value="CLOSE">
                 <div class="px-6 py-5 space-y-4">
                     <!-- Ticket Info Summary Box (Bám sát Ảnh 7) -->
                     <div class="bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] p-3.5 space-y-1">
@@ -58,33 +59,33 @@
                     <!-- Kết quả kiểm tra / lý do trả lại * (Bám sát Ảnh 7) -->
                     <div>
                         <label for="verify_result" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                            Kết quả kiểm tra / lý do trả lại *
+                            Kết quả kiểm tra / ghi chú nghiệm thu
                         </label>
                         <textarea
                             id="verify_result"
-                            name="result"
+                            name="notes"
                             rows="3"
-                            required
                             class="w-full px-3 py-2.5 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                         >Đã đối chiếu chỉ số và đơn giá điện kỳ 02/2026. Gửi kết quả giải thích đến cư dân căn 0202.</textarea>
                     </div>
 
-                    <!-- Ảnh sau xử lý (tùy chọn) · chưa tải lên (Bám sát Ảnh 7) -->
+                    <!-- Ảnh sau xử lý (tùy chọn) -->
                     <div>
                         <span class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                            Ảnh sau xử lý (tùy chọn) · chưa tải lên
+                            Ảnh sau xử lý (tùy chọn)
                         </span>
-                        <div class="bg-white border border-[#E5E7EB] rounded-[8px] p-3 flex items-center gap-3">
-                            <div class="w-16 h-10 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[6px] flex items-center justify-center shrink-0">
+                        <label class="bg-white border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[10px] p-3 flex items-center gap-3 cursor-pointer transition-colors">
+                            <div class="w-16 h-10 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[6px] flex items-center justify-center shrink-0 overflow-hidden" id="verifyTicketImgPreviewBox">
                                 <span class="text-[10px] font-bold text-[#6B7280] uppercase">ẢNH SAU</span>
                             </div>
-                            <div class="text-[12px]">
-                                <span class="text-[#0E4D3C] font-semibold cursor-pointer hover:underline">
+                            <div class="text-[12px] min-w-0 flex-1">
+                                <span class="text-[#0E4D3C] font-semibold hover:underline">
                                     ＋ Chọn ảnh minh chứng
                                 </span>
-                                <p class="text-[11px] text-[#9CA3AF]">Chưa có ảnh minh chứng được chọn.</p>
+                                <p class="text-[11px] text-[#9CA3AF] truncate" id="verifyTicketFileLabel">Chưa có ảnh minh chứng được chọn.</p>
                             </div>
-                        </div>
+                            <input type="file" name="after_image" accept="image/*" class="sr-only" onchange="window.previewTicketImage && window.previewTicketImage(this, 'verifyTicketImgPreviewBox', 'verifyTicketFileLabel')">
+                        </label>
                     </div>
 
                     <!-- Notice Box (Bám sát Ảnh 7) -->
@@ -97,8 +98,9 @@
                     <label class="flex items-start gap-2.5 cursor-pointer select-none">
                         <input
                             type="checkbox"
+                            name="confirmed"
+                            value="1"
                             checked
-                            required
                             class="mt-0.5 rounded-[4px] border-[#E5E7EB] text-[#0E4D3C] focus:ring-[#0E4D3C]"
                         />
                         <div class="text-[12.5px]">
@@ -138,11 +140,17 @@
 
         if (!modal || !backdrop || !panel) return;
 
+        const id = data.id || (typeof idOrData === 'number' ? idOrData : 1);
         const title = data.title || 'Đối chiếu tiền điện kỳ 02/2026';
         const category = data.category || 'Hóa đơn';
         const apt = data.apartment || '0202';
         const creator = data.creator || '19 / Phan Nam';
         const resolved = data.resolved_at || '11/02/2026 16:00';
+
+        const form = document.getElementById('verifyTicketForm');
+        if (form) {
+            form.action = `/tickets/${id}/verify`;
+        }
 
         document.getElementById('verifyTicketBoxTitle').textContent = title;
         document.getElementById('verifyTicketBoxSub').textContent = `${category} · Căn ${apt} · Người tạo ${creator}`;
@@ -182,9 +190,11 @@
     }
 
     function returnTicketToProcessing() {
-        closeVerifyTicketModal();
-        if (window.showToast) {
-            window.showToast('Đã trả lại yêu cầu về trạng thái Đang xử lý!');
+        const actionInput = document.getElementById('verifyAction');
+        const form = document.getElementById('verifyTicketForm');
+        if (actionInput && form) {
+            actionInput.value = 'REOPEN';
+            form.submit();
         }
     }
 </script>

@@ -1,7 +1,8 @@
 <!-- Modal Popup: BIỂU MẪU / MODAL · Thêm căn hộ (12 · SCR-APT-04 · 688px) -->
 <div
     id="createApartmentModal"
-    class="{{ ($errors->any() || request('action') === 'create-apartment') ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-[#000000]/40 backdrop-blur-xs p-4 overflow-y-auto"
+    onclick="if (event.target === this) closeCreateApartmentModal()"
+    class="{{ (($errors->any() && old('_form') === 'create_apartment') || request('action') === 'create-apartment') ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-[#000000]/40 backdrop-blur-xs p-4 overflow-y-auto"
     aria-labelledby="modalApartmentTitle"
     role="dialog"
     aria-modal="true"
@@ -39,6 +40,7 @@
         <!-- Form Body -->
         <form action="{{ route('apartments.store') }}" method="POST" id="createApartmentForm">
             @csrf
+            <input type="hidden" name="_form" value="create_apartment">
 
             <div class="px-6 py-5 space-y-4" data-name="Nội dung">
                 <!-- Nhóm trường: Tòa & Tầng (2 cols) -->
@@ -93,30 +95,50 @@
                                 ▾
                             </div>
                         </div>
-                        @error('FloorId')
-                            <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                        @enderror
+                        @if ($errors->has('FloorId') && old('_form') === 'create_apartment')
+                            <p class="text-xs text-red-600 mt-1">{{ $errors->first('FloorId') }}</p>
+                        @endif
                     </div>
                 </div>
 
                 <!-- Số căn hộ · ApartmentNumber * -->
-                <div>
-                    <label for="modalApartmentNumber" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                        Số căn hộ · ApartmentNumber <span class="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        id="modalApartmentNumber"
-                        name="ApartmentNumber"
-                        value="{{ old('ApartmentNumber') }}"
-                        required
-                        maxlength="20"
-                        placeholder="Nhập tối đa 20 ký tự"
-                        class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors"
-                    >
-                    @error('ApartmentNumber')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                    @enderror
+                <!-- Số căn hộ & Diện tích -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="modalApartmentNumber" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Số căn hộ · ApartmentNumber <span class="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="modalApartmentNumber"
+                            name="ApartmentNumber"
+                            value="{{ old('_form') === 'create_apartment' ? old('ApartmentNumber') : '' }}"
+                            required
+                            maxlength="20"
+                            placeholder="Nhập tối đa 20 ký tự"
+                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors"
+                        >
+                        @if ($errors->has('ApartmentNumber') && old('_form') === 'create_apartment')
+                            <p class="text-xs text-red-600 mt-1">{{ $errors->first('ApartmentNumber') }}</p>
+                        @endif
+                    </div>
+
+                    <div>
+                        <label for="modalApartmentArea" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Diện tích · m²
+                        </label>
+                        <input
+                            type="number"
+                            step="0.1"
+                            min="1"
+                            max="2000"
+                            id="modalApartmentArea"
+                            name="Area"
+                            value="{{ old('_form') === 'create_apartment' ? old('Area') : '' }}"
+                            placeholder="VD: 68.5"
+                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors"
+                        >
+                    </div>
                 </div>
 
                 <!-- Trạng thái · Status * -->
@@ -139,9 +161,9 @@
                             ▾
                         </div>
                     </div>
-                    @error('Status')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                    @enderror
+                    @if ($errors->has('Status') && old('_form') === 'create_apartment')
+                        <p class="text-xs text-red-600 mt-1">{{ $errors->first('Status') }}</p>
+                    @endif
                 </div>
 
                 <!-- Mô tả · Description -->
@@ -156,10 +178,10 @@
                         maxlength="500"
                         placeholder="Nhập mô tả, có thể để trống"
                         class="w-full p-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors resize-y"
-                    >{{ old('Description') }}</textarea>
-                    @error('Description')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
-                    @enderror
+                    >{{ old('_form') === 'create_apartment' ? old('Description') : '' }}</textarea>
+                    @if ($errors->has('Description') && old('_form') === 'create_apartment')
+                        <p class="text-xs text-red-600 mt-1">{{ $errors->first('Description') }}</p>
+                    @endif
                 </div>
             </div>
 
@@ -211,27 +233,35 @@
     function filterModalFloors(buildingId) {
         const floorSelect = document.getElementById('modalApartmentFloorId');
         if (!floorSelect) return;
-        const options = floorSelect.querySelectorAll('option[data-building-id]');
-        let hasMatch = false;
+
+        const options = Array.from(floorSelect.querySelectorAll('option[data-building-id]'));
+        let firstMatchingOption = null;
+        let currentSelectionStillValid = false;
+
         options.forEach(opt => {
-            if (!buildingId || opt.dataset.buildingId === buildingId) {
-                opt.style.display = '';
-                if (!hasMatch && !floorSelect.value) {
-                    opt.selected = true;
-                    hasMatch = true;
+            const matches = !buildingId || opt.dataset.buildingId === String(buildingId);
+            opt.hidden = !matches;
+            opt.disabled = !matches;
+
+            if (matches) {
+                if (!firstMatchingOption) {
+                    firstMatchingOption = opt;
                 }
-            } else {
-                opt.style.display = 'none';
-                if (opt.selected) {
-                    opt.selected = false;
+                if (opt.selected && opt.value) {
+                    currentSelectionStillValid = true;
                 }
+            } else if (opt.selected) {
+                opt.selected = false;
             }
         });
-    }
 
-    document.getElementById('createApartmentModal')?.addEventListener('click', function(e) {
-        if (e.target === this) {
-            closeCreateApartmentModal();
+        if (!currentSelectionStillValid) {
+            if (firstMatchingOption) {
+                firstMatchingOption.selected = true;
+                floorSelect.value = firstMatchingOption.value;
+            } else {
+                floorSelect.value = '';
+            }
         }
-    });
+    }
 </script>

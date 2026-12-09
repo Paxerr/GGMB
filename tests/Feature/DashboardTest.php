@@ -2,12 +2,31 @@
 
 namespace Tests\Feature;
 
+use App\Models\Apartment;
+use App\Models\Building;
+use App\Models\Floor;
+use App\Models\Invoice;
+use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
 {
     use RefreshDatabase;
+
+    private User $adminUser;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->adminUser = User::factory()->create([
+            'Role' => 'MANAGER',
+            'Status' => 'ACTIVE',
+        ]);
+        $this->actingAs($this->adminUser);
+    }
 
     /**
      * Kiểm tra màn hình Dashboard (Tổng quan vận hành) hiển thị đúng cấu trúc và các phần riêng biệt.
@@ -50,5 +69,49 @@ class DashboardTest extends TestCase
         // Footer
         $response->assertSee('GGMB · [Tên doanh nghiệp vận hành]');
         $response->assertSee('© 2026 [Tên doanh nghiệp] · Hệ thống quản lý chung cư');
+    }
+
+    /**
+     * Kiểm tra Dashboard hiển thị số liệu doanh thu, công nợ và tiến độ hỗ trợ thật từ DB (không hardcode giả).
+     */
+    public function test_dashboard_renders_real_revenue_debt_and_ticket_stats(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1]);
+        $apt = Apartment::factory()->create(['FloorId' => $floor->FloorId, 'ApartmentNumber' => '0101']);
+
+        Invoice::factory()->create([
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '01/2026',
+            'TotalAmount' => 1250000,
+            'Status' => 'PAID',
+        ]);
+        Invoice::factory()->create([
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '02/2026',
+            'TotalAmount' => 500000,
+            'Status' => 'OVERDUE',
+        ]);
+        Invoice::factory()->create([
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '03/2026',
+            'TotalAmount' => 300000,
+            'Status' => 'UNPAID',
+        ]);
+
+        Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'WAITING', 'IsDeleted' => false]);
+        Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'PROCESSING', 'IsDeleted' => false]);
+        Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'RESOLVED', 'ResolvedAt' => now(), 'IsDeleted' => false]);
+
+        $response = $this->get('/dashboard?refresh=1');
+
+        $response->assertStatus(200);
+        $response->assertSee('1.250.000 đ');
+        $response->assertSee('800.000 đ');
+        $response->assertSee('1 hóa đơn quá hạn · 500.000 đ');
+        $response->assertSee('Tổng công nợ · 2 hóa đơn chưa thanh toán');
+        $response->assertSee('Hoàn tất trong tháng này: 1');
+        $response->assertDontSee('6.880.000 đ');
+        $response->assertDontSee('4.457.500 đ');
     }
 }

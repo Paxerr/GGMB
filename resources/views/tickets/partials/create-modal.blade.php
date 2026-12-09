@@ -39,7 +39,7 @@
             </div>
 
             <!-- Modal Form -->
-            <form method="POST" action="{{ route('tickets.store') }}" onsubmit="event.preventDefault(); simulateCreateTicket();">
+            <form method="POST" action="{{ route('tickets.store') }}">
                 @csrf
                 <div class="px-6 py-5 space-y-4">
                     <!-- Tiêu đề * -->
@@ -50,7 +50,7 @@
                         <input
                             type="text"
                             id="create_ticket_title"
-                            name="title"
+                            name="Subject"
                             required
                             placeholder="Nhập tóm tắt vấn đề cần hỗ trợ"
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
@@ -64,7 +64,7 @@
                         </label>
                         <textarea
                             id="create_ticket_desc"
-                            name="description"
+                            name="Description"
                             rows="3"
                             required
                             placeholder="Nhập hiện tượng, vị trí và thời điểm phát hiện để bộ phận tiếp nhận kiểm tra..."
@@ -81,7 +81,7 @@
                             <div class="relative">
                                 <select
                                     id="create_ticket_cat"
-                                    name="category"
+                                    name="Category"
                                     required
                                     class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                                 >
@@ -104,12 +104,12 @@
                             <div class="relative">
                                 <select
                                     id="create_ticket_apt"
-                                    name="apartment"
+                                    name="ApartmentId"
                                     class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                                 >
                                     <option value="" disabled selected>Chọn căn hộ ▾</option>
                                     @foreach ($apartments as $apt)
-                                        <option value="{{ $apt->ApartmentNumber }}">{{ $apt->ApartmentNumber }}</option>
+                                        <option value="{{ $apt->ApartmentId }}">{{ $apt->ApartmentNumber }}</option>
                                     @endforeach
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
@@ -130,23 +130,40 @@
                         </p>
                     </div>
 
-                    <!-- Ảnh / video đính kèm (Bám sát Ảnh 4) -->
+                    <!-- Ảnh / video đính kèm -->
                     <div>
                         <span class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                             Ảnh / video đính kèm (không bắt buộc)
                         </span>
-                        <div class="bg-white border border-[#E5E7EB] rounded-[8px] p-3 flex items-center gap-3">
-                            <div class="w-12 h-10 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[6px] flex items-center justify-center shrink-0">
+                        <label class="bg-white border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[10px] p-3 flex items-center gap-3 cursor-pointer transition-colors">
+                            <div class="w-12 h-10 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[6px] flex items-center justify-center shrink-0 overflow-hidden" id="createTicketImgPreviewBox">
                                 <span class="text-[10px] font-bold text-[#6B7280] uppercase">ẢNH</span>
                             </div>
-                            <div class="text-[12px]">
-                                <span class="text-[#0E4D3C] font-semibold cursor-pointer hover:underline">
+                            <div class="text-[12px] min-w-0 flex-1">
+                                <span class="text-[#0E4D3C] font-semibold hover:underline">
                                     ＋ Chọn ảnh / video minh chứng
                                 </span>
-                                <p class="text-[11px] text-[#9CA3AF]">Chưa có tệp được chọn.</p>
+                                <p class="text-[11px] text-[#9CA3AF] truncate" id="createTicketFileLabel">Chưa có tệp được chọn.</p>
                             </div>
-                        </div>
+                            <input type="file" name="attachment" accept="image/*,video/*" class="sr-only" onchange="previewTicketImage(this, 'createTicketImgPreviewBox', 'createTicketFileLabel')">
+                        </label>
                     </div>
+                    <script>
+                        window.previewTicketImage = function(input, boxId, labelId) {
+                            const file = input.files && input.files[0];
+                            const box = document.getElementById(boxId);
+                            const label = document.getElementById(labelId);
+                            if (!file) return;
+                            if (label) label.textContent = file.name;
+                            if (box && file.type.startsWith('image/')) {
+                                const reader = new FileReader();
+                                reader.onload = e => {
+                                    box.innerHTML = `<img src="${e.target.result}" alt="Preview" class="w-full h-full object-cover" />`;
+                                };
+                                reader.readAsDataURL(file);
+                            }
+                        };
+                    </script>
                 </div>
 
                 <!-- Modal Footer (Hủy bên trái, Tạo phiếu bên phải - Bám sát Ảnh 4) -->
