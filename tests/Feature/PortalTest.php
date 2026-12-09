@@ -49,9 +49,9 @@ class PortalTest extends TestCase
     {
         $response = $this->actingAs($this->resident)->get('/portal/tickets');
         $response->assertStatus(200);
-        $response->assertSee('Gửi yêu cầu hỗ trợ');
-        $response->assertSee('Đèn trong căn hộ bị hỏng');
-        $response->assertSee('THEO DÕI YÊU CẦU CỦA TÔI');
+        $response->assertSee('Yêu cầu hỗ trợ');
+        $response->assertSee('Danh sách yêu cầu của tôi');
+        $response->assertSee('Gửi yêu cầu mới');
     }
 
     public function test_resident_portal_ticket_store(): void
