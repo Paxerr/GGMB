@@ -371,8 +371,11 @@ class ResidentTest extends TestCase
             'Status' => 'INACTIVE',
         ]);
 
+        $apartment = Apartment::first();
+
         $response = $this->patch("/residents/{$user->UserId}/status", [
             'Status' => 'ACTIVE',
+            'apartment_id' => $apartment->ApartmentId,
         ]);
 
         $response->assertRedirect('/residents');
@@ -505,8 +508,11 @@ class ResidentTest extends TestCase
 
         $this->assertDatabaseHas('Apartment', ['ApartmentId' => $aptCurrent->ApartmentId, 'Status' => 'VACANT']);
 
-        // Kích hoạt lại ACTIVE -> chỉ kích hoạt bản ghi gần nhất (aptCurrent), giữ nguyên oldResidency là INACTIVE
-        $this->patchJson('/residents/'.$user->UserId.'/status', ['Status' => 'ACTIVE'])
+        // Kích hoạt lại ACTIVE -> bắt buộc chọn căn hộ (aptCurrent), giữ nguyên oldResidency là INACTIVE
+        $this->patchJson('/residents/'.$user->UserId.'/status', [
+            'Status' => 'ACTIVE',
+            'apartment_id' => $aptCurrent->ApartmentId,
+        ])
             ->assertStatus(200)
             ->assertJsonPath('success', true);
 

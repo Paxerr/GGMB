@@ -27,6 +27,7 @@ class UpdateResidentStatusRequest extends FormRequest
     {
         return [
             'Status' => ['required', 'string', 'in:ACTIVE,INACTIVE'],
+            'apartment_id' => ['required_if:Status,ACTIVE', 'nullable', 'integer', 'exists:Apartment,ApartmentId'],
         ];
     }
 
@@ -37,6 +38,8 @@ class UpdateResidentStatusRequest extends FormRequest
     {
         return [
             'Status.required' => 'Vui lòng chọn trạng thái cư trú.',
+            'apartment_id.required_if' => 'Vui lòng chọn căn hộ khi chuyển cư dân sang trạng thái đang cư trú.',
+            'apartment_id.exists' => 'Căn hộ được chọn không tồn tại.',
         ];
     }
 }
