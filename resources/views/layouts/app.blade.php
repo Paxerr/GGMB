@@ -324,34 +324,77 @@
         let hideLoadingTimer = null;
         let activeProgressCount = 0;
 
-        window.showLoadingOverlay = function() {
+        window.showLoadingOverlay = function(targetEl = null) {
             clearTimeout(hideLoadingTimer);
-            const overlay = document.getElementById('ggmbGlobalLoadingOverlay');
-            if (overlay) {
-                if (overlay.classList.contains('hidden')) {
+            const globalOverlay = document.getElementById('ggmbGlobalLoadingOverlay');
+
+            if (targetEl && targetEl instanceof HTMLElement) {
+                if (getComputedStyle(targetEl).position === 'static') {
+                    targetEl.classList.add('relative');
+                }
+                let tableOverlay = document.getElementById('ggmbTableLoadingOverlay');
+                if (!tableOverlay) {
+                    tableOverlay = document.createElement('div');
+                    tableOverlay.id = 'ggmbTableLoadingOverlay';
+                    tableOverlay.className = 'hidden absolute inset-0 z-[30] items-center justify-center bg-[#f8faf8]/75 backdrop-blur-[2px] rounded-[inherit] transition-opacity duration-200';
+                    tableOverlay.setAttribute('aria-live', 'polite');
+                    tableOverlay.setAttribute('aria-busy', 'true');
+                    tableOverlay.innerHTML = `
+                        <div class="px-5 py-3.5 rounded-[14px] bg-white border border-[#e5e7eb] shadow-[0_14px_34px_-8px_rgba(14,77,60,0.18)] flex items-center gap-3">
+                            <svg class="w-5 h-5 text-[#0e4d3c] animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span class="text-[13.5px] font-semibold text-[#111827]">Đang tải dữ liệu...</span>
+                        </div>
+                    `;
+                }
+                if (tableOverlay.parentElement !== targetEl) {
+                    targetEl.appendChild(tableOverlay);
+                }
+                if (tableOverlay.classList.contains('hidden')) {
                     loadingShownAt = Date.now();
                 }
-                overlay.classList.remove('hidden');
-                overlay.classList.add('flex');
+                tableOverlay.classList.remove('hidden');
+                tableOverlay.classList.add('flex');
+                if (globalOverlay) {
+                    globalOverlay.classList.add('hidden');
+                    globalOverlay.classList.remove('flex');
+                }
+                return;
+            }
+
+            if (globalOverlay) {
+                if (globalOverlay.classList.contains('hidden')) {
+                    loadingShownAt = Date.now();
+                }
+                globalOverlay.classList.remove('hidden');
+                globalOverlay.classList.add('flex');
             }
         };
 
         window.hideLoadingOverlay = function() {
-            const overlay = document.getElementById('ggmbGlobalLoadingOverlay');
-            if (!overlay) return;
+            const globalOverlay = document.getElementById('ggmbGlobalLoadingOverlay');
+            const tableOverlay = document.getElementById('ggmbTableLoadingOverlay');
             const elapsed = Date.now() - loadingShownAt;
             const remaining = Math.max(0, 220 - elapsed);
             clearTimeout(hideLoadingTimer);
             hideLoadingTimer = setTimeout(() => {
                 if (activeProgressCount > 0) return;
-                overlay.classList.add('hidden');
-                overlay.classList.remove('flex');
+                if (globalOverlay) {
+                    globalOverlay.classList.add('hidden');
+                    globalOverlay.classList.remove('flex');
+                }
+                if (tableOverlay) {
+                    tableOverlay.classList.add('hidden');
+                    tableOverlay.classList.remove('flex');
+                }
             }, remaining);
         };
 
-        window.startTopProgress = function() {
+        window.startTopProgress = function(targetEl = null) {
             activeProgressCount++;
-            window.showLoadingOverlay();
+            window.showLoadingOverlay(targetEl);
             const bar = document.getElementById('ggmbTopProgressBar');
             if (!bar) return;
             bar.style.transition = 'none';
@@ -484,7 +527,9 @@
                 if (!link) return;
                 const href = link.getAttribute('href');
                 if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.target === '_blank' || e.ctrlKey || e.metaKey) return;
-                if (window.startTopProgress) window.startTopProgress();
+                const tableTarget = form?.parentElement?.querySelector('.overflow-x-auto, table, [data-loading-target]')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto')
+                    || document.querySelector('#adminMainScroll table, #adminMainScroll .overflow-x-auto')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto');
+                if (window.startTopProgress) window.startTopProgress(tableTarget);
             });
 
             // Escape key closes any active Modal or Drawer
@@ -595,7 +640,9 @@
                     }
                 }
 
-                if (window.startTopProgress) window.startTopProgress();
+                const tableTarget = form?.parentElement?.querySelector('.overflow-x-auto, table, [data-loading-target]')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto')
+                    || document.querySelector('#adminMainScroll table, #adminMainScroll .overflow-x-auto')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto');
+                if (window.startTopProgress) window.startTopProgress(tableTarget);
 
                 try {
                     const res = await fetch(actionUrl.toString(), {
@@ -710,14 +757,18 @@
                                         form.dataset.ajax === 'true';
 
                 if (!isModalOrDrawer) {
-                    if (window.startTopProgress) window.startTopProgress();
+                    const tableTarget = form?.parentElement?.querySelector('.overflow-x-auto, table, [data-loading-target]')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto')
+                    || document.querySelector('#adminMainScroll table, #adminMainScroll .overflow-x-auto')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto');
+                if (window.startTopProgress) window.startTopProgress(tableTarget);
                     return;
                 }
 
                 e.preventDefault();
                 if (form.dataset.submitting === 'true') return;
                 form.dataset.submitting = 'true';
-                if (window.startTopProgress) window.startTopProgress();
+                const tableTarget = form?.parentElement?.querySelector('.overflow-x-auto, table, [data-loading-target]')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto')
+                    || document.querySelector('#adminMainScroll table, #adminMainScroll .overflow-x-auto')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto');
+                if (window.startTopProgress) window.startTopProgress(tableTarget);
 
                 const submitBtn = form.querySelector('button[type="submit"]');
                 const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
