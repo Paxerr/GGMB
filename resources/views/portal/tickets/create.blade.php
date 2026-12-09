@@ -1,4 +1,4 @@
-@extends('layouts.portal', [
+﻿@extends('layouts.portal', [
     'title' => 'Gửi yêu cầu hỗ trợ · GGMB',
     'portalType' => 'resident',
     'activeTab' => 'tickets'
@@ -126,85 +126,39 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 ggmb-stagger">
-            <!-- Ticket 1 -->
-            <a href="{{ route('portal.tickets.show', 1) }}" class="ggmb-card-hover p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-white border border-[#E5E7EB] group flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between text-[12px] mb-2.5">
-                        <span class="font-mono font-bold text-[#0E4D3C]">#1</span>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]">Chờ xử lý</span>
+            @forelse ($myTickets as $ticket)
+                @php
+                    $statusMap = [
+                        'OPEN' => ['label' => 'Chờ xử lý', 'class' => 'bg-[#E4EFE9] text-[#0E4D3C]'],
+                        'IN_PROGRESS' => ['label' => 'Đang xử lý', 'class' => 'bg-amber-50 text-amber-700'],
+                        'RESOLVED' => ['label' => 'Đã xử lý', 'class' => 'bg-emerald-50 text-emerald-700'],
+                        'CLOSED' => ['label' => 'Đã đóng', 'class' => 'bg-gray-100 text-gray-600'],
+                    ];
+                    $st = $statusMap[$ticket->Status] ?? ['label' => $ticket->Status, 'class' => 'bg-gray-100 text-gray-600'];
+                @endphp
+                <a href="{{ route('portal.tickets.show', $ticket->TicketId) }}" class="ggmb-card-hover p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-white border border-[#E5E7EB] group flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between text-[12px] mb-2.5">
+                            <span class="font-mono font-bold text-[#0E4D3C]">#{{ $ticket->TicketId }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $st['class'] }}">{{ $st['label'] }}</span>
+                        </div>
+                        <h3 class="font-bold text-[13.5px] text-[#111827] group-hover:text-[#0E4D3C] transition-colors line-clamp-2">
+                            {{ $ticket->Title }}
+                        </h3>
+                        <p class="text-[12px] text-[#6B7280] mt-1.5">
+                            Căn {{ $apartment?->ApartmentNumber ?? '—' }} · {{ $ticket->Category ?? 'Hỗ trợ' }}
+                        </p>
                     </div>
-                    <h3 class="font-bold text-[13.5px] text-[#111827] group-hover:text-[#0E4D3C] transition-colors line-clamp-2">
-                        Không xem được thông báo phí
-                    </h3>
-                    <p class="text-[12px] text-[#6B7280] mt-1.5">
-                        Căn 0101 · Nhóm Tài khoản
-                    </p>
-                </div>
-                <div class="mt-5 pt-3.5 border-t border-[#E5E7EB]/70 flex items-center justify-between text-[11.5px] text-[#6B7280]">
-                    <span>02/02/2026</span>
-                    <span class="font-medium text-[#0E4D3C] group-hover:underline">Chi tiết →</span>
-                </div>
-            </a>
-
-            <!-- Ticket 31 -->
-            <a href="{{ route('portal.tickets.show', 1) }}" class="ggmb-card-hover p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-white border border-[#E5E7EB] group flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between text-[12px] mb-2.5">
-                        <span class="font-mono font-bold text-[#0E4D3C]">#31</span>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]">Chờ xử lý</span>
+                    <div class="mt-5 pt-3.5 border-t border-[#E5E7EB]/70 flex items-center justify-between text-[11.5px] text-[#6B7280]">
+                        <span>{{ $ticket->CreatedAt ? \Carbon\Carbon::parse($ticket->CreatedAt)->format('d/m/Y') : '—' }}</span>
+                        <span class="font-medium text-[#0E4D3C] group-hover:underline">Chi tiết →</span>
                     </div>
-                    <h3 class="font-bold text-[13.5px] text-[#111827] group-hover:text-[#0E4D3C] transition-colors line-clamp-2">
-                        Đề nghị cập nhật email liên hệ
-                    </h3>
-                    <p class="text-[12px] text-[#6B7280] mt-1.5">
-                        Căn 0101 · Nhóm Tài khoản
-                    </p>
+                </a>
+            @empty
+                <div class="col-span-full py-8 text-center text-[13.5px] text-[#6B7280]">
+                    Bạn chưa gửi yêu cầu hỗ trợ nào.
                 </div>
-                <div class="mt-5 pt-3.5 border-t border-[#E5E7EB]/70 flex items-center justify-between text-[11.5px] text-[#6B7280]">
-                    <span>10/02/2026</span>
-                    <span class="font-medium text-[#0E4D3C] group-hover:underline">Chi tiết →</span>
-                </div>
-            </a>
-
-            <!-- Ticket 61 -->
-            <a href="{{ route('portal.tickets.show', 1) }}" class="ggmb-card-hover p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-white border border-[#E5E7EB] group flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between text-[12px] mb-2.5">
-                        <span class="font-mono font-bold text-[#0E4D3C]">#61</span>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]">Chờ xử lý</span>
-                    </div>
-                    <h3 class="font-bold text-[13.5px] text-[#111827] group-hover:text-[#0E4D3C] transition-colors line-clamp-2">
-                        Đề nghị cập nhật số điện thoại
-                    </h3>
-                    <p class="text-[12px] text-[#6B7280] mt-1.5">
-                        Căn 0101 · Nhóm Tài khoản
-                    </p>
-                </div>
-                <div class="mt-5 pt-3.5 border-t border-[#E5E7EB]/70 flex items-center justify-between text-[11.5px] text-[#6B7280]">
-                    <span>18/02/2026</span>
-                    <span class="font-medium text-[#0E4D3C] group-hover:underline">Chi tiết →</span>
-                </div>
-            </a>
-
-            <!-- Ticket 91 -->
-            <a href="{{ route('portal.tickets.show', 1) }}" class="ggmb-card-hover p-5 rounded-[14px] bg-[#F8FAF8] hover:bg-white border border-[#E5E7EB] group flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between text-[12px] mb-2.5">
-                        <span class="font-mono font-bold text-[#0E4D3C]">#91</span>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]">Chờ xử lý</span>
-                    </div>
-                    <h3 class="font-bold text-[13.5px] text-[#111827] group-hover:text-[#0E4D3C] transition-colors line-clamp-2">
-                        Sai họ tên trong hồ sơ cư dân
-                    </h3>
-                    <p class="text-[12px] text-[#6B7280] mt-1.5">
-                        Căn 0101 · Nhóm Cư dân
-                    </p>
-                </div>
-                <div class="mt-5 pt-3.5 border-t border-[#E5E7EB]/70 flex items-center justify-between text-[11.5px] text-[#6B7280]">
-                    <span>25/02/2026</span>
-                    <span class="font-medium text-[#0E4D3C] group-hover:underline">Chi tiết →</span>
-                </div>
-            </a>
+            @endforelse
         </div>
     </div>
 </div>
