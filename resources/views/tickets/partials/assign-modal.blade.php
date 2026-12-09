@@ -125,12 +125,13 @@
         if (!modal || !backdrop || !panel) return;
 
         const id = data.id || (typeof idOrData === 'number' ? idOrData : 1);
-        const title = data.title || 'Không xem được thông báo phí';
-        const category = data.category || 'Tài khoản';
-        const apt = data.apartment || '0101';
-        const creator = data.creator_name || 'Nguyễn An';
-        const created = data.created_at || '02/02/2026 08:30';
-        const statusLabel = data.status_label || 'Chờ xử lý';
+        const title = data.title || '—';
+        const category = data.category_label || data.category || 'Khác';
+        const apt = data.apartment || '—';
+        const creator = data.creator_name || 'Cư dân';
+        const created = data.created_at || '—';
+        const statusLabel = data.status_label || data.status || '—';
+        const assigneeText = data.assignee ? `Đang giao: ${data.assignee}` : 'Chưa phân công';
 
         const form = document.getElementById('assignTicketForm');
         if (form) {
@@ -139,7 +140,15 @@
 
         document.getElementById('assignTicketBoxTitle').textContent = title;
         document.getElementById('assignTicketBoxSub').textContent = `${statusLabel} · ${category} · Căn ${apt} · ${creator}`;
-        document.getElementById('assignTicketBoxDate').textContent = `${created} · Chưa phân công`;
+        document.getElementById('assignTicketBoxDate').textContent = `${created} · ${assigneeText}`;
+
+        const select = document.getElementById('assign_staff_select');
+        if (select && data.assignee_id) {
+            select.value = String(data.assignee_id);
+            select.dispatchEvent(new Event('change'));
+            const radio = document.querySelector(`input[name="staff_radio"][value="${data.assignee_id}"]`);
+            if (radio) radio.checked = true;
+        }
 
         modal.classList.remove('hidden');
         requestAnimationFrame(() => {

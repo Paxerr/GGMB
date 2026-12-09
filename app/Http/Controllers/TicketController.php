@@ -9,11 +9,10 @@ use App\Http\Requests\Ticket\CancelTicketRequest;
 use App\Http\Requests\Ticket\StoreTicketRequest;
 use App\Http\Requests\Ticket\UpdateTicketRequest;
 use App\Http\Requests\Ticket\VerifyTicketRequest;
-use App\Models\Apartment;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\User;
-use Carbon\Carbon;
+use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,154 +21,51 @@ use Illuminate\View\View;
 
 class TicketController extends Controller
 {
+    public function __construct(
+        private readonly TicketService $ticketService
+    ) {}
+
     /**
      * Danh sách yêu cầu hỗ trợ dạng Kanban (SCR-TCK-01).
      */
     public function index(Request $request): View
     {
-        $apartments = Apartment::where('IsDeleted', false)
-            ->orderBy('ApartmentNumber')
-            ->get();
-
-        $staff = User::whereIn('Role', ['SUPPORT', 'TECHNICIAN', 'MANAGER'])
-            ->where('IsDeleted', false)
-            ->orderBy('FullName')
-            ->get();
-
-        $creators = User::where('IsDeleted', false)
-            ->orderBy('FullName')
-            ->get();
-
-        $query = Ticket::with(['creator', 'apartment', 'assignment.assignedTo', 'attachments'])
-            ->where('IsDeleted', false);
-
-        if ($request->filled('category') && $request->input('category') !== 'ALL') {
-            $query->where('Category', $request->input('category'));
-        }
-
-        if ($request->filled('creator_id')) {
-            $query->where('CreatedByUserId', (int) $request->input('creator_id'));
-        }
-
-        if ($request->filled('assignee_id')) {
-            $assigneeId = (int) $request->input('assignee_id');
-            $query->whereHas('assignment', function ($q) use ($assigneeId): void {
-                $q->where('AssignedToUserId', $assigneeId);
-            });
-        }
-
-        if ($request->filled('apartment_id')) {
-            $query->where('ApartmentId', (int) $request->input('apartment_id'));
-        }
-
-        if ($request->filled('keyword')) {
-            $kw = trim((string) $request->input('keyword'));
-            $query->where(function ($q) use ($kw): void {
-                $q->where('Subject', 'like', "%{$kw}%")
-                    ->orWhere('Description', 'like', "%{$kw}%");
-            });
-        }
-
-        $allTickets = $query->orderByDesc('TicketId')->get();
-
-        $stepMap = [
-            'WAITING' => 'Bước 1 / 5',
-            'ASSIGNED' => 'Bước 2 / 5',
-            'PROCESSING' => 'Bước 3 / 5',
-            'RESOLVED' => 'Bước 4 / 5',
-            'CLOSED' => 'Bước 5 / 5',
-            'CANCELLED' => 'Dừng xử lý · lưu lịch sử',
-        ];
-
-        $statusLabelMap = [
-            'WAITING' => 'Chờ xử lý',
-            'ASSIGNED' => 'Đã giao',
-            'PROCESSING' => 'Đang xử lý',
-            'RESOLVED' => 'Đã xử lý',
-            'CLOSED' => 'Đã đóng',
-            'CANCELLED' => 'Đã hủy',
-        ];
-
-        $tickets = $allTickets->map(function (Ticket $t) use ($stepMap, $statusLabelMap) {
-            $assigneeName = $t->assignment?->assignedTo
-                ? "{$t->assignment->assignedTo->UserId} · {$t->assignment->assignedTo->FullName}"
-                : null;
-
-            return (object) [
-                'id' => $t->TicketId,
-                'category' => $t->Category ?? 'Khác',
-                'title' => $t->Subject,
-                'description' => $t->Description,
-                'apartment' => $t->apartment?->ApartmentNumber ?? '—',
-                'apartment_id' => $t->ApartmentId,
-                'creator' => $t->creator ? "{$t->creator->UserId} · {$t->creator->FullName}" : 'Cư dân',
-                'creator_name' => $t->creator?->FullName ?? 'Cư dân',
-                'created_at' => $t->CreatedAt ? Carbon::parse($t->CreatedAt)->format('d/m/Y H:i') : '—',
-                'resolved_at' => $t->ResolvedAt ? Carbon::parse($t->ResolvedAt)->format('d/m/Y H:i') : null,
-                'assigned_at' => $t->assignment?->AssignedAt ? Carbon::parse($t->assignment->AssignedAt)->format('d/m/Y H:i') : null,
-                'status' => $t->Status,
-                'status_label' => $statusLabelMap[$t->Status] ?? $t->Status,
-                'assignee' => $assigneeName,
-                'step' => $stepMap[$t->Status] ?? '—',
-                'has_attachment' => $t->attachments->isNotEmpty(),
-            ];
-        });
-
-        $columns = [
-            'WAITING' => [
-                'title' => 'Chờ xử lý',
-                'step' => 'Bước 1 / 5',
-                'count' => $tickets->where('status', 'WAITING')->count(),
-                'remaining' => max(0, $tickets->where('status', 'WAITING')->count() - 2),
-            ],
-            'ASSIGNED' => [
-                'title' => 'Đã giao',
-                'step' => 'Bước 2 / 5',
-                'count' => $tickets->where('status', 'ASSIGNED')->count(),
-                'remaining' => max(0, $tickets->where('status', 'ASSIGNED')->count() - 2),
-            ],
-            'PROCESSING' => [
-                'title' => 'Đang xử lý',
-                'step' => 'Bước 3 / 5',
-                'count' => $tickets->where('status', 'PROCESSING')->count(),
-                'remaining' => max(0, $tickets->where('status', 'PROCESSING')->count() - 2),
-            ],
-            'RESOLVED' => [
-                'title' => 'Đã xử lý',
-                'step' => 'Bước 4 / 5',
-                'count' => $tickets->where('status', 'RESOLVED')->count(),
-                'remaining' => max(0, $tickets->where('status', 'RESOLVED')->count() - 2),
-            ],
-            'CLOSED' => [
-                'title' => 'Đã đóng',
-                'step' => 'Bước 5 / 5',
-                'count' => $tickets->where('status', 'CLOSED')->count(),
-                'remaining' => max(0, $tickets->where('status', 'CLOSED')->count() - 2),
-            ],
-            'CANCELLED' => [
-                'title' => 'Đã hủy',
-                'step' => 'Dừng xử lý · lưu lịch sử',
-                'count' => $tickets->where('status', 'CANCELLED')->count(),
-                'remaining' => max(0, $tickets->where('status', 'CANCELLED')->count() - 2),
-            ],
-        ];
+        $options = $this->ticketService->getFilterOptions();
+        $board = $this->ticketService->getBoardData($request->only([
+            'category',
+            'creator_id',
+            'assignee_id',
+            'apartment_id',
+            'keyword',
+        ]));
 
         return view('tickets.index', [
-            'tickets' => $tickets,
-            'columns' => $columns,
-            'apartments' => $apartments,
-            'staff' => $staff,
-            'creators' => $creators,
+            'tickets' => $board['tickets'],
+            'columns' => $board['columns'],
+            'totalAll' => $board['totalAll'],
+            'totalFiltered' => $board['totalFiltered'],
+            'defaultColumnVisible' => TicketService::DEFAULT_COLUMN_VISIBLE,
+            'apartments' => $options['apartments'],
+            'staff' => $options['staff'],
+            'creators' => $options['creators'],
+            'categories' => $options['categories'],
         ]);
     }
 
     /**
      * Tạo yêu cầu hỗ trợ mới (SCR-TCK-03).
      */
-    public function store(StoreTicketRequest $request): RedirectResponse
+    public function store(StoreTicketRequest $request): JsonResponse|RedirectResponse
     {
-        $dto = TicketDTO::fromStoreRequest($request, auth()->id() ?? 1);
-        $ticket = Ticket::create($dto->toModelArray());
+        $userId = (int) (auth()->id() ?? 1);
+        $dto = TicketDTO::fromStoreRequest($request, $userId);
+        $data = $dto->toModelArray();
+        $data['Category'] = $this->ticketService->normalizeCategory($dto->category);
+        $ticket = Ticket::create($data);
+
+        if ($request->hasFile('attachment')) {
+            $this->ticketService->storeAttachment($ticket, $request->file('attachment'), $userId);
+        }
 
         Cache::forget('dashboard_stats');
 
@@ -188,7 +84,7 @@ class TicketController extends Controller
     /**
      * Cập nhật yêu cầu hỗ trợ.
      */
-    public function update(int $id, UpdateTicketRequest $request): RedirectResponse
+    public function update(int $id, UpdateTicketRequest $request): JsonResponse|RedirectResponse
     {
         $ticket = Ticket::findOrFail($id);
 
@@ -196,11 +92,13 @@ class TicketController extends Controller
         $updateData = [
             'Subject' => $dto->subject,
             'Description' => $dto->description,
-            'Category' => $dto->category,
+            'Category' => $this->ticketService->normalizeCategory($dto->category),
         ];
 
-        if ($request->filled('ApartmentId')) {
-            $updateData['ApartmentId'] = (int) $request->input('ApartmentId');
+        if ($request->has('ApartmentId')) {
+            $updateData['ApartmentId'] = $request->filled('ApartmentId')
+                ? (int) $request->input('ApartmentId')
+                : null;
         }
 
         $ticket->update($updateData);
@@ -258,16 +156,7 @@ class TicketController extends Controller
 
         Cache::forget('dashboard_stats');
 
-        $statusLabels = [
-            'WAITING' => 'Chờ xử lý',
-            'ASSIGNED' => 'Đã giao',
-            'PROCESSING' => 'Đang xử lý',
-            'RESOLVED' => 'Đã xử lý',
-            'CLOSED' => 'Đã đóng',
-            'CANCELLED' => 'Đã hủy',
-        ];
-
-        $newLabel = $statusLabels[$newStatus] ?? $newStatus;
+        $newLabel = $this->ticketService->getStatusLabel($newStatus);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -286,7 +175,7 @@ class TicketController extends Controller
     /**
      * Phân công kỹ thuật viên cho yêu cầu (SCR-TCK-04).
      */
-    public function assign(int $id, AssignTicketRequest $request): RedirectResponse
+    public function assign(int $id, AssignTicketRequest $request): JsonResponse|RedirectResponse
     {
         $ticket = Ticket::findOrFail($id);
 
@@ -326,7 +215,7 @@ class TicketController extends Controller
     /**
      * Xác nhận xử lý hoàn tất yêu cầu (SCR-TCK-05).
      */
-    public function verify(int $id, VerifyTicketRequest $request): RedirectResponse
+    public function verify(int $id, VerifyTicketRequest $request): JsonResponse|RedirectResponse
     {
         $ticket = Ticket::findOrFail($id);
 
@@ -341,6 +230,10 @@ class TicketController extends Controller
             'Status' => $action,
             'ResolvedAt' => in_array($action, ['CLOSED', 'RESOLVED'], true) ? now() : null,
         ]);
+
+        if ($request->hasFile('after_image')) {
+            $this->ticketService->storeAttachment($ticket, $request->file('after_image'), (int) (auth()->id() ?? 1));
+        }
 
         Cache::forget('dashboard_stats');
 
@@ -365,7 +258,7 @@ class TicketController extends Controller
     /**
      * Hủy yêu cầu hỗ trợ (SCR-TCK-06).
      */
-    public function cancel(int $id, CancelTicketRequest $request): RedirectResponse
+    public function cancel(int $id, CancelTicketRequest $request): JsonResponse|RedirectResponse
     {
         $ticket = Ticket::findOrFail($id);
 

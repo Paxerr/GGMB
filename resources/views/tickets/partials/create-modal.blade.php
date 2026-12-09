@@ -39,7 +39,7 @@
             </div>
 
             <!-- Modal Form -->
-            <form method="POST" action="{{ route('tickets.store') }}">
+            <form id="createTicketForm" method="POST" action="{{ route('tickets.store') }}" enctype="multipart/form-data">
                 @csrf
                 <div class="px-6 py-5 space-y-4">
                     <!-- Tiêu đề * -->
@@ -86,12 +86,9 @@
                                     class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                                 >
                                     <option value="" disabled selected>Chọn loại yêu cầu ▾</option>
-                                    <option value="Tài khoản">Tài khoản</option>
-                                    <option value="Phương tiện">Phương tiện</option>
-                                    <option value="Kỹ thuật">Kỹ thuật</option>
-                                    <option value="Hóa đơn">Hóa đơn</option>
-                                    <option value="Phản ánh">Phản ánh</option>
-                                    <option value="Khác">Khác</option>
+                                    @foreach ($categories as $catCode => $catLabel)
+                                        <option value="{{ $catCode }}">{{ $catLabel }}</option>
+                                    @endforeach
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
                             </div>
@@ -124,7 +121,7 @@
 
                     <!-- Người tạo notice box -->
                     <div class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[12.5px] text-[#374151]">
-                        <span class="font-bold text-[#111827]">Người tạo:</span> Nguyễn Minh Quản lý
+                        <span class="font-bold text-[#111827]">Người tạo:</span> {{ auth()->user()?->FullName ?? 'Ban quản lý' }}
                         <p class="text-[11.5px] text-[#6B7280] mt-0.5">
                             Tạo thành công ở trạng thái Chờ xử lý; thông báo đến bộ phận tiếp nhận.
                         </p>
@@ -194,6 +191,11 @@
         const panel = document.getElementById('createTicketPanel');
 
         if (!modal || !backdrop || !panel) return;
+
+        const imgBox = document.getElementById('createTicketImgPreviewBox');
+        const fileLabel = document.getElementById('createTicketFileLabel');
+        if (imgBox) imgBox.innerHTML = '<span class="text-[10px] font-bold text-[#6B7280] uppercase">ẢNH</span>';
+        if (fileLabel) fileLabel.textContent = 'Chưa có tệp được chọn.';
 
         modal.classList.remove('hidden');
         requestAnimationFrame(() => {

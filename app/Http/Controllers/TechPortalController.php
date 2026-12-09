@@ -14,6 +14,7 @@ use App\Models\MeterReading;
 use App\Models\Ticket;
 use App\Models\TicketResponse;
 use App\Models\User;
+use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,7 +85,7 @@ class TechPortalController extends Controller
     /**
      * Gửi kết quả xử lý công việc kỹ thuật.
      */
-    public function taskComplete(CompleteTaskRequest $request, string|int $id): RedirectResponse|JsonResponse
+    public function taskComplete(CompleteTaskRequest $request, string|int $id, TicketService $ticketService): RedirectResponse|JsonResponse
     {
         $tech = $this->getCurrentTech();
         $ticket = Ticket::where('IsDeleted', false)->findOrFail((int) $id);
@@ -103,6 +104,10 @@ class TechPortalController extends Controller
                 'Content' => $dto->content,
                 'CreatedAt' => now(),
             ]);
+        }
+
+        if ($request->hasFile('result_image')) {
+            $ticketService->storeAttachment($ticket, $request->file('result_image'), $tech->UserId);
         }
 
         Cache::forget('dashboard_stats');

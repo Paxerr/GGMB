@@ -9,8 +9,13 @@ use App\Models\Floor;
 use App\Models\Invoice;
 use App\Models\Notification;
 use App\Models\Ticket;
+use App\Models\TicketAssignment;
+use App\Models\TicketAttachment;
+use App\Models\TicketResponse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TicketAndNotificationTest extends TestCase
@@ -272,6 +277,134 @@ class TicketAndNotificationTest extends TestCase
         $resCancel->assertStatus(422);
         $resCancel->assertJson([
             'success' => false,
+        ]);
+    }
+
+    public function test_tickets_index_filters_and_loads_real_attachments_and_responses(): void
+    {
+        $apartment = Apartment::firstOrFail();
+        $resident = User::factory()->create([
+            'FullName' => 'Lê Minh Cư Dân',
+            'Role' => 'RESIDENT',
+            'Status' => 'ACTIVE',
+        ]);
+        $tech = User::factory()->create([
+            'FullName' => 'Phạm Kỹ Thuật',
+            'Role' => 'TECHNICIAN',
+            'Status' => 'ACTIVE',
+        ]);
+
+        $techTicket = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'ApartmentId' => $apartment->ApartmentId,
+            'Subject' => 'Hỏng khóa cửa hành lang',
+            'Description' => 'Khóa từ bị lỗi không nhận thẻ.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'PROCESSING',
+            'IsDeleted' => false,
+        ]);
+
+        TicketAssignment::create([
+            'TicketId' => $techTicket->TicketId,
+            'AssignedToUserId' => $tech->UserId,
+            'AssignedAt' => now(),
+        ]);
+
+        TicketAttachment::create([
+            'TicketId' => $techTicket->TicketId,
+            'FileName' => 'khoa-cua-hong.jpg',
+            'FilePath' => '/demo/tickets/khoa-cua-hong.jpg',
+            'ContentType' => 'image/jpeg',
+            'FileSize' => 45056,
+            'UploadedByUserId' => $resident->UserId,
+            'UploadedAt' => now(),
+            'IsDeleted' => false,
+        ]);
+
+        TicketResponse::create([
+            'TicketId' => $techTicket->TicketId,
+            'RespondedByUserId' => $tech->UserId,
+            'Content' => 'Đã kiểm tra ổ khóa và đặt linh kiện thay thế.',
+            'CreatedAt' => now(),
+        ]);
+
+        $unassignedTicket = Ticket::create([
+            'CreatedByUserId' => $this->user->UserId,
+            'ApartmentId' => null,
+            'Subject' => 'Hỏi thủ tục đổi mật khẩu',
+            'Description' => 'Cần hỗ trợ đặt lại mật khẩu cổng cư dân.',
+            'Category' => 'ACCOUNT',
+            'Status' => 'WAITING',
+            'IsDeleted' => false,
+        ]);
+
+        // Lọc theo danh mục tiếng Việt khớp với mã DB TECHNICAL
+        $byCategoryVi = $this->actingAs($this->user)->get(route('tickets.index', ['category' => 'Kỹ thuật']));
+        $byCategoryVi->assertStatus(200);
+        $byCategoryVi->assertSee('Hỏng khóa cửa hành lang');
+        $byCategoryVi->assertDontSee('Hỏi thủ tục đổi mật khẩu');
+        $byCategoryVi->assertSee('khoa-cua-hong.jpg');
+        $byCategoryVi->assertSee('Đã kiểm tra ổ khóa và đặt linh kiện thay thế.', false);
+        $byCategoryVi->assertDontSee('minh-chung-10.jpg');
+
+        // Lọc phiếu chưa phân công
+        $byUnassigned = $this->actingAs($this->user)->get(route('tickets.index', ['assignee_id' => 'UNASSIGNED']));
+        $byUnassigned->assertStatus(200);
+        $byUnassigned->assertSee('Hỏi thủ tục đổi mật khẩu');
+        $byUnassigned->assertDontSee('Hỏng khóa cửa hành lang');
+
+        // Tìm theo mã phiếu (#id) và số căn hộ
+        $byKeywordId = $this->actingAs($this->user)->get(route('tickets.index', ['keyword' => "#{$unassignedTicket->TicketId}"]));
+        $byKeywordId->assertStatus(200);
+        $byKeywordId->assertSee('Hỏi thủ tục đổi mật khẩu');
+        $byKeywordId->assertDontSee('Hỏng khóa cửa hành lang');
+
+        $byApartment = $this->actingAs($this->user)->get(route('tickets.index', ['apartment_id' => $apartment->ApartmentId]));
+        $byApartment->assertStatus(200);
+        $byApartment->assertSee('Hỏng khóa cửa hành lang');
+        $byApartment->assertDontSee('Hỏi thủ tục đổi mật khẩu');
+    }
+
+    public function test_ticket_store_and_verify_persist_uploaded_images_and_render_in_index(): void
+    {
+        Storage::fake('public');
+
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $upload = UploadedFile::fake()->createWithContent('anh-su-co.png', $tinyPng);
+
+        $storeRes = $this->actingAs($this->user)->post(route('tickets.store'), [
+            'Subject' => 'Rò rỉ ống nước trần nhà',
+            'Description' => 'Nước nhỏ giọt ở phòng tắm.',
+            'Category' => 'TECHNICAL',
+            'attachment' => $upload,
+        ]);
+
+        $storeRes->assertRedirect(route('tickets.index'));
+
+        $ticket = Ticket::where('Subject', 'Rò rỉ ống nước trần nhà')->firstOrFail();
+        $attachment = TicketAttachment::where('TicketId', $ticket->TicketId)->first();
+
+        $this->assertNotNull($attachment);
+        $this->assertSame('anh-su-co.png', $attachment->FileName);
+        $this->assertStringStartsWith("/storage/tickets/{$ticket->TicketId}/", $attachment->FilePath);
+        Storage::disk('public')->assertExists(ltrim(str_replace('/storage/', '', $attachment->FilePath), '/'));
+
+        $indexRes = $this->actingAs($this->user)->get(route('tickets.index'));
+        $indexRes->assertStatus(200);
+        $indexRes->assertSee('anh-su-co.png');
+        $indexRes->assertSee($attachment->FilePath, false);
+
+        // Kiểm tra thêm upload ảnh nghiệm thu (after_image)
+        $afterUpload = UploadedFile::fake()->createWithContent('anh-sau-sua.png', $tinyPng);
+        $verifyRes = $this->actingAs($this->user)->post(route('tickets.verify', $ticket->TicketId), [
+            'action' => 'CLOSE',
+            'after_image' => $afterUpload,
+        ]);
+
+        $verifyRes->assertRedirect(route('tickets.index'));
+        $this->assertDatabaseHas('TicketAttachment', [
+            'TicketId' => $ticket->TicketId,
+            'FileName' => 'anh-sau-sua.png',
         ]);
     }
 }

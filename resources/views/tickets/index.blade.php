@@ -30,6 +30,13 @@
     </div>
 
     <!-- Filter Bar -->
+    @php
+        $hasActiveFilters = request()->filled('keyword')
+            || request()->filled('category')
+            || request()->filled('creator_id')
+            || request()->filled('assignee_id')
+            || request()->filled('apartment_id');
+    @endphp
     <form method="GET" action="{{ route('tickets.index') }}" class="bg-white border border-[#E5E7EB] rounded-[14px] p-4 flex flex-wrap items-center gap-3 shadow-none">
         <!-- Từ khóa -->
         <div class="flex-1 min-w-[200px]">
@@ -41,7 +48,7 @@
                 id="filterKeyword"
                 name="keyword"
                 value="{{ request('keyword') }}"
-                placeholder="Tìm tiêu đề, mô tả..."
+                placeholder="Tìm mã phiếu, tiêu đề, căn hộ, cư dân..."
                 class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
             />
         </div>
@@ -54,8 +61,8 @@
             <div class="relative">
                 <select id="filterCategory" name="category" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
                     <option value="">Tất cả nhóm yêu cầu</option>
-                    @foreach (['Tài khoản', 'Phương tiện', 'Xe', 'Kỹ thuật', 'Hóa đơn', 'Phản ánh', 'Khác'] as $cat)
-                        <option value="{{ $cat }}" {{ request('category') === $cat ? 'selected' : '' }}>{{ $cat }}</option>
+                    @foreach ($categories as $catCode => $catLabel)
+                        <option value="{{ $catCode }}" {{ strtoupper((string) request('category')) === $catCode || request('category') === $catLabel ? 'selected' : '' }}>{{ $catLabel }}</option>
                     @endforeach
                 </select>
             </div>
@@ -84,6 +91,7 @@
             <div class="relative">
                 <select id="filterAssignee" name="assignee_id" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
                     <option value="">Tất cả người phụ trách</option>
+                    <option value="UNASSIGNED" {{ request('assignee_id') === 'UNASSIGNED' ? 'selected' : '' }}>Chưa phân công</option>
                     @foreach ($staff as $s)
                         <option value="{{ $s->UserId }}" {{ request('assignee_id') == $s->UserId ? 'selected' : '' }}>{{ $s->UserId }} · {{ $s->FullName }}</option>
                     @endforeach
@@ -105,6 +113,15 @@
                 </select>
             </div>
         </div>
+
+        @if ($hasActiveFilters)
+            <a
+                href="{{ route('tickets.index') }}"
+                class="h-[40px] px-3.5 inline-flex items-center justify-center rounded-[8px] border border-[#E5E7EB] bg-[#F8FAF8] hover:bg-[#E4EFE9] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors shrink-0"
+            >
+                Xóa lọc
+            </a>
+        @endif
     </form>
 
     <!-- Workflow Description & Stage Indicator -->
@@ -124,7 +141,8 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5 items-start">
         @foreach ($columns as $statusKey => $col)
             @php
-                $colTickets = $tickets->where('status', $statusKey);
+                $colTickets = $col['items'] ?? $tickets->where('status', $statusKey)->values();
+                $visibleLimit = $defaultColumnVisible ?? 5;
             @endphp
             <div
                 class="ticket-column-wrapper bg-[#F9FBFA] border border-[#E5E7EB] rounded-[14px] flex flex-col min-h-[460px] overflow-hidden transition-all duration-150"
@@ -162,15 +180,17 @@
                     class="ticket-column-body p-2.5 space-y-2.5 flex-1 min-h-[380px] transition-all rounded-b-[14px]"
                     data-column-status="{{ $statusKey }}"
                 >
-                    @foreach ($colTickets as $ticket)
+                    @forelse ($colTickets as $cardIdx => $ticket)
                         @php
                             $ticketsMap[$ticket->id] = (array) $ticket;
+                            $isOverflowCard = $cardIdx >= $visibleLimit;
                         @endphp
                         <div
-                            class="ticket-card bg-white border border-[#E5E7EB] hover:border-[#0E4D3C]/60 rounded-[11px] p-3 shadow-2xs hover:shadow-[0_8px_20px_-6px_rgba(14,77,60,0.12)] hover:-translate-y-0.5 transition-all duration-200 cursor-grab active:cursor-grabbing select-none group relative"
+                            class="ticket-card {{ $isOverflowCard ? 'hidden ticket-overflow-card' : '' }} bg-white border border-[#E5E7EB] hover:border-[#0E4D3C]/60 rounded-[11px] p-3 shadow-2xs hover:shadow-[0_8px_20px_-6px_rgba(14,77,60,0.12)] hover:-translate-y-0.5 transition-all duration-200 cursor-grab active:cursor-grabbing select-none group relative"
                             draggable="true"
                             data-ticket-id="{{ $ticket->id }}"
                             data-status="{{ $ticket->status }}"
+                            data-overflow="{{ $isOverflowCard ? '1' : '0' }}"
                             onclick="handleTicketCardClick(event, {{ $ticket->id }})"
                         >
                             <!-- Card Header: Drag Handle & Tag & Dropdown options -->
@@ -180,7 +200,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/>
                                     </svg>
                                     <span class="inline-block text-[11px] font-semibold text-[#6B7280] truncate">
-                                        #{{ $ticket->id }} · {{ $ticket->category }}
+                                        #{{ $ticket->id }} · {{ $ticket->category_label ?? $ticket->category }}
                                     </span>
                                 </div>
                                 <div class="relative" onclick="event.stopPropagation()">
@@ -248,31 +268,53 @@
                             </h4>
 
                             <!-- Card Middle: Căn hộ · Tạo bởi -->
-                            <div class="mt-2 text-[11.5px] text-[#6B7280]">
-                                Căn {{ $ticket->apartment }} · tạo bởi {{ explode(' · ', $ticket->creator ?? '')[0] ?: ($ticket->creator_name ?? '10') }}
+                            <div class="mt-2 text-[11.5px] text-[#6B7280] truncate">
+                                Căn {{ $ticket->apartment }} · {{ $ticket->creator_name ?? 'Cư dân' }}
                             </div>
 
                             <!-- Card Bottom: Ngày / Người phụ trách -->
-                            <div class="mt-1.5 pt-1.5 border-t border-[#F3F4F6] flex items-center justify-between text-[11px] text-[#9CA3AF]">
-                                <span>{{ \Illuminate\Support\Str::substr($ticket->created_at, 0, 5) }}</span>
-                                <span class="font-medium text-[#374151]">
-                                    @if ($ticket->assignee)
-                                        Giao: {{ explode(' · ', $ticket->assignee)[0] }}
+                            <div class="mt-1.5 pt-1.5 border-t border-[#F3F4F6] flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
+                                <span class="flex items-center gap-1.5 shrink-0">
+                                    <span>{{ \Illuminate\Support\Str::substr($ticket->created_at, 0, 5) }}</span>
+                                    @if (($ticket->attachments_count ?? 0) > 0)
+                                        <span title="{{ $ticket->attachments_count }} tệp đính kèm" class="text-[#6B7280]">📎 {{ $ticket->attachments_count }}</span>
+                                    @endif
+                                    @if (($ticket->responses_count ?? 0) > 0)
+                                        <span title="{{ $ticket->responses_count }} phản hồi" class="text-[#6B7280]">💬 {{ $ticket->responses_count }}</span>
+                                    @endif
+                                </span>
+                                <span class="font-medium text-[#374151] truncate">
+                                    @if ($ticket->assignee_name ?? null)
+                                        {{ $ticket->assignee_name }}
+                                    @elseif ($ticket->assignee)
+                                        {{ $ticket->assignee }}
                                     @else
                                         Chưa phân công
                                     @endif
                                 </span>
                             </div>
                         </div>
-                    @endforeach
+                    @empty
+                        <div class="py-10 px-3 text-center text-[12px] text-[#9CA3AF] border border-dashed border-[#E5E7EB] rounded-[10px]">
+                            Chưa có phiếu ở trạng thái này
+                        </div>
+                    @endforelse
                 </div>
 
                 <!-- Column Footer -->
-                <div class="p-2.5 text-center border-t border-[#E5E7EB] bg-white">
-                    <span class="text-[12px] font-semibold text-[#0E4D3C] hover:underline cursor-pointer">
-                        Xem {{ $col['remaining'] }} phiếu còn lại
-                    </span>
-                </div>
+                @if ($col['remaining'] > 0)
+                    <div class="p-2.5 text-center border-t border-[#E5E7EB] bg-white">
+                        <button
+                            type="button"
+                            onclick="toggleColumnOverflow('{{ $statusKey }}', this)"
+                            data-expanded="false"
+                            data-remaining="{{ $col['remaining'] }}"
+                            class="text-[12px] font-semibold text-[#0E4D3C] hover:underline cursor-pointer"
+                        >
+                            Xem {{ $col['remaining'] }} phiếu còn lại
+                        </button>
+                    </div>
+                @endif
             </div>
         @endforeach
     </div>
@@ -280,10 +322,8 @@
     <!-- Bottom summary -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
         <div class="text-[13px] text-[#6B7280]">
-            Hiển thị {{ $tickets->count() }} yêu cầu · Chọn yêu cầu để xem chi tiết
+            Hiển thị <span class="font-semibold text-[#111827]">{{ $totalFiltered ?? $tickets->count() }}</span> / {{ $totalAll ?? $tickets->count() }} yêu cầu · Chọn thẻ yêu cầu để xem chi tiết
         </div>
-
-        @include('layouts.partials.pagination')
     </div>
 </div>
 
@@ -320,7 +360,7 @@
 </style>
 
 <script>
-    window.ticketsMap = @json($ticketsMap ?? []);
+    window.ticketsMap = @json($ticketsMap ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     window.isDraggingCard = false;
 
     function handleTicketCardClick(e, ticketId) {
@@ -329,6 +369,20 @@
             return;
         }
         openTicketDetailDrawer(ticketId);
+    }
+
+    function toggleColumnOverflow(statusKey, btn) {
+        const colBody = document.querySelector(`.ticket-column-body[data-column-status="${statusKey}"]`);
+        if (!colBody || !btn) return;
+        const expanded = btn.getAttribute('data-expanded') === 'true';
+        const remaining = btn.getAttribute('data-remaining') || '0';
+
+        colBody.querySelectorAll('.ticket-card[data-overflow="1"]').forEach(card => {
+            card.classList.toggle('hidden', expanded);
+        });
+
+        btn.setAttribute('data-expanded', expanded ? 'false' : 'true');
+        btn.textContent = expanded ? `Xem ${remaining} phiếu còn lại` : 'Thu gọn danh sách';
     }
 
     function toggleCardMenu(id) {
