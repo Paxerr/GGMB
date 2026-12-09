@@ -1,4 +1,4 @@
-﻿@extends('layouts.portal', [
+@extends('layouts.portal', [
     'title' => 'Yêu cầu hỗ trợ · GGMB',
     'portalType' => 'resident',
     'activeTab' => 'tickets'
