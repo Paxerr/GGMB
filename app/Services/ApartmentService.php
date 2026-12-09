@@ -170,12 +170,30 @@ class ApartmentService
     /**
      * Thay đổi trạng thái căn hộ.
      */
-    public function updateApartmentStatus(Apartment $apartment, string $newStatus): Apartment
+    public function updateApartmentStatus(Apartment $apartment, string $newStatus, bool $confirmEvict = false): Apartment
     {
-        $this->ensureCanLeaveOccupiedStatus($apartment, $newStatus);
-        $this->ensureCanEnterOccupiedStatus($apartment, $newStatus);
+        if ($confirmEvict && $newStatus !== 'OCCUPIED') {
+            DB::transaction(function () use ($apartment, $newStatus): void {
+                $apartment->residents()
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->update([
+                        'Status' => 'INACTIVE',
+                        'EndDate' => now()->toDateString(),
+                    ]);
 
-        $apartment->update(['Status' => $newStatus]);
+                \App\Models\Vehicle::where('ApartmentId', $apartment->ApartmentId)->delete();
+
+                $this->ensureCanLeaveOccupiedStatus($apartment, $newStatus);
+                $apartment->update(['Status' => $newStatus]);
+            });
+        } else {
+            $this->ensureCanLeaveOccupiedStatus($apartment, $newStatus);
+            $this->ensureCanEnterOccupiedStatus($apartment, $newStatus);
+
+            $apartment->update(['Status' => $newStatus]);
+        }
+
         Cache::forget('dashboard_stats');
 
         return $apartment;

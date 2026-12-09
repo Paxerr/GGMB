@@ -356,6 +356,7 @@ class ResidentController extends Controller
 
                     if (! $stillOccupied) {
                         Apartment::where('ApartmentId', $residency->ApartmentId)->update(['Status' => 'VACANT']);
+                        \App\Models\Vehicle::where('ApartmentId', $residency->ApartmentId)->delete();
                     }
                 }
             } elseif ($apartmentId !== null) {
