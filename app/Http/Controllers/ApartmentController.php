@@ -163,7 +163,8 @@ class ApartmentController extends Controller
     public function updateStatus(UpdateApartmentStatusRequest $request, Apartment $apartment): RedirectResponse|JsonResponse
     {
         $newStatus = (string) $request->validated('Status');
-        $apartment = $this->apartmentService->updateApartmentStatus($apartment, $newStatus);
+        $confirmEvict = $request->boolean('confirm_evict');
+        $apartment = $this->apartmentService->updateApartmentStatus($apartment, $newStatus, $confirmEvict);
         $message = "Đã thay đổi trạng thái căn hộ {$apartment->ApartmentNumber} thành {$newStatus}.";
 
         if ($request->expectsJson() || $request->ajax()) {
