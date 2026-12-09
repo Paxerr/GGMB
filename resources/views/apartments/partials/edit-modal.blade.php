@@ -388,13 +388,57 @@
         }
     }
 
+    function openApartmentDetachConfirm(title, message) {
+        return new Promise((resolve) => {
+            let modal = document.getElementById('apartmentDetachConfirmModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'apartmentDetachConfirmModal';
+                modal.className = 'fixed inset-0 z-[120] hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4';
+                modal.innerHTML = `
+                    <div class="w-full max-w-[420px] bg-white border border-[#E5E7EB] rounded-[16px] shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+                        <div class="px-5 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] flex items-center justify-between">
+                            <h3 id="apartmentDetachConfirmTitle" class="text-[16px] font-bold text-[#111827]">Xác nhận thao tác</h3>
+                            <button type="button" id="apartmentDetachConfirmClose" class="text-[22px] leading-none text-[#6B7280] hover:text-[#111827] cursor-pointer">&times;</button>
+                        </div>
+                        <div class="p-5 text-[13.5px] text-[#374151]" id="apartmentDetachConfirmMessage"></div>
+                        <div class="px-5 py-3.5 bg-[#F8FAF8] border-t border-[#E5E7EB] flex items-center justify-end gap-2.5">
+                            <button type="button" id="apartmentDetachConfirmCancel" class="h-[36px] px-4 rounded-[8px] border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[13px] font-semibold text-[#374151] cursor-pointer">Hủy</button>
+                            <button type="button" id="apartmentDetachConfirmOk" class="h-[36px] px-4 rounded-[8px] bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold cursor-pointer">Xác nhận</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+
+            document.getElementById('apartmentDetachConfirmTitle').textContent = title;
+            document.getElementById('apartmentDetachConfirmMessage').textContent = message;
+
+            const cleanup = (result) => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                resolve(result);
+            };
+
+            document.getElementById('apartmentDetachConfirmOk').onclick = () => cleanup(true);
+            document.getElementById('apartmentDetachConfirmCancel').onclick = () => cleanup(false);
+            document.getElementById('apartmentDetachConfirmClose').onclick = () => cleanup(false);
+            modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        });
+    }
+
     async function removeApartmentResident(apartmentId, residentId, btn) {
-        if (!confirm('Xác nhận khai trừ cư dân này khỏi căn hộ?')) return;
+        const ok = await openApartmentDetachConfirm('Xác nhận khai trừ cư dân', 'Bạn có chắc chắn muốn khai trừ cư dân này khỏi căn hộ?');
+        if (!ok) return;
         await executeApartmentDetach(`/apartments/${apartmentId}/residents/${residentId}`, btn, 'editModalResidentsList', 'Chưa có cư dân liên kết');
     }
 
     async function removeApartmentVehicle(apartmentId, vehicleId, btn) {
-        if (!confirm('Xác nhận khai trừ phương tiện này khỏi căn hộ?')) return;
+        const ok = await openApartmentDetachConfirm('Xác nhận khai trừ phương tiện', 'Bạn có chắc chắn muốn khai trừ phương tiện này khỏi căn hộ?');
+        if (!ok) return;
         await executeApartmentDetach(`/apartments/${apartmentId}/vehicles/${vehicleId}`, btn, 'editModalVehiclesList', 'Không có phương tiện đăng ký');
     }
 
