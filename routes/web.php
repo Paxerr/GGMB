@@ -132,6 +132,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/', [ResidentPortalController::class, 'dashboard'])->name('dashboard');
         Route::get('/invoices', [ResidentPortalController::class, 'invoices'])->name('invoices');
         Route::get('/tickets', [ResidentPortalController::class, 'tickets'])->name('tickets');
+        Route::get('/tickets/create', [ResidentPortalController::class, 'ticketCreate'])->name('tickets.create');
         Route::post('/tickets', [ResidentPortalController::class, 'ticketStore'])->name('tickets.store');
         Route::get('/tickets/{id}', [ResidentPortalController::class, 'ticketShow'])->name('tickets.show');
         Route::post('/tickets/{id}/reply', [ResidentPortalController::class, 'ticketReply'])->name('tickets.reply');

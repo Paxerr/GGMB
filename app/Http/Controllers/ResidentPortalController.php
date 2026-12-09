@@ -135,11 +135,31 @@ class ResidentPortalController extends Controller
             ->orderByDesc('TicketId')
             ->get();
 
-        return view('portal.tickets.create', [
+        return view('portal.tickets.index', [
             'user' => $user,
             'apartment' => $activeResidency?->apartment,
             'apartmentId' => $activeResidency?->ApartmentId,
             'myTickets' => $myTickets,
+        ]);
+    }
+
+    /**
+     * Form tạo yêu cầu hỗ trợ mới.
+     */
+    public function ticketCreate(): View
+    {
+        $user = $this->getCurrentResident();
+
+        $activeResidency = ApartmentResident::with('apartment.floor.building')
+            ->where('UserId', $user->UserId)
+            ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
+            ->first();
+
+        return view('portal.tickets.create', [
+            'user' => $user,
+            'apartment' => $activeResidency?->apartment,
+            'apartmentId' => $activeResidency?->ApartmentId,
         ]);
     }
 
