@@ -41,6 +41,19 @@
             @method('PUT')
 
             <div class="px-6 py-5 space-y-4 max-h-[calc(85vh-150px)] overflow-y-auto">
+                <!-- Tên tài khoản -->
+                <div>
+                    <label for="edit_resident_username" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        Tên tài khoản
+                    </label>
+                    <input
+                        type="text"
+                        id="edit_resident_username"
+                        readonly
+                        class="w-full h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] font-mono text-[#6B7280] cursor-not-allowed focus:outline-none"
+                    />
+                </div>
+
                 <!-- Hàng 1: Họ và tên & Mật khẩu mới -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -163,6 +176,7 @@
             subtitle.textContent = `${data.fullName} · Tài khoản: ${data.userName || '—'}`;
         }
 
+        document.getElementById('edit_resident_username').value = data.userName || '';
         document.getElementById('edit_resident_full_name').value = data.fullName || '';
         document.getElementById('edit_resident_password').value = '';
         document.getElementById('edit_resident_phone').value = data.phone || '';
