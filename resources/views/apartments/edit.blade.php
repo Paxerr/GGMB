@@ -218,8 +218,50 @@
 </div>
 
 <script>
+    function openStandaloneDetachConfirm(message) {
+        return new Promise((resolve) => {
+            let modal = document.getElementById('standaloneDetachConfirmModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'standaloneDetachConfirmModal';
+                modal.className = 'fixed inset-0 z-[120] hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4';
+                modal.innerHTML = `
+                    <div class="w-full max-w-[420px] bg-white border border-[#E5E7EB] rounded-[16px] shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+                        <div class="px-5 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] flex items-center justify-between">
+                            <h3 class="text-[16px] font-bold text-[#111827]">Xác nhận khai trừ</h3>
+                            <button type="button" id="standaloneDetachConfirmClose" class="text-[22px] leading-none text-[#6B7280] hover:text-[#111827] cursor-pointer">&times;</button>
+                        </div>
+                        <div class="p-5 text-[13.5px] text-[#374151]" id="standaloneDetachConfirmMessage"></div>
+                        <div class="px-5 py-3.5 bg-[#F8FAF8] border-t border-[#E5E7EB] flex items-center justify-end gap-2.5">
+                            <button type="button" id="standaloneDetachConfirmCancel" class="h-[36px] px-4 rounded-[8px] border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[13px] font-semibold text-[#374151] cursor-pointer">Hủy</button>
+                            <button type="button" id="standaloneDetachConfirmOk" class="h-[36px] px-4 rounded-[8px] bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold cursor-pointer">Xác nhận</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+
+            document.getElementById('standaloneDetachConfirmMessage').textContent = message;
+
+            const cleanup = (result) => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                resolve(result);
+            };
+
+            document.getElementById('standaloneDetachConfirmOk').onclick = () => cleanup(true);
+            document.getElementById('standaloneDetachConfirmCancel').onclick = () => cleanup(false);
+            document.getElementById('standaloneDetachConfirmClose').onclick = () => cleanup(false);
+            modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        });
+    }
+
     async function detachFromStandaloneEdit(url, btn) {
-        if (!confirm('Xác nhận khai trừ khỏi căn hộ này?')) return;
+        const ok = await openStandaloneDetachConfirm('Bạn có chắc chắn muốn khai trừ khỏi căn hộ này?');
+        if (!ok) return;
         if (btn) btn.disabled = true;
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -235,11 +277,11 @@
                 window.location.reload();
             } else {
                 const data = await res.json().catch(() => ({}));
-                alert(data.message || 'Thao tác không thành công.');
+                if (window.showToast) window.showToast(data.message || 'Thao tác không thành công.', 'error');
                 if (btn) btn.disabled = false;
             }
         } catch (err) {
-            alert('Lỗi kết nối máy chủ.');
+            if (window.showToast) window.showToast('Lỗi kết nối máy chủ.', 'error');
             if (btn) btn.disabled = false;
         }
     }
