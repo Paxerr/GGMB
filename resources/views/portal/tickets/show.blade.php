@@ -5,6 +5,40 @@
 ])
 
 @section('content')
+@php
+    $categoryLabelMap = [
+        'TECHNICAL' => 'Kỹ thuật & Sửa chữa',
+        'Kỹ thuật' => 'Kỹ thuật & Sửa chữa',
+        'VEHICLE' => 'Phương tiện & Thẻ xe',
+        'Phương tiện' => 'Phương tiện & Thẻ xe',
+        'Xe' => 'Phương tiện & Thẻ xe',
+        'BILLING' => 'Hóa đơn & Phí',
+        'Hóa đơn' => 'Hóa đơn & Phí',
+        'ACCOUNT' => 'Tài khoản & Hồ sơ',
+        'Tài khoản' => 'Tài khoản & Hồ sơ',
+        'COMPLAINT' => 'Phản ánh & Nội quy',
+        'Phản ánh' => 'Phản ánh & Nội quy',
+        'OTHER' => 'Tiện ích & Khác',
+        'Khác' => 'Tiện ích & Khác',
+    ];
+
+    $statusConfig = [
+        'WAITING' => ['step' => 1, 'label' => 'Chờ xử lý', 'badge' => 'bg-[#E4EFE9] text-[#0E4D3C]', 'progressText' => 'Bước 1 / 4 · Chờ tiếp nhận'],
+        'ASSIGNED' => ['step' => 2, 'label' => 'Đã giao xử lý', 'badge' => 'bg-sky-50 text-sky-700', 'progressText' => 'Bước 2 / 4 · Đã phân công'],
+        'PROCESSING' => ['step' => 3, 'label' => 'Đang xử lý', 'badge' => 'bg-amber-50 text-amber-700', 'progressText' => 'Bước 3 / 4 · Đang thực hiện'],
+        'RESOLVED' => ['step' => 4, 'label' => 'Đã xử lý', 'badge' => 'bg-emerald-50 text-emerald-700', 'progressText' => 'Bước 4 / 4 · Hoàn tất xử lý'],
+        'CLOSED' => ['step' => 4, 'label' => 'Đã đóng', 'badge' => 'bg-gray-100 text-gray-600', 'progressText' => 'Bước 4 / 4 · Đã nghiệm thu & đóng'],
+        'CANCELLED' => ['step' => 0, 'label' => 'Đã hủy', 'badge' => 'bg-rose-50 text-rose-700', 'progressText' => 'Phiếu đã hủy'],
+    ];
+
+    $ticketId = $ticket->TicketId ?? ($id ?? 1);
+    $stCode = $ticket->Status ?? 'WAITING';
+    $st = $statusConfig[$stCode] ?? $statusConfig['WAITING'];
+    $currentStep = $st['step'];
+    $catLabel = $categoryLabelMap[$ticket->Category ?? ''] ?? ($ticket->Category ?? 'Hỗ trợ');
+    $assigneeName = $ticket->assignment?->assignedTo?->FullName;
+@endphp
+
 <div class="space-y-8 sm:space-y-10">
     <!-- Subtitle & Page Heading -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -12,14 +46,14 @@
             <div class="text-[12.5px] font-semibold text-[#6B7280] mb-1.5 flex items-center gap-1.5">
                 <a href="{{ route('portal.tickets') }}" class="hover:text-[#0E4D3C] transition-colors">Yêu cầu hỗ trợ</a>
                 <span>/</span>
-                <span class="text-[#111827]">Chi tiết #{{ $id ?? 1 }}</span>
+                <span class="text-[#111827]">Chi tiết #{{ $ticketId }}</span>
             </div>
             <h1 class="text-[26px] font-bold text-[#111827] tracking-tight">
                 Chi tiết yêu cầu và phản hồi
             </h1>
             <span class="sr-only">Chi tiết yêu cầu của tôi</span>
             <p class="mt-1.5 text-[13.5px] text-[#6B7280]">
-                #{{ $id ?? 1 }} · Không xem được thông báo phí
+                #{{ $ticketId }} · {{ $ticket->Subject ?? 'Yêu cầu hỗ trợ' }}
             </p>
         </div>
 
@@ -32,41 +66,40 @@
     <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-6 sm:p-7 shadow-2xs">
         <div class="flex items-center justify-between mb-4">
             <div class="text-[12px] font-bold text-[#6B7280] uppercase tracking-wider">Tiến trình xử lý</div>
-            <span class="text-[12px] font-semibold text-[#0E4D3C] bg-[#E4EFE9] px-2.5 py-0.5 rounded-full">
-                Bước 2 / 4 · Đang xử lý
+            <span class="text-[12px] font-semibold px-2.5 py-0.5 rounded-full {{ $st['badge'] }}">
+                {{ $st['progressText'] }}
             </span>
         </div>
 
         <!-- 4-Stage Segmented Bar -->
         <div class="grid grid-cols-4 gap-2.5 mb-4">
-            <div class="h-2 rounded-full bg-[#0E4D3C]"></div>
-            <div class="h-2 rounded-full bg-[#0E4D3C]"></div>
-            <div class="h-2 rounded-full bg-gray-200"></div>
-            <div class="h-2 rounded-full bg-gray-200"></div>
+            @for ($step = 1; $step <= 4; $step++)
+                <div class="h-2 rounded-full {{ $currentStep >= $step ? 'bg-[#0E4D3C]' : 'bg-gray-200' }}"></div>
+            @endfor
         </div>
 
         <div class="grid grid-cols-4 gap-2 text-[12px]">
-            <div>
+            <div class="{{ $currentStep >= 1 ? '' : 'opacity-50' }}">
                 <div class="font-bold text-[#0E4D3C] flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                     <span>Tiếp nhận</span>
                 </div>
-                <div class="text-[11px] text-[#6B7280] mt-1">02/02/2026</div>
-            </div>
-            <div>
-                <div class="font-bold text-[#0E4D3C] flex items-center gap-1">
-                    <span class="w-2 h-2 rounded-full bg-[#0E4D3C] animate-pulse"></span>
-                    <span>Phân công</span>
+                <div class="text-[11px] text-[#6B7280] mt-1">
+                    {{ $ticket->CreatedAt ? \Carbon\Carbon::parse($ticket->CreatedAt)->format('d/m/Y') : '—' }}
                 </div>
-                <div class="text-[11px] text-[#6B7280] mt-1">Đang xử lý</div>
             </div>
-            <div class="opacity-50">
-                <div class="font-medium text-[#6B7280]">Thực hiện</div>
-                <div class="text-[11px] text-[#9CA3AF] mt-1">Chờ xử lý</div>
+            <div class="{{ $currentStep >= 2 ? '' : 'opacity-50' }}">
+                <div class="{{ $currentStep >= 2 ? 'font-bold text-[#0E4D3C]' : 'font-medium text-[#6B7280]' }}">Phân công</div>
+                <div class="text-[11px] text-[#6B7280] mt-1">{{ $assigneeName ? $assigneeName : 'Chờ phân công' }}</div>
             </div>
-            <div class="opacity-50">
-                <div class="font-medium text-[#6B7280]">Hoàn thành</div>
-                <div class="text-[11px] text-[#9CA3AF] mt-1">Nghiệm thu</div>
+            <div class="{{ $currentStep >= 3 ? '' : 'opacity-50' }}">
+                <div class="{{ $currentStep >= 3 ? 'font-bold text-[#0E4D3C]' : 'font-medium text-[#6B7280]' }}">Thực hiện</div>
+                <div class="text-[11px] text-[#6B7280] mt-1">{{ $currentStep >= 3 ? 'Đang xử lý' : 'Chờ xử lý' }}</div>
+            </div>
+            <div class="{{ $currentStep >= 4 ? '' : 'opacity-50' }}">
+                <div class="{{ $currentStep >= 4 ? 'font-bold text-[#0E4D3C]' : 'font-medium text-[#6B7280]' }}">Hoàn thành</div>
+                <div class="text-[11px] text-[#6B7280] mt-1">
+                    {{ $ticket->ResolvedAt ? \Carbon\Carbon::parse($ticket->ResolvedAt)->format('d/m/Y') : 'Nghiệm thu' }}
+                </div>
             </div>
         </div>
     </div>
@@ -77,28 +110,30 @@
             <h2 class="text-[17px] font-bold text-[#111827]">
                 Thông tin chi tiết
             </h2>
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
-                Chờ xử lý
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-semibold {{ $st['badge'] }}">
+                {{ $st['label'] }}
             </span>
-            <span class="sr-only">Chờ xử lý · Chưa phân công</span>
+            <span class="sr-only">{{ $st['label'] }} · {{ $assigneeName ? 'Phụ trách: '.$assigneeName : 'Chưa phân công' }}</span>
         </div>
 
         <!-- Row 1: Tình trạng & Thông tin yêu cầu -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-6 border-b border-[#F3F4F6] text-[13px]">
-            <div class="p-5.5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB]/60">
-                <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">Người gửi & Căn hộ</div>
+            <div class="p-5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB]/60">
+                <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">Người gửi &amp; Căn hộ</div>
                 <div class="font-bold text-[#111827] mt-1.5 text-[14px]">
-                    Nguyễn An · Căn 0101
+                    {{ $ticket->creator?->FullName ?? 'Cư dân' }} · Căn {{ $ticket->apartment?->ApartmentNumber ?? '—' }}
                 </div>
-                <div class="text-[12px] text-[#6B7280] mt-1">Nhóm: Tài khoản & Hồ sơ</div>
+                <div class="text-[12px] text-[#6B7280] mt-1">Nhóm: {{ $catLabel }}</div>
             </div>
 
-            <div class="p-5.5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB]/60">
+            <div class="p-5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB]/60">
                 <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">Thời gian tiếp nhận</div>
                 <div class="font-bold text-[#111827] mt-1.5 text-[14px]">
-                    02/02/2026 08:30
+                    {{ $ticket->CreatedAt ? \Carbon\Carbon::parse($ticket->CreatedAt)->format('d/m/Y H:i') : '—' }}
                 </div>
-                <div class="text-[12px] text-amber-700 font-medium mt-1">Trạng thái: Chưa phân công</div>
+                <div class="text-[12px] {{ $assigneeName ? 'text-[#0E4D3C]' : 'text-amber-700' }} font-medium mt-1">
+                    Phụ trách: {{ $assigneeName ?? 'Chưa phân công' }}
+                </div>
             </div>
         </div>
 
@@ -107,31 +142,51 @@
             <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">
                 Nội dung yêu cầu
             </div>
-            <div class="p-5.5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB] text-[14px] text-[#111827] leading-relaxed">
-                Không xem được thông báo phí
-            </div>
+            <div class="p-5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB] text-[14px] text-[#111827] leading-relaxed whitespace-pre-line">{{ $ticket->Description }}</div>
         </div>
 
-        <!-- Row 3: Form gửi phản hồi -->
-        <form action="{{ route('portal.tickets.reply', $id ?? 1) }}" method="POST" class="pt-6 border-t border-[#F3F4F6] space-y-5">
-            @csrf
-            <div>
-                <label class="block text-[13px] font-bold text-[#111827] mb-2">
-                    Gửi phản hồi bổ sung cho BQL <span class="text-rose-500">*</span>
-                </label>
-                <textarea name="reply_content" rows="4" required placeholder="Nhập thêm thông tin, mô tả chi tiết hơn hoặc phản hồi cho kỹ thuật viên..." class="w-full p-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none transition-colors shadow-2xs"></textarea>
+        <!-- Lịch sử phản hồi -->
+        @if ($ticket->responses && $ticket->responses->isNotEmpty())
+            <div class="space-y-3 pt-4 border-t border-[#F3F4F6]">
+                <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">
+                    Trao đổi &amp; Phản hồi ({{ $ticket->responses->count() }})
+                </div>
+                <div class="space-y-3">
+                    @foreach ($ticket->responses as $resp)
+                        <div class="p-4 rounded-[12px] border border-[#E5E7EB] bg-[#F8FAF8]">
+                            <div class="flex items-center justify-between text-[12px] mb-1.5">
+                                <span class="font-bold text-[#111827]">{{ $resp->respondedBy?->FullName ?? 'Người dùng' }}</span>
+                                <span class="text-[#6B7280]">{{ $resp->CreatedAt ? \Carbon\Carbon::parse($resp->CreatedAt)->format('d/m/Y H:i') : '' }}</span>
+                            </div>
+                            <div class="text-[13.5px] text-[#374151] whitespace-pre-line">{{ $resp->Content }}</div>
+                        </div>
+                    @endforeach
+                </div>
             </div>
+        @endif
 
-            <!-- Action buttons -->
-            <div class="flex items-center space-x-3 pt-3">
-                <a href="{{ route('portal.tickets') }}" class="px-5 py-2.5 border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FBFA] text-[13px] font-semibold rounded-[10px] transition-colors">
-                    Về yêu cầu của tôi
-                </a>
-                <button type="submit" class="px-6 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[10px] shadow-xs transition-colors cursor-pointer">
-                    Gửi phản hồi
-                </button>
-            </div>
-        </form>
+        <!-- Row 3: Form gửi phản hồi -->
+        @if (! in_array($stCode, ['CLOSED', 'CANCELLED'], true))
+            <form action="{{ route('portal.tickets.reply', $ticketId) }}" method="POST" data-ajax="true" class="pt-6 border-t border-[#F3F4F6] space-y-5">
+                @csrf
+                <div>
+                    <label class="block text-[13px] font-bold text-[#111827] mb-2">
+                        Gửi phản hồi bổ sung cho BQL <span class="text-rose-500">*</span>
+                    </label>
+                    <textarea name="reply_content" rows="4" required placeholder="Nhập thêm thông tin, mô tả chi tiết hơn hoặc phản hồi cho kỹ thuật viên..." class="w-full p-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none transition-colors shadow-2xs"></textarea>
+                </div>
+
+                <!-- Action buttons -->
+                <div class="flex items-center space-x-3 pt-2">
+                    <a href="{{ route('portal.tickets') }}" class="px-5 py-2.5 border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FBFA] text-[13px] font-semibold rounded-[10px] transition-colors">
+                        Về yêu cầu của tôi
+                    </a>
+                    <button type="submit" class="px-6 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[10px] shadow-xs transition-colors cursor-pointer">
+                        Gửi phản hồi
+                    </button>
+                </div>
+            </form>
+        @endif
     </div>
 </div>
 @endsection

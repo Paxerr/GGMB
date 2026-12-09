@@ -43,8 +43,26 @@ class TicketController extends Controller
         $query = Ticket::with(['creator', 'apartment', 'assignment.assignedTo', 'attachments'])
             ->where('IsDeleted', false);
 
+        $categoryAliasGroups = [
+            'ACCOUNT' => ['ACCOUNT', 'Tài khoản', 'Tài khoản & Hồ sơ'],
+            'Tài khoản' => ['ACCOUNT', 'Tài khoản', 'Tài khoản & Hồ sơ'],
+            'VEHICLE' => ['VEHICLE', 'Phương tiện', 'Xe', 'Phương tiện & Thẻ xe'],
+            'Phương tiện' => ['VEHICLE', 'Phương tiện', 'Xe', 'Phương tiện & Thẻ xe'],
+            'Xe' => ['VEHICLE', 'Phương tiện', 'Xe', 'Phương tiện & Thẻ xe'],
+            'TECHNICAL' => ['TECHNICAL', 'Kỹ thuật', 'Kỹ thuật & Sửa chữa'],
+            'Kỹ thuật' => ['TECHNICAL', 'Kỹ thuật', 'Kỹ thuật & Sửa chữa'],
+            'BILLING' => ['BILLING', 'Hóa đơn', 'Hóa đơn & Phí'],
+            'Hóa đơn' => ['BILLING', 'Hóa đơn', 'Hóa đơn & Phí'],
+            'COMPLAINT' => ['COMPLAINT', 'Phản ánh', 'Phản ánh & Nội quy'],
+            'Phản ánh' => ['COMPLAINT', 'Phản ánh', 'Phản ánh & Nội quy'],
+            'OTHER' => ['OTHER', 'GENERAL', 'Khác', 'Tiện ích & Khác'],
+            'Khác' => ['OTHER', 'GENERAL', 'Khác', 'Tiện ích & Khác'],
+        ];
+
         if ($request->filled('category') && $request->input('category') !== 'ALL') {
-            $query->where('Category', $request->input('category'));
+            $reqCat = (string) $request->input('category');
+            $matchedCats = $categoryAliasGroups[$reqCat] ?? [$reqCat];
+            $query->whereIn('Category', $matchedCats);
         }
 
         if ($request->filled('creator_id')) {
@@ -90,14 +108,27 @@ class TicketController extends Controller
             'CANCELLED' => 'Đã hủy',
         ];
 
-        $tickets = $allTickets->map(function (Ticket $t) use ($stepMap, $statusLabelMap) {
+        $categoryLabelMap = [
+            'ACCOUNT' => 'Tài khoản',
+            'VEHICLE' => 'Phương tiện',
+            'TECHNICAL' => 'Kỹ thuật',
+            'BILLING' => 'Hóa đơn',
+            'COMPLAINT' => 'Phản ánh',
+            'OTHER' => 'Khác',
+            'GENERAL' => 'Khác',
+        ];
+
+        $tickets = $allTickets->map(function (Ticket $t) use ($stepMap, $statusLabelMap, $categoryLabelMap) {
             $assigneeName = $t->assignment?->assignedTo
                 ? "{$t->assignment->assignedTo->UserId} · {$t->assignment->assignedTo->FullName}"
                 : null;
 
+            $rawCat = $t->Category ?? 'Khác';
+
             return (object) [
                 'id' => $t->TicketId,
-                'category' => $t->Category ?? 'Khác',
+                'category' => $categoryLabelMap[$rawCat] ?? $rawCat,
+                'category_code' => $rawCat,
                 'title' => $t->Subject,
                 'description' => $t->Description,
                 'apartment' => $t->apartment?->ApartmentNumber ?? '—',
