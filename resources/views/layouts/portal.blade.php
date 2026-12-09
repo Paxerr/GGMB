@@ -753,6 +753,116 @@
 
     <script>
         (function() {
+            const GGMB_COMPRESSIBLE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+            const GGMB_SAFE_UPLOAD_BYTES = 1.5 * 1024 * 1024;
+            const GGMB_B64_FALLBACK_THRESHOLD = 1.8 * 1024 * 1024;
+            const GGMB_B64_MAX_BYTES = 5.6 * 1024 * 1024;
+            const GGMB_MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+            window.ggmbCompressImageFile = function(file) {
+                return new Promise((resolve) => {
+                    if (!file || !GGMB_COMPRESSIBLE_TYPES.includes(file.type) || file.size <= GGMB_SAFE_UPLOAD_BYTES) {
+                        return resolve(file);
+                    }
+                    const objectUrl = URL.createObjectURL(file);
+                    const img = new Image();
+                    img.onload = function() {
+                        URL.revokeObjectURL(objectUrl);
+                        let w = img.naturalWidth || img.width;
+                        let h = img.naturalHeight || img.height;
+                        const maxDim = 1920;
+                        if (w > maxDim || h > maxDim) {
+                            const ratio = Math.min(maxDim / w, maxDim / h);
+                            w = Math.round(w * ratio);
+                            h = Math.round(h * ratio);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) return resolve(file);
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        canvas.toBlob(function(blob) {
+                            if (!blob || blob.size >= file.size) {
+                                return resolve(file);
+                            }
+                            const baseName = file.name.replace(/\.[^.]+$/, '') || 'attachment';
+                            const optimized = new File([blob], baseName + '.jpg', {
+                                type: 'image/jpeg',
+                                lastModified: Date.now()
+                            });
+                            resolve(optimized);
+                        }, 'image/jpeg', 0.88);
+                    };
+                    img.onerror = function() {
+                        URL.revokeObjectURL(objectUrl);
+                        resolve(file);
+                    };
+                    img.src = objectUrl;
+                });
+            };
+
+            function fileToDataUrl(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Không thể đọc tệp đính kèm.'));
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            async function optimizeInputFiles(input) {
+                if (!input || !input.files || input.files.length === 0 || typeof DataTransfer === 'undefined') return;
+                let changed = false;
+                const dt = new DataTransfer();
+                for (const f of Array.from(input.files)) {
+                    const next = await window.ggmbCompressImageFile(f);
+                    if (next !== f) changed = true;
+                    dt.items.add(next);
+                }
+                if (changed) {
+                    input.files = dt.files;
+                }
+            }
+
+            document.addEventListener('change', function(e) {
+                if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'file') {
+                    optimizeInputFiles(e.target);
+                }
+            });
+
+            window.ggmbBuildUploadFormData = async function(form) {
+                const fileInputs = Array.from(form.querySelectorAll('input[type="file"][name]'));
+                for (const input of fileInputs) {
+                    await optimizeInputFiles(input);
+                }
+
+                const formData = new FormData(form);
+
+                for (const input of fileInputs) {
+                    const file = input.files && input.files[0];
+                    if (!file) continue;
+
+                    if (file.size > GGMB_MAX_FILE_BYTES) {
+                        throw new Error('Dung lượng tệp đính kèm không được vượt quá 10MB.');
+                    }
+
+                    if (file.size > GGMB_B64_FALLBACK_THRESHOLD && file.size <= GGMB_B64_MAX_BYTES) {
+                        const dataUrl = await fileToDataUrl(file);
+                        formData.delete(input.name);
+                        formData.append(`_ggmb_b64_files[${input.name}]`, JSON.stringify({
+                            name: file.name,
+                            type: file.type || 'application/octet-stream',
+                            data: dataUrl
+                        }));
+                    }
+                }
+
+                return formData;
+            };
+
             document.addEventListener('submit', async function(e) {
                 const form = e.target;
                 if (!form || form.tagName !== 'FORM') return;
@@ -789,7 +899,7 @@
                 try {
                     const action = form.action || window.location.href;
                     const method = (form.querySelector('input[name="_method"]')?.value || methodAttr || 'POST').toUpperCase();
-                    const formData = new FormData(form);
+                    const formData = await window.ggmbBuildUploadFormData(form);
                     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
                     const response = await fetch(action, {
