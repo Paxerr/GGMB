@@ -180,9 +180,10 @@
                 $activeResidency = $residencies->firstWhere('Status', 'ACTIVE');
                 $displayResidency = $activeResidency ?? $residencies->sortByDesc('ApartmentResidentId')->first();
 
-                $apartmentNum = $resident->apartment_number
-                    ?? ($displayResidency?->apartment?->ApartmentNumber ?? '—');
                 $isResidentActive = ($resident->residence_status ?? ($activeResidency?->Status ?? ($resident->Status ?? 'INACTIVE'))) === 'ACTIVE';
+                $apartmentNum = $isResidentActive
+                    ? ($resident->apartment_number ?? ($activeResidency?->apartment?->ApartmentNumber ?? '—'))
+                    : '—';
                 $startDate = $resident->StartDate
                     ?? ($displayResidency?->StartDate ? \Carbon\Carbon::parse($displayResidency->StartDate)->format('d/m/Y') : '—');
                 $endDate = $displayResidency?->EndDate
