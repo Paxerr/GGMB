@@ -52,7 +52,7 @@ class InvoiceController extends Controller
         $mappedInvoices = $paginated->getCollection()->map(function (Invoice $inv) {
             $statusLabel = match ($inv->Status) {
                 'PAID' => 'Đã thanh toán',
-                'PENDING_RECONCILIATION' => 'Chờ đối soát',
+                'RECONCILING' => 'Chờ đối soát',
                 'OVERDUE' => 'Quá hạn',
                 'CANCELLED' => 'Đã hủy',
                 default => 'Chờ thanh toán',
@@ -274,7 +274,7 @@ class InvoiceController extends Controller
     {
         $invoice = Invoice::findOrFail($id);
 
-        if ($invoice->Status !== 'PENDING_RECONCILIATION') {
+        if ($invoice->Status !== 'RECONCILING') {
             return response()->json(['success' => false, 'message' => 'Hóa đơn không ở trạng thái chờ đối soát.'], 422);
         }
 

@@ -200,7 +200,7 @@ class ResidentPortalController extends Controller
             return back()->with('error', $msg);
         }
 
-        $invoice->update(['Status' => 'PENDING_RECONCILIATION']);
+        $invoice->update(['Status' => 'RECONCILING']);
         Cache::forget('dashboard_stats');
 
         $message = "Đã gửi yêu cầu đối soát cho hóa đơn #{$invoice->InvoiceId}! Ban quản lý sẽ kiểm tra và xác nhận trong 24h.";
