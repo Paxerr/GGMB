@@ -135,6 +135,12 @@ class InvoiceController extends Controller
             ];
         })->toArray();
 
+        $paymentTypeLabel = match ($inv->PaymentType) {
+            'CASH' => 'Tiền mặt (Tại quầy / Offline)',
+            'TRANSFER' => 'Chuyển khoản (Online)',
+            default => null,
+        };
+
         $invoice = (object) [
             'id' => $inv->InvoiceId,
             'apartment' => $inv->apartment?->ApartmentNumber ?? '—',
@@ -142,6 +148,8 @@ class InvoiceController extends Controller
             'period' => $inv->BillingPeriod,
             'due_date' => $inv->DueDate ? Carbon::parse($inv->DueDate)->format('d/m/Y') : '—',
             'paid_at' => $inv->PaidAt ? Carbon::parse($inv->PaidAt)->format('d/m/Y H:i') : null,
+            'payment_type' => $inv->PaymentType,
+            'payment_type_label' => $paymentTypeLabel,
             'status' => $inv->Status,
             'status_label' => $statusLabel,
             'creator' => $inv->creator?->FullName ?? 'Ban quản lý',
