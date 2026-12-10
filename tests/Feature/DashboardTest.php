@@ -8,6 +8,7 @@ use App\Models\Floor;
 use App\Models\Invoice;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -82,6 +83,12 @@ class DashboardTest extends TestCase
 
         Invoice::factory()->create([
             'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '12/2025',
+            'TotalAmount' => 400000,
+            'Status' => 'PAID',
+        ]);
+        Invoice::factory()->create([
+            'ApartmentId' => $apt->ApartmentId,
             'BillingPeriod' => '01/2026',
             'TotalAmount' => 1250000,
             'Status' => 'PAID',
@@ -99,18 +106,37 @@ class DashboardTest extends TestCase
             'Status' => 'UNPAID',
         ]);
 
+        Vehicle::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'LicensePlate' => '59X1-111.11',
+            'VehicleType' => 'MOTORBIKE',
+            'IsDeleted' => false,
+        ]);
+        Vehicle::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'LicensePlate' => 'XE-DAP-01',
+            'VehicleType' => 'BICYCLE',
+            'IsDeleted' => false,
+        ]);
+
         Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'WAITING', 'IsDeleted' => false]);
         Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'PROCESSING', 'IsDeleted' => false]);
         Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'RESOLVED', 'ResolvedAt' => now(), 'IsDeleted' => false]);
+        Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'CLOSED', 'ResolvedAt' => now(), 'IsDeleted' => false]);
 
         $response = $this->get('/dashboard?refresh=1');
 
         $response->assertStatus(200);
-        $response->assertSee('1.250.000 đ');
+        $response->assertSee('1.650.000 đ');
         $response->assertSee('800.000 đ');
         $response->assertSee('1 hóa đơn quá hạn · 500.000 đ');
         $response->assertSee('Tổng công nợ · 2 hóa đơn chưa thanh toán');
+        $response->assertSee('1 xe máy · 0 ô tô · 1 khác');
+        $response->assertSee('3 yêu cầu chưa hoàn tất');
+        $response->assertSee('Chờ nghiệm thu');
         $response->assertSee('Hoàn tất trong tháng này: 1');
+        $response->assertSeeInOrder(['Kỳ 12/2025', 'Kỳ 01/2026', 'Kỳ 02/2026', 'Kỳ 03/2026']);
+        $response->assertSee('Kỳ thanh toán gần nhất: <strong class="text-[#111827] font-mono">03/2026</strong>', false);
         $response->assertDontSee('6.880.000 đ');
         $response->assertDontSee('4.457.500 đ');
     }

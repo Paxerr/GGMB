@@ -89,7 +89,7 @@
                 {{ $totalVehicles }}
             </div>
             <div class="text-[12px] text-[#6b7280] truncate">
-                {{ $motorbikes }} xe máy · {{ $cars }} ô tô
+                {{ $motorbikes }} xe máy · {{ $cars }} ô tô@if (($otherVehicles ?? 0) > 0) · {{ $otherVehicles }} khác @endif
             </div>
         </a>
 
@@ -137,61 +137,71 @@
                     <div class="flex items-center gap-4 text-[12px]">
                         <div class="flex items-center gap-1.5 text-[#374151]">
                             <span class="w-2.5 h-2.5 rounded-full bg-[#0e4d3c]"></span>
-                            <span class="font-medium">Đã thu</span>
-                        </div>
-                        <div class="flex items-center gap-1.5 text-[#6b7280]">
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#e5e7eb]"></span>
-                            <span>Tổng phát hành</span>
+                            <span class="font-medium">Doanh thu đã thu</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Vùng hiển thị biểu đồ cột (Animated Bar Chart) -->
                 @if (count($monthlyRevenue) > 0)
-                    <div class="relative pt-6 pb-2">
-                        <!-- Các đường lưới ngang (Grid lines) -->
-                        <div class="absolute inset-0 top-6 bottom-8 flex flex-col justify-between pointer-events-none">
-                            <div class="w-full border-b border-dashed border-[#f3f4f6]"></div>
-                            <div class="w-full border-b border-dashed border-[#f3f4f6]"></div>
-                            <div class="w-full border-b border-dashed border-[#f3f4f6]"></div>
-                            <div class="w-full border-b border-dashed border-[#f3f4f6]"></div>
-                            <div class="w-full border-b border-[#e5e7eb]"></div>
+                    @php
+                        $ticks = $revenueTicks ?? ['1 tr', '750k', '500k', '250k', '0 đ'];
+                    @endphp
+                    <div class="pt-4 pb-1">
+                        <div class="flex items-stretch gap-3">
+                            <!-- Mốc trục tung (Y-axis labels) -->
+                            <div class="w-[54px] shrink-0 h-[180px] flex flex-col justify-between text-right pr-1 select-none">
+                                @foreach ($ticks as $tick)
+                                    <span class="text-[11px] font-mono text-[#6b7280] leading-none">{{ $tick }}</span>
+                                @endforeach
+                            </div>
+
+                            <!-- Vùng lưới ngang + các cột đã thu -->
+                            <div class="relative flex-1 h-[180px]">
+                                <!-- Các đường mốc ngang -->
+                                <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                                    @foreach ($ticks as $tIdx => $tick)
+                                        <div class="w-full {{ $loop->last ? 'border-b border-[#d1d5db]' : 'border-b border-dashed border-[#e5e7eb]' }}"></div>
+                                    @endforeach
+                                </div>
+
+                                <!-- Các cột Bar -->
+                                <div class="relative h-full flex items-end justify-around px-2 sm:px-5 gap-3">
+                                    @foreach ($monthlyRevenue as $idx => $item)
+                                        @php
+                                            $h = min(180, max(0, (int) ($item['height'] ?? 0)));
+                                        @endphp
+                                        <div class="flex flex-col items-center justify-end flex-1 h-full group cursor-pointer z-10">
+                                            <!-- Cột doanh thu đã thu + Tooltip nổi phía trên đỉnh cột -->
+                                            <div
+                                                class="relative w-full max-w-[44px] flex items-end"
+                                                style="height: {{ $h }}px;"
+                                                title="{{ $item['month'] }} · Đã thu: {{ $item['amount'] }}"
+                                            >
+                                                <div class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 opacity-0 group-hover:opacity-100 transition-all duration-200 translate-y-1 group-hover:translate-y-0 text-[11px] font-mono font-bold text-white bg-[#0e4d3c] px-2 py-0.5 rounded-[6px] shadow-sm whitespace-nowrap z-20">
+                                                    {{ $item['amount'] }}
+                                                </div>
+                                                <div
+                                                    class="ggmb-bar-grow w-full h-full bg-gradient-to-t from-[#0e4d3c] to-[#16734b] group-hover:from-[#0a3d2f] group-hover:to-[#15803d] rounded-t-[7px] transition-all duration-500 shadow-2xs"
+                                                    style="animation-delay: {{ $idx * 0.06 }}s;"
+                                                ></div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
                         </div>
 
-                        <!-- Khung các cột Bar -->
-                        <div class="relative h-[200px] flex items-end justify-around px-2 sm:px-6 gap-2">
-                            @foreach ($monthlyRevenue as $idx => $item)
-                                @php
-                                    $h = min(170, max(8, (int) ($item['height'] ?? 8)));
-                                    $plannedH = min(170, max(8, (int) ($item['plannedHeight'] ?? $h)));
-                                @endphp
-                                <div class="flex flex-col items-center flex-1 group cursor-pointer z-10 px-1 sm:px-2">
-                                    <!-- Tooltip / Badge số tiền khi hover -->
-                                    <div class="opacity-0 group-hover:opacity-100 transition-all duration-200 mb-1.5 -translate-y-1 group-hover:translate-y-0 text-[11px] font-mono font-bold text-white bg-[#0e4d3c] px-2 py-0.5 rounded-[6px] shadow-sm whitespace-nowrap">
-                                        {{ $item['amount'] }}
-                                    </div>
-
-                                    <!-- Cột biểu đồ (Track kế hoạch + Cột đã thu) -->
-                                    <div
-                                        class="w-full max-w-[48px] h-[170px] bg-[#f8faf8] group-hover:bg-[#eff5f1] border border-[#f0f2f0] rounded-t-[8px] flex items-end p-0.5 relative overflow-hidden transition-colors"
-                                        title="{{ $item['month'] }} · Đã thu: {{ $item['amount'] }} / Phát hành: {{ $item['plannedAmount'] ?? $item['amount'] }}"
-                                    >
-                                        <div
-                                            class="absolute inset-x-0.5 bottom-0.5 bg-[#e5e7eb]/70 rounded-t-[6px]"
-                                            style="height: {{ $plannedH }}px;"
-                                        ></div>
-                                        <div
-                                            class="ggmb-bar-grow relative w-full bg-gradient-to-t from-[#0e4d3c] to-[#16734b] group-hover:from-[#0a3d2f] group-hover:to-[#15803d] rounded-t-[6px] transition-all duration-500 shadow-2xs"
-                                            style="height: {{ $h }}px; animation-delay: {{ $idx * 0.06 }}s;"
-                                        ></div>
-                                    </div>
-
-                                    <!-- Nhãn kỳ / tháng -->
-                                    <span class="text-[11px] font-medium text-[#4b5563] group-hover:text-[#0e4d3c] group-hover:font-semibold mt-2 whitespace-nowrap transition-colors">
+                        <!-- Nhãn kỳ / tháng trục hoành (căn thẳng hàng dưới từng cột) -->
+                        <div class="flex items-center gap-3 mt-2.5">
+                            <div class="w-[54px] shrink-0"></div>
+                            <div class="flex-1 flex items-center justify-around px-2 sm:px-5 gap-3">
+                                @foreach ($monthlyRevenue as $item)
+                                    <span class="flex-1 text-center text-[11.5px] font-medium text-[#4b5563] whitespace-nowrap truncate">
                                         {{ $item['month'] }}
                                     </span>
-                                </div>
-                            @endforeach
+                                @endforeach
+                            </div>
                         </div>
                     </div>
                 @else
@@ -275,7 +285,7 @@
                 <span>→</span>
             </a>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 ggmb-stagger">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 ggmb-stagger">
             <a href="{{ route('tickets.index') }}" class="ggmb-card-hover p-4 bg-[#f8faf8] border border-[#e5e7eb] rounded-[12px] block">
                 <div class="flex items-center justify-between">
                     <span class="text-[12px] font-medium text-[#6b7280]">Chờ tiếp nhận</span>
@@ -291,6 +301,14 @@
                 </div>
                 <div class="text-[24px] font-extrabold font-mono text-[#111827] mt-1">{{ $processingTickets }}</div>
                 <div class="text-[11.5px] text-[#115e43] font-medium mt-0.5">Đã giao / Đang thực hiện</div>
+            </a>
+            <a href="{{ route('tickets.index') }}" class="ggmb-card-hover p-4 bg-[#f8faf8] border border-[#e5e7eb] rounded-[12px] block">
+                <div class="flex items-center justify-between">
+                    <span class="text-[12px] font-medium text-[#6b7280]">Chờ nghiệm thu</span>
+                    <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+                </div>
+                <div class="text-[24px] font-extrabold font-mono text-[#111827] mt-1">{{ $waitingVerificationTickets ?? 0 }}</div>
+                <div class="text-[11.5px] text-teal-700 font-medium mt-0.5">Kỹ thuật đã báo hoàn thành</div>
             </a>
             <a href="{{ route('tickets.index') }}" class="ggmb-card-hover p-4 bg-[#f8faf8] border border-[#e5e7eb] rounded-[12px] block">
                 <div class="flex items-center justify-between">
