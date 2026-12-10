@@ -112,6 +112,7 @@
                     >
                         <option value="">Tất cả trạng thái</option>
                         <option value="PENDING" {{ request('status') === 'PENDING' ? 'selected' : '' }}>Chờ thanh toán</option>
+                        <option value="RECONCILING" {{ request('status') === 'RECONCILING' ? 'selected' : '' }}>Chờ đối soát</option>
                         <option value="PAID" {{ request('status') === 'PAID' ? 'selected' : '' }}>Đã thanh toán</option>
                         <option value="OVERDUE" {{ request('status') === 'OVERDUE' ? 'selected' : '' }}>Quá hạn</option>
                     </select>
@@ -186,6 +187,11 @@
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
                             <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]"></span>
                             Đã thanh toán
+                        </span>
+                    @elseif ($inv->status === 'RECONCILING')
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                            Chờ đối soát
                         </span>
                     @elseif ($inv->status === 'OVERDUE')
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">
