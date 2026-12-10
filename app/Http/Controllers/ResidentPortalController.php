@@ -118,6 +118,46 @@ class ResidentPortalController extends Controller
     }
 
     /**
+     * Cư dân xác nhận đã thanh toán hóa đơn -> chuyển sang Chờ đối soát (PENDING_RECONCILIATION).
+     */
+    public function confirmInvoicePayment(Request $request, string|int $id): RedirectResponse|JsonResponse
+    {
+        $user = $this->getCurrentResident();
+        $activeResidency = ApartmentResident::where('UserId', $user->UserId)
+            ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
+            ->first();
+
+        $invoice = Invoice::where('InvoiceId', (int) $id)
+            ->where('ApartmentId', $activeResidency?->ApartmentId ?? 0)
+            ->firstOrFail();
+
+        if ($invoice->Status === 'PAID') {
+            $msg = 'Hóa đơn này đã được xác nhận thanh toán trước đó.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return back()->with('error', $msg);
+        }
+
+        $invoice->update(['Status' => 'PENDING_RECONCILIATION']);
+        Cache::forget('dashboard_stats');
+
+        $message = "Đã gửi yêu cầu đối soát cho hóa đơn #{$invoice->InvoiceId}! Ban quản lý sẽ kiểm tra và xác nhận trong 24h.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => $invoice,
+            ]);
+        }
+
+        return redirect()->route('portal.invoices')->with('success', $message);
+    }
+
+    /**
      * Gửi yêu cầu hỗ trợ Cổng cư dân (SCR-PORTAL-03).
      */
     public function tickets(): View

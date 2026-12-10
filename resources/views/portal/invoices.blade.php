@@ -408,10 +408,50 @@
         document.getElementById('paymentModal').classList.add('hidden');
     }
 
-    function confirmPaymentRequest() {
-        closePaymentModal();
-        if (window.showToast) {
-            window.showToast('Đã gửi thông tin thanh toán! Ban quản lý sẽ đối soát và cập nhật trạng thái trong 24h.');
+    async function confirmPaymentRequest() {
+        const activeBtn = document.querySelector('.invoice-tab-btn.bg-\\[\\#0E4D3C\\]');
+        const activeId = activeBtn ? activeBtn.getAttribute('data-invoice-id') : Object.keys(invoicesData)[0];
+        if (!activeId) {
+            closePaymentModal();
+            return;
+        }
+
+        if (window.startTopProgress) window.startTopProgress();
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`/portal/invoices/${activeId}/confirm-payment`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            const data = await res.json().catch(() => ({}));
+            closePaymentModal();
+
+            if (!res.ok) {
+                if (window.showToast) window.showToast(data.message || 'Không thể gửi yêu cầu đối soát.', 'error');
+                return;
+            }
+
+            if (window.showToast) {
+                window.showToast(data.message || 'Đã gửi yêu cầu đối soát! Ban quản lý sẽ kiểm tra và xác nhận trong 24h.', 'success');
+            }
+
+            const pageRes = await fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (pageRes.ok) {
+                const html = await pageRes.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const curMain = document.querySelector('main');
+                const newMain = doc.querySelector('main');
+                if (curMain && newMain) curMain.innerHTML = newMain.innerHTML;
+            }
+        } catch (err) {
+            closePaymentModal();
+            if (window.showToast) window.showToast('Lỗi kết nối máy chủ.', 'error');
+        } finally {
+            if (window.doneTopProgress) window.doneTopProgress();
         }
     }
 
