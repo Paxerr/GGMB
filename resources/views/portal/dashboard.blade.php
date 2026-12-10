@@ -1,166 +1,136 @@
 @extends('layouts.portal', [
-    'title' => 'Cổng cư dân · GGMB',
+    'title' => 'Trang chủ Cư dân · GGMB',
     'portalType' => 'resident',
     'activeTab' => 'dashboard'
 ])
 
 @section('content')
-@php
-    $aptNum = $apartment?->ApartmentNumber ?? '—';
-    $buildingName = $apartment?->floor?->building?->BuildingName ?? 'Chưa gán tòa';
-    $residentCount = $apartment?->residents?->count() ?? 0;
-    $vehicleList = $apartment?->vehicles ?? collect([]);
-    $vehicleCount = $vehicleList->count();
-    $firstPlate = $vehicleList->first()?->LicensePlate;
-    $unpaidPeriods = $unpaidInvoices->pluck('BillingPeriod')->filter()->unique()->join(' và ');
-    $unreadCount = $notifications->where('IsRead', false)->count();
-@endphp
-
-<div class="space-y-8 sm:space-y-10">
-    <!-- Clean Resident Top Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#E5E7EB]">
-        <div>
-            <div class="flex flex-wrap items-center gap-2.5">
-                <h1 class="text-[22px] sm:text-[26px] font-bold text-[#111827] tracking-tight">
-                    Xin chào, {{ $user->FullName }}
-                </h1>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]"></span>
-                    Căn {{ $aptNum }} · {{ $buildingName }}
-                </span>
+<div class="space-y-6">
+    <!-- Hero Welcome Banner -->
+    <div class="bg-white border border-[#E5E7EB] rounded-[16px] p-6 sm:p-7 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+        <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#E4EFE9] text-[#0E4D3C] text-[11.5px] font-semibold">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]"></span>
+                <span>{{ $apartment?->floor?->building?->BuildingName ?? 'GGMB Residence' }} · Căn hộ {{ $apartment?->ApartmentNumber ?? '—' }}</span>
             </div>
-            <p class="text-[13.5px] text-[#6B7280] mt-1.5">
-                Khu căn hộ GGMB Residence · Thông tin dịch vụ và hóa đơn cho căn hộ của bạn
+            <h1 class="text-[24px] sm:text-[26px] font-bold text-[#111827] tracking-tight">
+                Xin chào, {{ $user->FullName }}
+            </h1>
+            <p class="text-[13.5px] text-[#6B7280]">
+                Theo dõi công nợ, chỉ số điện nước, phương tiện và thông báo mới nhất từ Ban quản lý.
             </p>
         </div>
-        <div class="flex items-center gap-2.5 shrink-0">
-            <a href="{{ route('portal.tickets') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] transition-colors shadow-2xs">
-                <span>+ Gửi yêu cầu hỗ trợ</span>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <a href="{{ route('portal.invoices') }}" class="inline-flex items-center gap-2 h-[40px] px-4 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[10px] transition-colors shadow-2xs">
+                <span>Thanh toán hóa đơn</span>
             </a>
-            <a href="{{ route('portal.invoices') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-[#F9FBFA] border border-[#E5E7EB] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors shadow-2xs">
-                <span>Tra cứu hóa đơn</span>
+            <a href="{{ route('portal.tickets') }}" class="inline-flex items-center gap-2 h-[40px] px-4 bg-white hover:bg-[#F8FAF8] border border-[#E5E7EB] text-[#374151] text-[13px] font-semibold rounded-[10px] transition-colors">
+                <span>Gửi yêu cầu hỗ trợ</span>
             </a>
         </div>
     </div>
 
-    <!-- 3 Stat KPI Cards (Bento-style clean typography + Staggered Entrance) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 ggmb-stagger">
-        <!-- Stat Card 1: Hóa đơn & Công nợ -->
-        <div class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
-            <div>
-                <div class="text-[12px] font-semibold text-[#6B7280] uppercase tracking-wider">
-                    Hóa đơn chờ thanh toán
-                </div>
-                <span class="sr-only">HÓA ĐƠN CHỜ THANH TOÁN</span>
-                <div class="text-[28px] sm:text-[30px] font-bold text-[#111827] mt-2.5 font-mono tracking-tight">
-                    {{ number_format((float) $unpaidTotal, 0, ',', '.') }} đ
-                </div>
-            </div>
-            <div class="mt-5 pt-4 border-t border-[#F3F4F6] flex items-center justify-between text-[12.5px]">
-                <span class="text-[#6B7280]">
-                    {{ $unpaidPeriods ? "Kỳ {$unpaidPeriods}" : 'Đã thanh toán đầy đủ' }}
+    <!-- 3 KPI Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 ggmb-stagger">
+        <!-- KPI 1: Hóa đơn chờ thanh toán -->
+        <a href="{{ route('portal.invoices') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-[11.5px] font-bold uppercase tracking-wider text-[#6B7280]">HÓA ĐƠN CHỜ THANH TOÁN</span>
+                <span class="w-8 h-8 rounded-[8px] bg-amber-50 text-amber-700 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
                 </span>
-                <a href="{{ route('portal.invoices') }}" class="font-semibold text-[#0E4D3C] hover:underline inline-flex items-center gap-1">
-                    Thanh toán →
-                </a>
             </div>
-        </div>
+            <div class="mt-3">
+                <div class="text-[24px] font-bold text-[#111827] font-mono">{{ number_format($unpaidTotal, 0, ',', '.') }} đ</div>
+                <div class="text-[12.5px] text-[#6B7280] mt-1">
+                    {{ $unpaidInvoices->count() > 0 ? $unpaidInvoices->count() . ' hóa đơn chưa thanh toán' : 'Đã thanh toán đầy đủ' }}
+                </div>
+            </div>
+        </a>
 
-        <!-- Stat Card 2: Căn hộ & Xe -->
-        <div class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
-            <div>
-                <div class="text-[12px] font-semibold text-[#6B7280] uppercase tracking-wider">
-                    Hồ sơ căn hộ {{ $aptNum }}
-                </div>
-                <span class="sr-only">HỒ SƠ CĂN HỘ {{ $aptNum }}</span>
-                <div class="text-[28px] sm:text-[30px] font-bold text-[#111827] mt-2.5 tracking-tight">
-                    {{ $residentCount }} cư dân · {{ $vehicleCount }} xe
-                </div>
-            </div>
-            <div class="mt-5 pt-4 border-t border-[#F3F4F6] flex items-center justify-between text-[12.5px]">
-                <span class="text-[#6B7280] truncate pr-2">
-                    {{ $user->FullName }}{{ $firstPlate ? " · {$firstPlate}" : '' }}
+        <!-- KPI 2: Hồ sơ căn hộ -->
+        <a href="{{ route('portal.profile') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-[11.5px] font-bold uppercase tracking-wider text-[#6B7280]">HỒ SƠ CĂN HỘ {{ $apartment?->ApartmentNumber ?? '—' }}</span>
+                <span class="w-8 h-8 rounded-[8px] bg-[#E4EFE9] text-[#0E4D3C] flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                 </span>
-                <a href="{{ route('portal.profile') }}" class="font-semibold text-[#0E4D3C] hover:underline inline-flex items-center gap-1 shrink-0">
-                    Chi tiết →
-                </a>
             </div>
-        </div>
+            <div class="mt-3">
+                <div class="text-[20px] font-bold text-[#111827]">
+                    {{ $apartment?->Area ? number_format((float) $apartment->Area, 1) . ' m²' : 'Đang cư trú' }}
+                </div>
+                <div class="text-[12.5px] text-[#6B7280] mt-1">
+                    Tầng {{ $apartment?->floor?->FloorNumber ?? '—' }} · {{ $vehicles->count() }} phương tiện đăng ký
+                </div>
+            </div>
+        </a>
 
-        <!-- Stat Card 3: Yêu cầu hỗ trợ -->
-        <div class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 shadow-2xs flex flex-col justify-between sm:col-span-2 lg:col-span-1">
-            <div>
-                <div class="text-[12px] font-semibold text-[#6B7280] uppercase tracking-wider">
-                    Yêu cầu đang mở
-                </div>
-                <span class="sr-only">YÊU CẦU ĐANG MỞ</span>
-                <div class="text-[28px] sm:text-[30px] font-bold text-[#111827] mt-2.5 tracking-tight">
-                    {{ $openTicketsCount }} yêu cầu
-                </div>
+        <!-- KPI 3: Yêu cầu đang mở -->
+        <a href="{{ route('portal.tickets') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-[11.5px] font-bold uppercase tracking-wider text-[#6B7280]">YÊU CẦU ĐANG MỞ</span>
+                <span class="w-8 h-8 rounded-[8px] bg-sky-50 text-sky-700 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
+                </span>
             </div>
-            <div class="mt-5 pt-4 border-t border-[#F3F4F6] flex items-center justify-between text-[12.5px]">
-                <span class="text-[#6B7280]">
+            <div class="mt-3">
+                <div class="text-[24px] font-bold text-[#111827]">{{ $openTicketsCount }} yêu cầu</div>
+                <div class="text-[12.5px] text-[#6B7280] mt-1">
                     {{ $openTicketsCount > 0 ? 'Đang chờ tiếp nhận / xử lý' : 'Không có yêu cầu mở' }}
-                </span>
-                <a href="{{ route('portal.tickets') }}" class="font-semibold text-[#0E4D3C] hover:underline inline-flex items-center gap-1">
-                    Xem danh sách →
-                </a>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
 
-    <!-- Main Content 2 Columns: Bảng tin (left) + Thông tin ban quản lý (right) -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
-        <!-- Left: Bảng tin của bạn (8 cols on xl) -->
-        <div class="xl:col-span-8 bg-white border border-[#E5E7EB] rounded-[16px] p-6 sm:p-8 shadow-2xs space-y-6">
+    <!-- Main 12-Col Grid -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- Left (7 cols): Thông báo từ BQL -->
+        <div class="xl:col-span-7 bg-white border border-[#E5E7EB] rounded-[16px] p-6 shadow-2xs flex flex-col">
             <div class="flex items-center justify-between pb-4 border-b border-[#F3F4F6]">
-                <h2 class="text-[17px] font-bold text-[#111827] tracking-tight">
-                    Bảng tin của bạn
-                </h2>
-                <span class="text-[12px] text-[#0E4D3C] font-semibold bg-[#E4EFE9] px-2.5 py-1 rounded-[6px]">
-                    {{ $unreadCount }} thông báo chưa đọc
+                <div>
+                    <h2 class="text-[16px] font-bold text-[#111827]">Thông báo từ Ban quản lý</h2>
+                    <p class="text-[12.5px] text-[#6B7280] mt-0.5">Tin tức vận hành, lịch bảo trì và nhắc phí mới nhất</p>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#F3F4F6] text-[#374151]">
+                    {{ $notifications->count() }} tin
                 </span>
             </div>
 
-            <div class="space-y-3.5 ggmb-stagger">
-                @forelse ($notifications as $recipient)
-                    @php
-                        $notif = $recipient->notification;
-                    @endphp
+            <div class="divide-y divide-[#F3F4F6] mt-2 flex-1">
+                @forelse ($notifications as $nr)
+                    @php $notif = $nr->notification; @endphp
                     @if ($notif)
-                        <div class="ggmb-card-hover border border-[#E5E7EB] hover:border-[#B8D5C7] rounded-[14px] p-5 sm:p-6 bg-white transition-all">
-                            <div class="flex items-center justify-between">
-                                <span class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold px-2 py-0.5 rounded-[6px] {{ $recipient->IsRead ? 'text-[#6B7280] bg-[#F3F4F6]' : 'text-rose-700 bg-rose-50' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $recipient->IsRead ? 'bg-[#9CA3AF]' : 'bg-rose-500' }}"></span>
-                                    {{ $notif->CreatedAt ? \Carbon\Carbon::parse($notif->CreatedAt)->format('d/m/Y') : '—' }} · {{ $recipient->IsRead ? 'Đã đọc' : 'Chưa đọc' }}
-                                </span>
-                                <span class="text-[12px] text-[#6B7280]">Ban Quản Lý</span>
+                        <a href="{{ route('portal.notifications.show', $notif->NotificationId) }}" class="py-3.5 flex items-start justify-between gap-4 group hover:bg-[#F8FAF8] -mx-3 px-3 rounded-[10px] transition-colors">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2">
+                                    @if (! $nr->IsRead)
+                                        <span class="w-2 h-2 rounded-full bg-[#0E4D3C] shrink-0"></span>
+                                    @endif
+                                    <h3 class="text-[13.5px] font-semibold text-[#111827] group-hover:text-[#0E4D3C] truncate">
+                                        {{ $notif->Title }}
+                                    </h3>
+                                </div>
+                                <p class="text-[12.5px] text-[#6B7280] mt-1 line-clamp-1">
+                                    {{ \Illuminate\Support\Str::limit(strip_tags((string) $notif->Content), 110) }}
+                                </p>
                             </div>
-                            <h3 class="font-bold text-[#111827] text-[15px] mt-2.5">
-                                {{ $notif->Title }}
-                            </h3>
-                            <p class="text-[13px] text-[#4B5563] mt-1.5 leading-relaxed line-clamp-2">
-                                {{ $notif->Content }}
-                            </p>
-                            <div class="mt-4 pt-3.5 border-t border-[#F3F4F6] flex items-center justify-between text-[12.5px]">
-                                <a href="{{ route('portal.notifications.show', $notif->NotificationId) }}" class="inline-flex items-center gap-1 text-[#0E4D3C] font-semibold hover:underline">
-                                    <span>Xem thông báo</span>
-                                    <span>→</span>
-                                </a>
-                                <span class="text-[12px] text-[#9CA3AF]">Mã tin #{{ $notif->NotificationId }}</span>
-                            </div>
-                        </div>
+                            <span class="text-[11.5px] text-[#9CA3AF] shrink-0 mt-0.5">
+                                {{ $notif->CreatedAt ? \Carbon\Carbon::parse($notif->CreatedAt)->format('d/m/Y') : '—' }}
+                            </span>
+                        </a>
                     @endif
                 @empty
-                    <div class="p-8 text-center bg-[#F8FAF8] border border-dashed border-[#E5E7EB] rounded-[12px] text-[13.5px] text-[#6B7280]">
-                        Hiện chưa có thông báo mới nào gửi tới bạn.
+                    <div class="py-10 text-center text-[13px] text-[#6B7280]">
+                        Chưa có thông báo nào từ Ban quản lý.
                     </div>
                 @endforelse
             </div>
         </div>
 
-        <!-- Right: Phương tiện & Tiêu thụ Điện Nước (4 cols on xl) -->
-        <div class="xl:col-span-4 space-y-6">
+        <!-- Right (5 cols): Phương tiện & Tiêu thụ Điện Nước -->
+        <div class="xl:col-span-5 space-y-6">
             <!-- Box 1: Phương tiện căn hộ -->
             <div class="bg-white border border-[#E5E7EB] rounded-[16px] p-6 shadow-2xs">
                 <div class="flex items-center justify-between mb-4">
@@ -171,7 +141,7 @@
                 </div>
 
                 @if ($vehicles->isNotEmpty())
-                    <div class="space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         @foreach ($vehicles as $v)
                             @php
                                 $vTypeLabel = match (strtoupper((string) $v->VehicleType)) {
@@ -182,23 +152,23 @@
                                 };
                             @endphp
                             <div class="flex items-center justify-between p-3 rounded-[10px] bg-[#F8FAF8] border border-[#E5E7EB]/80">
-                                <span class="font-mono font-bold text-[13.5px] text-[#111827]">{{ $v->LicensePlate }}</span>
-                                <span class="text-[12px] font-medium text-[#6B7280]">{{ $vTypeLabel }}</span>
+                                <span class="font-mono font-bold text-[13px] text-[#111827]">{{ $v->LicensePlate }}</span>
+                                <span class="text-[11.5px] font-medium text-[#6B7280]">{{ $vTypeLabel }}</span>
                             </div>
                         @endforeach
                     </div>
                 @else
-                    <div class="py-6 text-center text-[13px] text-[#6B7280]">
+                    <div class="py-5 text-center text-[13px] text-[#6B7280]">
                         Chưa có phương tiện nào đăng ký.
                     </div>
                 @endif
             </div>
 
-            <!-- Box 2: Tiêu thụ Điện & Nước gần đây -->
+            <!-- Box 2: Tiêu thụ Điện & Nước -->
             <div class="bg-white border border-[#E5E7EB] rounded-[16px] p-6 shadow-2xs">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-[15px] font-bold text-[#111827]">Tiêu thụ Điện &amp; Nước</h2>
-                    <span class="text-[11.5px] text-[#6B7280]">Các kỳ gần nhất</span>
+                    <span class="text-[11.5px] text-[#6B7280]">4 kỳ gần nhất</span>
                 </div>
 
                 @if ($utilityPeriods->isNotEmpty())
@@ -216,22 +186,22 @@
                                     </span>
                                 </div>
                                 <div class="grid grid-cols-2 gap-2">
-                                    <div class="h-2 bg-[#F3F4F6] rounded-full overflow-hidden" title="Điện: {{ $up->electric }} kWh">
+                                    <div class="h-2 bg-[#F3F4F6] rounded-full overflow-hidden">
                                         <div class="h-full bg-[#0E4D3C] rounded-full" style="width: {{ min(100, round(($up->electric / $maxElec) * 100)) }}%"></div>
                                     </div>
-                                    <div class="h-2 bg-[#F3F4F6] rounded-full overflow-hidden" title="Nước: {{ $up->water }} m³">
+                                    <div class="h-2 bg-[#F3F4F6] rounded-full overflow-hidden">
                                         <div class="h-full bg-sky-500 rounded-full" style="width: {{ min(100, round(($up->water / $maxWater) * 100)) }}%"></div>
                                     </div>
                                 </div>
                             </div>
                         @endforeach
-                        <div class="pt-2 flex items-center gap-4 text-[11.5px] text-[#6B7280]">
+                        <div class="pt-1 flex items-center gap-4 text-[11.5px] text-[#6B7280]">
                             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#0E4D3C]"></span> Điện (kWh)</span>
                             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Nước (m³)</span>
                         </div>
                     </div>
                 @else
-                    <div class="py-6 text-center text-[13px] text-[#6B7280]">
+                    <div class="py-5 text-center text-[13px] text-[#6B7280]">
                         Chưa có dữ liệu chỉ số điện nước.
                     </div>
                 @endif
