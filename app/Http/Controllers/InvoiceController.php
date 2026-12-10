@@ -106,10 +106,39 @@ class InvoiceController extends Controller
             ->map(fn ($rows) => $rows->pluck('BillingPeriod')->values()->all())
             ->toArray();
 
+        $vehicleCountsByApt = \App\Models\Vehicle::where('IsDeleted', false)
+            ->selectRaw('ApartmentId, COUNT(*) as cnt')
+            ->groupBy('ApartmentId')
+            ->pluck('cnt', 'ApartmentId')
+            ->toArray();
+
+        $apartmentBillingData = $apartments->mapWithKeys(fn ($apt) => [
+            $apt->ApartmentId => [
+                'area' => (float) ($apt->Area ?? 0),
+                'vehicles' => (int) ($vehicleCountsByApt[$apt->ApartmentId] ?? 0),
+            ],
+        ])->toArray();
+
+        $meterReadingsByAptPeriod = [];
+        $allReadings = \App\Models\MeterReading::with('feeType:FeeTypeId,Code')
+            ->get(['ApartmentId', 'FeeTypeId', 'BillingPeriod', 'Consumption', 'CurrentReading', 'PreviousReading']);
+        foreach ($allReadings as $mr) {
+            $key = $mr->ApartmentId.'|'.$mr->BillingPeriod;
+            $code = strtoupper((string) ($mr->feeType?->Code ?? ''));
+            $usage = max(0, (float) ($mr->Consumption ?? ((float) $mr->CurrentReading - (float) $mr->PreviousReading)));
+            if ($code === 'ELECTRIC') {
+                $meterReadingsByAptPeriod[$key]['electric'] = $usage;
+            } elseif ($code === 'WATER') {
+                $meterReadingsByAptPeriod[$key]['water'] = $usage;
+            }
+        }
+
         return view('invoices.index', [
             'invoices' => $invoices,
             'apartments' => $apartments,
             'existingPeriodsByApt' => $existingPeriodsByApt,
+            'apartmentBillingData' => $apartmentBillingData,
+            'meterReadingsByAptPeriod' => $meterReadingsByAptPeriod,
             'debtCount' => $debtCount,
             'debtTotal' => number_format($debtTotal, 0, ',', '.').' đ',
             'paidCount' => $paidCount,
@@ -172,7 +201,7 @@ class InvoiceController extends Controller
     /**
      * Lập hóa đơn mới (SCR-INV-03).
      */
-    public function store(StoreInvoiceRequest $request): RedirectResponse
+    public function store(StoreInvoiceRequest $request): RedirectResponse|JsonResponse
     {
         $dto = InvoiceDTO::fromStoreRequest($request, auth()->id() ?? 1);
 
