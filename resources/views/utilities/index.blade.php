@@ -204,6 +204,7 @@
 @include('utilities.partials.history-drawer')
 @include('utilities.partials.correct-modal')
 @include('utilities.partials.first-time-modal')
+@include('residents.partials.apartment-picker-modal')
 
 <script>
     window.utilitiesMap = @json($utilitiesMap ?? []);

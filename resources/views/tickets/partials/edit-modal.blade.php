@@ -96,18 +96,14 @@
                             <label for="edit_ticket_apt" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                                 Căn hộ liên quan
                             </label>
-                            <div class="relative">
-                                <select
-                                    id="edit_ticket_apt"
-                                    name="ApartmentId"
-                                    class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
-                                >
-                                    <option value="">Không gắn căn hộ</option>
-                                    @foreach ($apartments as $apt)
-                                        <option value="{{ $apt->ApartmentId }}">{{ $apt->ApartmentNumber }}</option>
-                                    @endforeach
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
+                            <input type="hidden" id="edit_ticket_apt" name="ApartmentId" value="" />
+                            <div class="flex items-center gap-2">
+                                <div id="edit_ticket_apt_display" class="flex-1 h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#9CA3AF] flex items-center truncate">
+                                    Không gắn căn hộ
+                                </div>
+                                <button type="button" onclick="openApartmentPickerModal('edit_ticket_apt', 'edit_ticket_apt_display', 'Không gắn căn hộ')" class="h-[40px] px-3.5 bg-[#E4EFE9] hover:bg-[#D1E5DB] text-[#0E4D3C] rounded-[8px] font-semibold text-[13px] transition-colors cursor-pointer shrink-0">
+                                    Chọn căn hộ
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -162,9 +158,20 @@
             catSelect.dispatchEvent(new Event('change'));
         }
         const aptSelect = document.getElementById('edit_ticket_apt');
+        const aptDisplay = document.getElementById('edit_ticket_apt_display');
         if (aptSelect) {
-            aptSelect.value = aptId;
-            aptSelect.dispatchEvent(new Event('change'));
+            aptSelect.value = aptId || '';
+        }
+        if (aptDisplay) {
+            if (aptId) {
+                aptDisplay.textContent = data.apartment && data.apartment !== '—' ? ('Căn ' + data.apartment) : ('Căn hộ #' + aptId);
+                aptDisplay.classList.remove('text-[#9CA3AF]');
+                aptDisplay.classList.add('text-[#111827]', 'font-semibold');
+            } else {
+                aptDisplay.textContent = 'Không gắn căn hộ';
+                aptDisplay.classList.remove('font-semibold', 'text-[#111827]');
+                aptDisplay.classList.add('text-[#9CA3AF]');
+            }
         }
 
         modal.classList.remove('hidden');
