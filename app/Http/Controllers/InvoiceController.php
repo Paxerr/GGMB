@@ -52,6 +52,7 @@ class InvoiceController extends Controller
         $mappedInvoices = $paginated->getCollection()->map(function (Invoice $inv) {
             $statusLabel = match ($inv->Status) {
                 'PAID' => 'Đã thanh toán',
+                'PENDING_RECONCILIATION' => 'Chờ đối soát',
                 'OVERDUE' => 'Quá hạn',
                 'CANCELLED' => 'Đã hủy',
                 default => 'Chờ thanh toán',
@@ -264,5 +265,28 @@ class InvoiceController extends Controller
 
         return redirect()->route('invoices.index')
             ->with('success', "Đã hủy hóa đơn #{$invoice->InvoiceId} thành công.");
+    }
+
+    /**
+     * Từ chối đối soát thanh toán -> trả hóa đơn về Chờ thanh toán (UNPAID).
+     */
+    public function rejectPayment(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $invoice = Invoice::findOrFail($id);
+
+        if ($invoice->Status !== 'PENDING_RECONCILIATION') {
+            return response()->json(['success' => false, 'message' => 'Hóa đơn không ở trạng thái chờ đối soát.'], 422);
+        }
+
+        $invoice->update(['Status' => 'UNPAID']);
+        Cache::forget('dashboard_stats');
+
+        $message = "Đã từ chối đối soát hóa đơn #{$invoice->InvoiceId} và chuyển về Chờ thanh toán.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => $message]);
+        }
+
+        return redirect()->route('invoices.index')->with('success', $message);
     }
 }

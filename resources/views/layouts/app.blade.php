@@ -739,6 +739,105 @@
                 }, 320);
             });
 
+            document.addEventListener('change', function(e) {
+                if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'file' && window.ggmbOptimizeInputFiles) {
+                    window.ggmbOptimizeInputFiles(e.target);
+                }
+            });
+
+            (function initUploadHelpers() {
+                const COMPRESSIBLE = ['image/png', 'image/jpeg', 'image/webp'];
+                const SAFE_BYTES = 1.5 * 1024 * 1024;
+                const B64_THRESHOLD = 1.8 * 1024 * 1024;
+                const B64_MAX = 5.6 * 1024 * 1024;
+                const MAX_FILE = 10 * 1024 * 1024;
+
+                function compressImg(file) {
+                    return new Promise((resolve) => {
+                        if (!file || !COMPRESSIBLE.includes(file.type) || file.size <= SAFE_BYTES) {
+                            return resolve(file);
+                        }
+                        const url = URL.createObjectURL(file);
+                        const img = new Image();
+                        img.onload = function() {
+                            URL.revokeObjectURL(url);
+                            let w = img.naturalWidth || img.width;
+                            let h = img.naturalHeight || img.height;
+                            const maxDim = 1920;
+                            if (w > maxDim || h > maxDim) {
+                                const r = Math.min(maxDim / w, maxDim / h);
+                                w = Math.round(w * r);
+                                h = Math.round(h * r);
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            if (!ctx) return resolve(file);
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fillRect(0, 0, w, h);
+                            ctx.drawImage(img, 0, 0, w, h);
+                            canvas.toBlob(function(blob) {
+                                if (!blob || blob.size >= file.size) return resolve(file);
+                                const baseName = file.name.replace(/\.[^.]+$/, '') || 'attachment';
+                                resolve(new File([blob], baseName + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
+                            }, 'image/jpeg', 0.88);
+                        };
+                        img.onerror = function() {
+                            URL.revokeObjectURL(url);
+                            resolve(file);
+                        };
+                        img.src = url;
+                    });
+                }
+
+                function toDataUrl(file) {
+                    return new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result);
+                        reader.onerror = () => reject(new Error('Không thể đọc tệp đính kèm.'));
+                        reader.readAsDataURL(file);
+                    });
+                }
+
+                window.ggmbOptimizeInputFiles = async function(input) {
+                    if (!input || !input.files || input.files.length === 0 || typeof DataTransfer === 'undefined') return;
+                    let changed = false;
+                    const dt = new DataTransfer();
+                    for (const f of Array.from(input.files)) {
+                        const next = await compressImg(f);
+                        if (next !== f) changed = true;
+                        dt.items.add(next);
+                    }
+                    if (changed) input.files = dt.files;
+                };
+
+                window.ggmbBuildUploadFormData = async function(form) {
+                    const fileInputs = Array.from(form.querySelectorAll('input[type="file"][name]'));
+                    for (const input of fileInputs) {
+                        await window.ggmbOptimizeInputFiles(input);
+                    }
+                    const formData = new FormData(form);
+                    for (const input of fileInputs) {
+                        const file = input.files && input.files[0];
+                        if (!file) continue;
+                        if (file.size > MAX_FILE) {
+                            throw new Error('Dung lượng tệp đính kèm không được vượt quá 10MB.');
+                        }
+                        if (file.size > B64_THRESHOLD && file.size <= B64_MAX) {
+                            const dataUrl = await toDataUrl(file);
+                            formData.delete(input.name);
+                            formData.append(`_ggmb_b64_files[${input.name}]`, JSON.stringify({
+                                name: file.name,
+                                type: file.type || 'application/octet-stream',
+                                data: dataUrl
+                            }));
+                        }
+                    }
+                    return formData;
+                };
+            })();
+
             document.addEventListener('submit', async function(e) {
                 const form = e.target;
                 if (!form || form.tagName !== 'FORM') return;
@@ -781,7 +880,7 @@
                 try {
                     const action = form.action || window.location.href;
                     const method = (form.querySelector('input[name="_method"]')?.value || methodAttr || 'POST').toUpperCase();
-                    const formData = new FormData(form);
+                    const formData = await window.ggmbBuildUploadFormData(form);
                     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
                     const response = await fetch(action, {

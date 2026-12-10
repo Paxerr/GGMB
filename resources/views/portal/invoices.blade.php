@@ -237,7 +237,7 @@
                 </p>
 
                 <!-- Bank Info Box -->
-                <div class="p-4.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px] space-y-3 text-[12.5px]">
+                <div class="p-4 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px] space-y-3 text-[12.5px]">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[#6B7280]">
                         <span class="text-[12px]">Ngân hàng:</span>
                         <strong class="text-[#111827] sm:text-right">Vietcombank (VCB)</strong>
@@ -291,9 +291,10 @@
     @endif
 </div>
 
+@push('modals')
 <!-- Modal Hướng dẫn thanh toán trực tiếp / Đối chiếu -->
-<div id="paymentModal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/40 backdrop-blur-xs hidden">
-    <div class="bg-white rounded-[20px] shadow-2xl border border-[#E5E7EB] max-w-md w-full mx-4 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200">
+<div id="paymentModal" onclick="if (event.target === this) closePaymentModal()" class="fixed inset-x-0 top-[64px] bottom-0 z-[90] flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4 hidden">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-[20px] shadow-2xl border border-[#E5E7EB] max-w-md w-full mx-4 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200">
         <div class="flex items-center justify-between px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB]">
             <div class="flex items-center gap-2">
                 <div class="w-7 h-7 rounded-full bg-[#E4EFE9] text-[#0E4D3C] flex items-center justify-center font-bold text-xs">
@@ -338,6 +339,7 @@
         </div>
     </div>
 </div>
+@endpush
 
 <script>
     const invoicesData = @json($invoicesPayload);
@@ -406,10 +408,50 @@
         document.getElementById('paymentModal').classList.add('hidden');
     }
 
-    function confirmPaymentRequest() {
-        closePaymentModal();
-        if (window.showToast) {
-            window.showToast('Đã gửi thông tin thanh toán! Ban quản lý sẽ đối soát và cập nhật trạng thái trong 24h.');
+    async function confirmPaymentRequest() {
+        const activeBtn = document.querySelector('.invoice-tab-btn.bg-\\[\\#0E4D3C\\]');
+        const activeId = activeBtn ? activeBtn.getAttribute('data-invoice-id') : Object.keys(invoicesData)[0];
+        if (!activeId) {
+            closePaymentModal();
+            return;
+        }
+
+        if (window.startTopProgress) window.startTopProgress();
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`/portal/invoices/${activeId}/confirm-payment`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            const data = await res.json().catch(() => ({}));
+            closePaymentModal();
+
+            if (!res.ok) {
+                if (window.showToast) window.showToast(data.message || 'Không thể gửi yêu cầu đối soát.', 'error');
+                return;
+            }
+
+            if (window.showToast) {
+                window.showToast(data.message || 'Đã gửi yêu cầu đối soát! Ban quản lý sẽ kiểm tra và xác nhận trong 24h.', 'success');
+            }
+
+            const pageRes = await fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (pageRes.ok) {
+                const html = await pageRes.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const curMain = document.querySelector('main');
+                const newMain = doc.querySelector('main');
+                if (curMain && newMain) curMain.innerHTML = newMain.innerHTML;
+            }
+        } catch (err) {
+            closePaymentModal();
+            if (window.showToast) window.showToast('Lỗi kết nối máy chủ.', 'error');
+        } finally {
+            if (window.doneTopProgress) window.doneTopProgress();
         }
     }
 

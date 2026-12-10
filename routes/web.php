@@ -83,6 +83,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
         Route::get('/invoices/{id}', [InvoiceController::class, 'show'])->name('invoices.show');
         Route::post('/invoices/{id}/collect', [InvoiceController::class, 'collect'])->name('invoices.collect');
+        Route::post('/invoices/{id}/reject-payment', [InvoiceController::class, 'rejectPayment'])->name('invoices.reject-payment');
         Route::post('/invoices/{id}/cancel', [InvoiceController::class, 'cancel'])->name('invoices.cancel');
 
         Route::get('/fee-rates', [FeeRateController::class, 'index'])->name('fee-rates.index');
@@ -131,6 +132,7 @@ Route::middleware(['auth'])->group(function (): void {
     Route::prefix('portal')->name('portal.')->middleware(['role:RESIDENT,MANAGER'])->group(function (): void {
         Route::get('/', [ResidentPortalController::class, 'dashboard'])->name('dashboard');
         Route::get('/invoices', [ResidentPortalController::class, 'invoices'])->name('invoices');
+        Route::post('/invoices/{id}/confirm-payment', [ResidentPortalController::class, 'confirmInvoicePayment'])->name('invoices.confirm-payment');
         Route::get('/tickets', [ResidentPortalController::class, 'tickets'])->name('tickets');
         Route::get('/tickets/create', [ResidentPortalController::class, 'ticketCreate'])->name('tickets.create');
         Route::post('/tickets', [ResidentPortalController::class, 'ticketStore'])->name('tickets.store');

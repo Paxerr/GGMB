@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\FeeType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PortalTest extends TestCase
@@ -64,6 +65,35 @@ class PortalTest extends TestCase
 
         $response->assertRedirect('/portal/tickets');
         $response->assertSessionHas('success');
+    }
+
+    public function test_resident_portal_ticket_store_with_attachment_and_base64_fallback(): void
+    {
+        Storage::fake('public');
+
+        $pngBinary = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+        );
+
+        $response = $this->actingAs($this->resident)->postJson('/portal/tickets', [
+            'title' => 'Đăng ký xe máy mới có đính kèm ảnh',
+            'category' => 'VEHICLE',
+            'description' => 'Đính kèm ảnh chụp giấy tờ xe.',
+            '_ggmb_b64_files' => [
+                'attachment' => json_encode([
+                    'name' => 'Anh chup man hinh (257).png',
+                    'type' => 'image/png',
+                    'data' => 'data:image/png;base64,'.base64_encode((string) $pngBinary),
+                ]),
+            ],
+        ]);
+
+        $response->assertOk()->assertJsonPath('success', true);
+        $ticketId = (int) $response->json('data.TicketId');
+        $this->assertDatabaseHas('TicketAttachment', [
+            'TicketId' => $ticketId,
+            'FileName' => 'Anh chup man hinh (257).png',
+        ]);
     }
 
     public function test_resident_portal_ticket_show_loads(): void
