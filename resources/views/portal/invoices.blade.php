@@ -291,9 +291,10 @@
     @endif
 </div>
 
+@push('modals')
 <!-- Modal Hướng dẫn thanh toán trực tiếp / Đối chiếu -->
-<div id="paymentModal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/40 backdrop-blur-xs hidden">
-    <div class="bg-white rounded-[20px] shadow-2xl border border-[#E5E7EB] max-w-md w-full mx-4 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200">
+<div id="paymentModal" onclick="if (event.target === this) closePaymentModal()" class="fixed inset-x-0 top-[64px] bottom-0 z-[90] flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4 hidden">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-[20px] shadow-2xl border border-[#E5E7EB] max-w-md w-full mx-4 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200">
         <div class="flex items-center justify-between px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB]">
             <div class="flex items-center gap-2">
                 <div class="w-7 h-7 rounded-full bg-[#E4EFE9] text-[#0E4D3C] flex items-center justify-center font-bold text-xs">
@@ -338,6 +339,7 @@
         </div>
     </div>
 </div>
+@endpush
 
 <script>
     const invoicesData = @json($invoicesPayload);
