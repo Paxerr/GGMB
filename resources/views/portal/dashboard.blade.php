@@ -44,7 +44,7 @@
 
     <!-- 3 KPI Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5 ggmb-stagger">
-        <a href="{{ route('portal.invoices') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 flex flex-col justify-between">
+        <a href="{{ route('portal.invoices') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E4D3C]/40">
             <div class="flex items-center justify-between">
                 <span class="text-[11.5px] font-bold uppercase tracking-wider text-[#6B7280]">HÓA ĐƠN CHỜ THANH TOÁN</span>
                 <span class="w-8 h-8 rounded-[8px] bg-amber-50 text-amber-700 flex items-center justify-center">
@@ -59,7 +59,7 @@
             </div>
         </a>
 
-        <a href="{{ route('portal.profile') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 flex flex-col justify-between">
+        <a href="{{ route('portal.profile') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E4D3C]/40">
             <div class="flex items-center justify-between">
                 <span class="text-[11.5px] font-bold uppercase tracking-wider text-[#6B7280]">HỒ SƠ CĂN HỘ {{ $apartment?->ApartmentNumber ?? '—' }}</span>
                 <span class="w-8 h-8 rounded-[8px] bg-[#E4EFE9] text-[#0E4D3C] flex items-center justify-center">
@@ -76,7 +76,7 @@
             </div>
         </a>
 
-        <a href="{{ route('portal.tickets') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 flex flex-col justify-between">
+        <a href="{{ route('portal.tickets') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E4D3C]/40">
             <div class="flex items-center justify-between">
                 <span class="text-[11.5px] font-bold uppercase tracking-wider text-[#6B7280]">YÊU CẦU ĐANG MỞ</span>
                 <span class="w-8 h-8 rounded-[8px] bg-sky-50 text-sky-700 flex items-center justify-center">
@@ -114,29 +114,36 @@
                     $maxWater = max(1, $chartPeriods->max('water'));
                 @endphp
                 <div class="pt-6 pb-2">
-                    <div class="grid grid-cols-{{ max(1, $chartPeriods->count()) }} gap-4 items-end h-[180px] border-b border-[#E5E7EB] pb-2">
-                        @foreach ($chartPeriods as $cp)
-                            @php
-                                $ePct = max(8, min(100, round(($cp->electric / $maxElec) * 100)));
-                                $wPct = max(8, min(100, round(($cp->water / $maxWater) * 100)));
-                            @endphp
-                            <div class="flex flex-col items-center justify-end h-full gap-2">
-                                <div class="flex items-end justify-center gap-2 h-full w-full px-2">
-                                    <div class="flex flex-col items-center justify-end h-full flex-1 max-w-[34px]">
-                                        <span class="text-[10.5px] font-mono font-semibold text-[#0E4D3C] mb-1">{{ number_format($cp->electric, 0) }}</span>
-                                        <div class="w-full bg-[#0E4D3C] rounded-t-[6px] transition-all" style="height: {{ $ePct }}%" title="Điện: {{ $cp->electric }} kWh"></div>
-                                    </div>
-                                    <div class="flex flex-col items-center justify-end h-full flex-1 max-w-[34px]">
-                                        <span class="text-[10.5px] font-mono font-semibold text-sky-600 mb-1">{{ number_format($cp->water, 0) }}</span>
-                                        <div class="w-full bg-sky-500 rounded-t-[6px] transition-all" style="height: {{ $wPct }}%" title="Nước: {{ $cp->water }} m³"></div>
+                    <div class="relative">
+                        <div class="pointer-events-none absolute inset-0 flex flex-col justify-between pb-2">
+                            <div class="border-b border-dashed border-[#E5E7EB]/70"></div>
+                            <div class="border-b border-dashed border-[#E5E7EB]/70"></div>
+                            <div class="border-b border-dashed border-[#E5E7EB]/70"></div>
+                        </div>
+                        <div class="relative grid gap-4 items-end h-[180px] border-b border-[#E5E7EB] pb-2" style="grid-template-columns: repeat({{ max(1, $chartPeriods->count()) }}, minmax(0, 1fr));">
+                            @foreach ($chartPeriods as $cp)
+                                @php
+                                    $ePct = max(8, min(100, round(($cp->electric / $maxElec) * 100)));
+                                    $wPct = max(8, min(100, round(($cp->water / $maxWater) * 100)));
+                                @endphp
+                                <div class="flex flex-col items-center justify-end h-full gap-2 min-w-0">
+                                    <div class="flex items-end justify-center gap-2 h-full w-full px-1 sm:px-2">
+                                        <div class="flex flex-col items-center justify-end h-full flex-1 max-w-[34px]">
+                                            <span class="text-[10.5px] font-mono font-semibold text-[#0E4D3C] mb-1">{{ number_format($cp->electric, 0) }}</span>
+                                            <div class="w-full bg-[#0E4D3C] rounded-t-[6px] transition-all" style="height: {{ $ePct }}%" title="Điện: {{ $cp->electric }} kWh"></div>
+                                        </div>
+                                        <div class="flex flex-col items-center justify-end h-full flex-1 max-w-[34px]">
+                                            <span class="text-[10.5px] font-mono font-semibold text-sky-600 mb-1">{{ number_format($cp->water, 0) }}</span>
+                                            <div class="w-full bg-sky-500 rounded-t-[6px] transition-all" style="height: {{ $wPct }}%" title="Nước: {{ $cp->water }} m³"></div>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        @endforeach
+                            @endforeach
+                        </div>
                     </div>
-                    <div class="grid grid-cols-{{ max(1, $chartPeriods->count()) }} gap-4 pt-2.5 text-center">
+                    <div class="grid gap-4 pt-2.5 text-center" style="grid-template-columns: repeat({{ max(1, $chartPeriods->count()) }}, minmax(0, 1fr));">
                         @foreach ($chartPeriods as $cp)
-                            <div class="text-[12px] font-semibold text-[#374151]">Kỳ {{ $cp->period }}</div>
+                            <div class="text-[12px] font-semibold text-[#374151] truncate">Kỳ {{ $cp->period }}</div>
                         @endforeach
                     </div>
                 </div>
