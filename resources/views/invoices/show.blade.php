@@ -45,6 +45,10 @@
                         <span class="inline-flex items-center px-3 py-1 rounded-[6px] text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
                             Đã thanh toán
                         </span>
+                    @elseif (($invoice->status ?? '') === 'RECONCILING')
+                        <span class="inline-flex items-center px-3 py-1 rounded-[6px] text-xs font-semibold bg-sky-50 text-sky-700">
+                            Chờ đối soát
+                        </span>
                     @elseif (($invoice->status ?? '') === 'OVERDUE')
                         <span class="inline-flex items-center px-3 py-1 rounded-[6px] text-xs font-semibold bg-rose-50 text-rose-700">
                             Quá hạn
