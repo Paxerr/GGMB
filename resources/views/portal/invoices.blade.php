@@ -237,7 +237,7 @@
                 </p>
 
                 <!-- Bank Info Box -->
-                <div class="p-4.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px] space-y-3 text-[12.5px]">
+                <div class="p-4 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px] space-y-3 text-[12.5px]">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[#6B7280]">
                         <span class="text-[12px]">Ngân hàng:</span>
                         <strong class="text-[#111827] sm:text-right">Vietcombank (VCB)</strong>
