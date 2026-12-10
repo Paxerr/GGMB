@@ -344,6 +344,7 @@
 
 <script>
     const invoicesData = @json($invoicesPayload);
+    let currentInvoiceId = {{ $firstInvoice?->InvoiceId ?? 'null' }};
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -355,6 +356,7 @@
     }
 
     function switchInvoice(id) {
+        currentInvoiceId = id;
         const inv = invoicesData[id];
         if (!inv) return;
 
@@ -410,8 +412,7 @@
     }
 
     async function confirmPaymentRequest() {
-        const activeBtn = document.querySelector('.invoice-tab-btn.bg-\\[\\#0E4D3C\\]');
-        const activeId = activeBtn ? activeBtn.getAttribute('data-invoice-id') : Object.keys(invoicesData)[0];
+        const activeId = currentInvoiceId || Object.keys(invoicesData)[0];
         if (!activeId) {
             closePaymentModal();
             return;
