@@ -270,7 +270,7 @@
             </div>
 
             <!-- Quick Links -->
-            <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-5.5 shadow-xs space-y-2.5">
+            <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-xs space-y-2.5">
                 <a href="{{ route('portal.tickets') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
                     <span class="flex items-center gap-2">
                         <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
