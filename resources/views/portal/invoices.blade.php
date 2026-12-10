@@ -17,6 +17,7 @@
     $statusMeta = function (?string $status): array {
         return match (strtoupper((string) $status)) {
             'PAID' => ['label' => 'Đã thanh toán', 'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200/60'],
+            'RECONCILING' => ['label' => 'Chờ đối soát', 'badge' => 'bg-sky-50 text-sky-700 border-sky-200/60'],
             'OVERDUE' => ['label' => 'Quá hạn', 'badge' => 'bg-rose-50 text-rose-700 border-rose-200/60'],
             default => ['label' => 'Chờ thanh toán', 'badge' => 'bg-amber-50 text-amber-700 border-amber-200/60'],
         };
