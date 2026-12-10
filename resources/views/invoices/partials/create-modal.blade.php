@@ -132,7 +132,7 @@
                         @endphp
 
                         @foreach ($feeItems as $idx => $f)
-                            <div class="flex h-[42px] items-center text-[13px] border-b last:border-b-0 border-[#E5E7EB] px-3 hover:bg-[#F9FBFA]">
+                            <div class="fee-item-row flex h-[42px] items-center text-[13px] border-b last:border-b-0 border-[#E5E7EB] px-3 hover:bg-[#F9FBFA]">
                                 <label class="w-[200px] flex items-center gap-2 cursor-pointer select-none">
                                     <input
                                         type="checkbox"
@@ -251,15 +251,20 @@
     window.updateTotalInvoiceAmount = function() {
         let total = 0;
         document.querySelectorAll('.fee-checkbox').forEach(cb => {
-            const amountCell = cb.closest('.flex').querySelector('.fee-item-amount');
+            const row = cb.closest('.fee-item-row') || cb.parentElement?.parentElement;
+            const amountCell = row ? row.querySelector('.fee-item-amount') : null;
             const amt = parseInt(cb.dataset.amount) || 0;
             if (cb.checked) {
                 total += amt;
-                amountCell.textContent = amt.toLocaleString('vi-VN');
-                amountCell.classList.add('font-semibold', 'text-[#111827]');
+                if (amountCell) {
+                    amountCell.textContent = amt.toLocaleString('vi-VN');
+                    amountCell.classList.add('font-semibold', 'text-[#111827]');
+                }
             } else {
-                amountCell.textContent = '—';
-                amountCell.classList.remove('font-semibold', 'text-[#111827]');
+                if (amountCell) {
+                    amountCell.textContent = '—';
+                    amountCell.classList.remove('font-semibold', 'text-[#111827]');
+                }
             }
         });
         document.getElementById('totalInvoiceSelectedAmount').textContent = total.toLocaleString('vi-VN') + ' đ';
