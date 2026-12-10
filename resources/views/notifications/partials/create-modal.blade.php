@@ -16,7 +16,7 @@
     <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
         <div
             id="createNotifPanel"
-            class="relative transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[620px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
+            class="relative transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[640px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
         >
             <!-- Modal Header -->
             <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
@@ -37,12 +37,12 @@
                     Soạn thông báo mới
                 </h3>
                 <p class="text-[13px] text-[#6B7280] mt-0.5">
-                    Gửi thông báo đến cư dân theo từng phạm vi lựa chọn.
+                    Gửi thông báo đến cư dân theo đúng tòa nhà, tầng hoặc căn hộ được chọn.
                 </p>
             </div>
 
             <!-- Modal Form -->
-            <form method="POST" action="{{ route('notifications.store') }}">
+            <form id="createNotificationForm" method="POST" action="{{ route('notifications.store') }}">
                 @csrf
                 <div class="p-6 space-y-4">
                     <!-- Tiêu đề * -->
@@ -53,7 +53,7 @@
                         <input
                             type="text"
                             id="create_notif_title"
-                            name="title"
+                            name="Title"
                             required
                             placeholder="Nhập tiêu đề thông báo ngắn gọn, rõ ràng"
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
@@ -68,16 +68,106 @@
                         <div class="relative">
                             <select
                                 id="create_notif_scope"
-                                name="scope"
+                                name="TargetType"
+                                required
+                                onchange="syncNotificationScopeTargets()"
+                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                            >
+                                <option value="BUILDING" selected>Theo tòa nhà</option>
+                                <option value="ALL">Tất cả cư dân toàn khu</option>
+                                <option value="FLOOR">Theo tầng cụ thể</option>
+                                <option value="APARTMENT">Theo căn hộ riêng lẻ</option>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
+                        </div>
+                    </div>
+
+                    <!-- Chọn Tòa nhà (khi TargetType = BUILDING) -->
+                    <div id="createNotifBuildingWrap">
+                        <label for="create_notif_building" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Chọn tòa nhà *
+                        </label>
+                        <div class="relative">
+                            <select
+                                id="create_notif_building"
+                                name="BuildingId"
                                 required
                                 class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                             >
-                                <option value="Tòa nhà" selected>Toàn tòa A · GGMB Residence ▾</option>
-                                <option value="Tất cả">Tất cả cư dân toàn khu</option>
-                                <option value="Tầng">Theo tầng cụ thể</option>
-                                <option value="Căn hộ">Theo căn hộ riêng lẻ</option>
+                                <option value="">-- Chọn tòa nhà --</option>
+                                @foreach (($buildings ?? []) as $building)
+                                    <option value="{{ $building->BuildingId }}" {{ $loop->first ? 'selected' : '' }}>
+                                        {{ $building->BuildingName }}
+                                    </option>
+                                @endforeach
                             </select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
+                        </div>
+                    </div>
+
+                    <!-- Chọn Tầng (khi TargetType = FLOOR) -->
+                    <div id="createNotifFloorWrap" class="hidden">
+                        <label for="create_notif_floor" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Chọn tầng *
+                        </label>
+                        <div class="relative">
+                            <select
+                                id="create_notif_floor"
+                                name="FloorId"
+                                disabled
+                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                            >
+                                <option value="">-- Chọn tầng --</option>
+                                @foreach (($floors ?? []) as $floor)
+                                    <option value="{{ $floor->FloorId }}">
+                                        {{ $floor->building?->BuildingName ? $floor->building->BuildingName.' · ' : '' }}Tầng {{ $floor->FloorNumber }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
+                        </div>
+                    </div>
+
+                    <!-- Chọn Căn hộ (khi TargetType = APARTMENT, hỗ trợ chọn nhiều căn hộ) -->
+                    <div id="createNotifApartmentWrap" class="hidden space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="block text-[12px] font-semibold text-[#374151]">
+                                Chọn căn hộ nhận thông báo *
+                            </label>
+                            <span id="createNotifAptSelectedCount" class="text-[11.5px] font-semibold text-[#0E4D3C]">
+                                Đã chọn: 0 căn
+                            </span>
+                        </div>
+                        <input
+                            type="text"
+                            id="createNotifAptSearch"
+                            placeholder="Tìm nhanh số căn hộ (vd: 0101)..."
+                            oninput="filterNotificationApartments(this.value)"
+                            class="w-full h-[36px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C]"
+                        />
+                        <div id="createNotifApartmentList" class="max-h-44 overflow-y-auto border border-[#E5E7EB] rounded-[8px] p-2 bg-[#F8FAF8] grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                            @foreach (($apartments ?? []) as $apt)
+                                @php
+                                    $aptSearchText = strtolower($apt->ApartmentNumber.' '.($apt->floor?->building?->BuildingName ?? ''));
+                                @endphp
+                                <label
+                                    data-notif-apt-item="{{ $aptSearchText }}"
+                                    class="flex items-center gap-2 px-2.5 py-1.5 bg-white border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[6px] cursor-pointer text-[12.5px] transition-colors"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        name="apartment_ids[]"
+                                        value="{{ $apt->ApartmentId }}"
+                                        disabled
+                                        onchange="updateSelectedNotifAptCount()"
+                                        class="rounded-[4px] border-[#E5E7EB] text-[#0E4D3C] focus:ring-[#0E4D3C]"
+                                    />
+                                    <span class="font-mono font-semibold text-[#111827]">{{ $apt->ApartmentNumber }}</span>
+                                    @if ($apt->floor?->building?->BuildingName)
+                                        <span class="text-[11px] text-[#6B7280] truncate">{{ $apt->floor->building->BuildingName }}</span>
+                                    @endif
+                                </label>
+                            @endforeach
                         </div>
                     </div>
 
@@ -88,7 +178,7 @@
                         </label>
                         <textarea
                             id="create_notif_body"
-                            name="body"
+                            name="Content"
                             rows="4"
                             required
                             placeholder="Nhập nội dung chi tiết thông báo gửi đến cư dân..."
@@ -97,7 +187,7 @@
                     </div>
 
                     <div class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[12px] text-[#6B7280]">
-                        Người tạo: <span class="font-bold text-[#111827]">1 · Nguyễn Minh Quản lý</span>. Hệ thống sẽ tự động gửi thông báo đến các cư dân thuộc phạm vi trên.
+                        Người tạo: <span class="font-bold text-[#111827]">{{ auth()->user()?->UserId ?? 1 }} · {{ auth()->user()?->FullName ?? 'Ban quản lý' }}</span>. Hệ thống chỉ gửi thông báo đến đúng các cư dân đang cư trú thuộc phạm vi đã chọn.
                     </div>
                 </div>
 
@@ -123,12 +213,63 @@
 </div>
 
 <script>
+    function syncNotificationScopeTargets() {
+        const scopeSelect = document.getElementById('create_notif_scope');
+        const buildingWrap = document.getElementById('createNotifBuildingWrap');
+        const floorWrap = document.getElementById('createNotifFloorWrap');
+        const aptWrap = document.getElementById('createNotifApartmentWrap');
+        const buildingSelect = document.getElementById('create_notif_building');
+        const floorSelect = document.getElementById('create_notif_floor');
+        const aptCheckboxes = document.querySelectorAll('#createNotifApartmentList input[type="checkbox"]');
+
+        if (!scopeSelect) return;
+        const scope = scopeSelect.value;
+
+        const isBuilding = scope === 'BUILDING';
+        const isFloor = scope === 'FLOOR';
+        const isApt = scope === 'APARTMENT';
+
+        if (buildingWrap) buildingWrap.classList.toggle('hidden', !isBuilding);
+        if (floorWrap) floorWrap.classList.toggle('hidden', !isFloor);
+        if (aptWrap) aptWrap.classList.toggle('hidden', !isApt);
+
+        if (buildingSelect) {
+            buildingSelect.disabled = !isBuilding;
+            buildingSelect.required = isBuilding;
+        }
+        if (floorSelect) {
+            floorSelect.disabled = !isFloor;
+            floorSelect.required = isFloor;
+        }
+        aptCheckboxes.forEach(cb => {
+            cb.disabled = !isApt;
+        });
+    }
+
+    function filterNotificationApartments(keyword) {
+        const kw = String(keyword || '').trim().toLowerCase();
+        document.querySelectorAll('[data-notif-apt-item]').forEach(item => {
+            const hay = item.getAttribute('data-notif-apt-item') || '';
+            item.classList.toggle('hidden', kw !== '' && !hay.includes(kw));
+        });
+    }
+
+    function updateSelectedNotifAptCount() {
+        const countEl = document.getElementById('createNotifAptSelectedCount');
+        if (!countEl) return;
+        const checked = document.querySelectorAll('#createNotifApartmentList input[type="checkbox"]:checked').length;
+        countEl.textContent = `Đã chọn: ${checked} căn`;
+    }
+
     function openCreateNotificationModal() {
         const modal = document.getElementById('createNotificationModal');
         const backdrop = document.getElementById('createNotifBackdrop');
         const panel = document.getElementById('createNotifPanel');
 
         if (!modal || !backdrop || !panel) return;
+
+        syncNotificationScopeTargets();
+        updateSelectedNotifAptCount();
 
         modal.classList.remove('hidden');
         requestAnimationFrame(() => {
@@ -156,10 +297,5 @@
         }, 200);
     }
 
-    function simulateCreateNotification() {
-        closeCreateNotificationModal();
-        if (window.showToast) {
-            window.showToast('Gửi thông báo mới thành công!');
-        }
-    }
+    document.addEventListener('DOMContentLoaded', syncNotificationScopeTargets);
 </script>

@@ -28,6 +28,16 @@
 
     <!-- Form Container -->
     <div class="bg-white border border-[#E5E7EB] rounded-[14px] p-6 shadow-none">
+        @if ($errors->any())
+            <div class="mb-4 p-3.5 rounded-[10px] bg-rose-50 border border-rose-200 text-[13px] text-rose-700">
+                <ul class="list-disc pl-5 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <form id="notificationCreateForm" method="POST" action="{{ route('notifications.store') }}">
             @csrf
             <div class="space-y-4">
@@ -42,7 +52,7 @@
                         name="Title"
                         required
                         placeholder="Nhập tiêu đề thông báo"
-                        value="Thông báo lịch bảo trì thang máy"
+                        value="{{ old('Title') }}"
                         class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                     />
                 </div>
@@ -59,11 +69,94 @@
                         required
                         placeholder="Nhập nội dung thông báo cho cư dân"
                         class="w-full px-3 py-2.5 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
-                    >Thang máy tòa A bảo trì ngày 08/02/2026, 08:00–11:00. Vui lòng sử dụng thang bộ trong thời gian này.</textarea>
+                    >{{ old('Content') }}</textarea>
                 </div>
 
-                <!-- Khu vực điều khiển Scope động -->
-                <div id="dynamicScopeFields">
+                <!-- Phạm vi & Đối tượng nhận -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="create_page_scope" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Phạm vi nhận *
+                        </label>
+                        <div class="relative">
+                            <select
+                                id="create_page_scope"
+                                name="TargetType"
+                                required
+                                onchange="syncCreatePageScope(this.value)"
+                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                            >
+                                <option value="ALL" {{ old('TargetType', 'BUILDING') === 'ALL' ? 'selected' : '' }}>Tất cả cư dân</option>
+                                <option value="BUILDING" {{ old('TargetType', 'BUILDING') === 'BUILDING' ? 'selected' : '' }}>Tòa nhà</option>
+                                <option value="FLOOR" {{ old('TargetType') === 'FLOOR' ? 'selected' : '' }}>Tầng</option>
+                                <option value="APARTMENT" {{ old('TargetType') === 'APARTMENT' ? 'selected' : '' }}>Căn hộ</option>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
+                        </div>
+                    </div>
+
+                    <div id="create_page_building_group">
+                        <label for="create_page_building" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Tòa nhà nhận *
+                        </label>
+                        <div class="relative">
+                            <select
+                                id="create_page_building"
+                                name="BuildingId"
+                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                            >
+                                <option value="">-- Chọn tòa nhà --</option>
+                                @foreach ($buildings ?? [] as $b)
+                                    <option value="{{ $b->BuildingId }}" {{ (string) old('BuildingId') === (string) $b->BuildingId ? 'selected' : '' }}>
+                                        {{ $b->BuildingName }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
+                        </div>
+                    </div>
+
+                    <div id="create_page_floor_group" class="hidden">
+                        <label for="create_page_floor" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Tầng nhận *
+                        </label>
+                        <div class="relative">
+                            <select
+                                id="create_page_floor"
+                                name="FloorId"
+                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                            >
+                                <option value="">-- Chọn tầng --</option>
+                                @foreach ($floors ?? [] as $f)
+                                    <option value="{{ $f->FloorId }}" {{ (string) old('FloorId') === (string) $f->FloorId ? 'selected' : '' }}>
+                                        {{ $f->building?->BuildingName ? $f->building->BuildingName . ' · ' : '' }}Tầng {{ $f->FloorNumber }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
+                        </div>
+                    </div>
+
+                    <div id="create_page_apartment_group" class="hidden">
+                        <label for="create_page_apartment" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Căn hộ nhận *
+                        </label>
+                        <div class="relative">
+                            <select
+                                id="create_page_apartment"
+                                name="ApartmentId"
+                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                            >
+                                <option value="">-- Chọn căn hộ --</option>
+                                @foreach ($apartments ?? [] as $a)
+                                    <option value="{{ $a->ApartmentId }}" {{ (string) old('ApartmentId') === (string) $a->ApartmentId ? 'selected' : '' }}>
+                                        Căn hộ {{ $a->ApartmentNumber }}{{ $a->floor?->building?->BuildingName ? ' · ' . $a->floor->building->BuildingName : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -81,7 +174,7 @@
                     type="submit"
                     class="h-[40px] px-6 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none shadow-sm"
                 >
-                    Xem trước và gửi
+                    Gửi thông báo
                 </button>
             </div>
         </form>
@@ -89,161 +182,34 @@
 </div>
 
 <script>
-    const urlParams = new URLSearchParams(window.location.search);
-    let currentScope = urlParams.get('scope') || 'building';
-
-    function setScope(scope) {
-        currentScope = scope;
-        const pageTitle = document.getElementById('pageTitle');
-        const pageSubtitle = document.getElementById('pageSubtitle');
-        const cancelBtn = document.getElementById('cancelBtn');
-        const container = document.getElementById('dynamicScopeFields');
-
-        if (scope === 'floor') {
-            pageTitle.textContent = 'Thông báo · Người nhận theo tầng';
-            pageSubtitle.textContent = 'Bước chọn người nhận trong biểu mẫu thông báo.';
-            pageSubtitle.classList.remove('hidden');
-            cancelBtn.textContent = 'Quay lại soạn';
-            cancelBtn.onclick = () => setScope('building');
-
-            container.innerHTML = `
-                <div class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Phạm vi *</label>
-                            <div class="relative">
-                                <select name="TargetType" onchange="setScope(this.value)" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer">
-                                    <option value="building">Tòa nhà ▾</option>
-                                    <option value="floor" selected>Tầng ▾</option>
-                                    <option value="apartment">Căn hộ ▾</option>
-                                    <option value="user">Cá nhân ▾</option>
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Tầng nhận *</label>
-                            <div class="relative">
-                                <select name="FloorId" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer">
-                                    <option value="1">Tầng 1 ▾</option>
-                                    <option value="2" selected>Tầng 2 ▾</option>
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        } else if (scope === 'apartment') {
-            pageTitle.textContent = 'Thông báo · Người nhận theo căn hộ';
-            pageSubtitle.textContent = 'Chọn một hoặc nhiều căn hộ nhận thông báo.';
-            pageSubtitle.classList.remove('hidden');
-            cancelBtn.textContent = 'Quay lại soạn';
-            cancelBtn.onclick = () => setScope('building');
-
-            container.innerHTML = `
-                <div class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Phạm vi *</label>
-                            <div class="relative">
-                                <select name="TargetType" onchange="setScope(this.value)" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer">
-                                    <option value="building">Tòa nhà ▾</option>
-                                    <option value="floor">Tầng ▾</option>
-                                    <option value="apartment" selected>Căn hộ ▾</option>
-                                    <option value="user">Cá nhân ▾</option>
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Căn hộ *</label>
-                            <div class="relative">
-                                <select name="ApartmentId" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer">
-                                    <option value="1" selected>0101 ▾</option>
-                                    <option value="2">0102 ▾</option>
-                                    <option value="3">0103 ▾</option>
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        } else if (scope === 'user') {
-            pageTitle.textContent = 'Thông báo · Người nhận cá nhân';
-            pageSubtitle.textContent = 'Chọn người nhận cụ thể, không gán cá nhân vào phạm vi tòa/tầng.';
-            pageSubtitle.classList.remove('hidden');
-            cancelBtn.textContent = 'Quay lại soạn';
-            cancelBtn.onclick = () => setScope('building');
-
-            container.innerHTML = `
-                <div class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Phạm vi *</label>
-                            <div class="relative">
-                                <select name="TargetType" onchange="setScope(this.value)" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer">
-                                    <option value="building">Tòa nhà ▾</option>
-                                    <option value="floor">Tầng ▾</option>
-                                    <option value="apartment">Căn hộ ▾</option>
-                                    <option value="user" selected>Cá nhân ▾</option>
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Tìm cư dân *</label>
-                            <input type="text" placeholder="Họ tên / tên đăng nhập / SĐT" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C]" />
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Người nhận đã chọn</label>
-                            <input type="text" value="Nguyễn An · resident01" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none" />
-                        </div>
-                        <div>
-                            <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Số người nhận</label>
-                            <input type="text" readonly value="01 · không trùng lặp" class="w-full h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#6B7280] focus:outline-none" />
-                        </div>
-                    </div>
-                </div>
-            `;
-        } else {
-            pageTitle.textContent = 'Soạn thông báo mới';
-            pageSubtitle.textContent = '';
-            pageSubtitle.classList.add('hidden');
-            cancelBtn.textContent = 'Hủy';
-            cancelBtn.onclick = () => window.location.href='{{ route('notifications.index') }}';
-
-            container.innerHTML = `
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Phạm vi nhận *</label>
-                        <div class="relative">
-                            <select name="TargetType" onchange="setScope(this.value)" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer">
-                                <option value="building" selected>Tòa nhà ▾</option>
-                                <option value="floor">Tầng ▾</option>
-                                <option value="apartment">Căn hộ ▾</option>
-                                <option value="user">Cá nhân ▾</option>
-                            </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">Tòa nhà *</label>
-                        <div class="relative">
-                            <select name="BuildingId" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer">
-                                <option value="1" selected>GGMB Residence · Tòa A ▾</option>
-                            </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
-                        </div>
-                    </div>
-                </div>
-            `;
+    function syncCreatePageScope(scope) {
+        const normalized = String(scope || 'BUILDING').toUpperCase();
+        const select = document.getElementById('create_page_scope');
+        if (select && ['ALL', 'BUILDING', 'FLOOR', 'APARTMENT'].includes(normalized)) {
+            select.value = normalized;
         }
+
+        const groups = {
+            BUILDING: { wrap: document.getElementById('create_page_building_group'), field: document.getElementById('create_page_building') },
+            FLOOR: { wrap: document.getElementById('create_page_floor_group'), field: document.getElementById('create_page_floor') },
+            APARTMENT: { wrap: document.getElementById('create_page_apartment_group'), field: document.getElementById('create_page_apartment') },
+        };
+
+        Object.entries(groups).forEach(([key, item]) => {
+            const active = key === normalized;
+            if (item.wrap) item.wrap.classList.toggle('hidden', !active);
+            if (item.field) {
+                item.field.required = active;
+                item.field.disabled = !active;
+            }
+        });
     }
 
-    setScope(currentScope);
+    (function initCreatePageScope() {
+        const params = new URLSearchParams(window.location.search);
+        const queryScope = params.get('scope');
+        const initial = queryScope ? queryScope.toUpperCase() : document.getElementById('create_page_scope')?.value || 'BUILDING';
+        syncCreatePageScope(initial);
+    })();
 </script>
 @endsection

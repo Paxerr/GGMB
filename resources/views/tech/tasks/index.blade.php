@@ -130,7 +130,8 @@
                     <option value="ALL" {{ $currentStatus === 'ALL' ? 'selected' : '' }}>Tất cả trạng thái ({{ $totalCount }})</option>
                     <option value="PROCESSING" {{ $currentStatus === 'PROCESSING' ? 'selected' : '' }}>Đang xử lý ({{ $processingCount }})</option>
                     <option value="ASSIGNED" {{ $currentStatus === 'ASSIGNED' ? 'selected' : '' }}>Đã giao mới ({{ $assignedCount }})</option>
-                    <option value="RESOLVED" {{ $currentStatus === 'RESOLVED' ? 'selected' : '' }}>Chờ nghiệm thu / Đã đóng ({{ $resolvedCount }})</option>
+                    <option value="RESOLVED" {{ $currentStatus === 'RESOLVED' ? 'selected' : '' }}>Chờ nghiệm thu ({{ $resolvedCount }})</option>
+                    <option value="CLOSED" {{ $currentStatus === 'CLOSED' ? 'selected' : '' }}>Đã đóng ({{ $closedCount ?? 0 }})</option>
                 </select>
                 <button type="submit" class="h-[38px] px-3.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[9px] cursor-pointer transition-colors">
                     Lọc

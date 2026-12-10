@@ -9,10 +9,12 @@ use App\Http\Requests\Portal\StorePortalTicketRequest;
 use App\Http\Requests\Portal\UpdatePortalProfileRequest;
 use App\Models\ApartmentResident;
 use App\Models\Invoice;
-use App\Models\Notification;
+use App\Models\MeterReading;
 use App\Models\NotificationRecipient;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Models\Vehicle;
+use App\Services\NotificationService;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -76,7 +78,7 @@ class ResidentPortalController extends Controller
             ->get();
 
         $vehicles = $apartment
-            ? \App\Models\Vehicle::where('ApartmentId', $apartment->ApartmentId)
+            ? Vehicle::where('ApartmentId', $apartment->ApartmentId)
                 ->where('IsDeleted', false)
                 ->get()
             : collect([]);
@@ -97,7 +99,7 @@ class ResidentPortalController extends Controller
             ->get();
 
         $meterReadings = $apartment
-            ? \App\Models\MeterReading::with('feeType')
+            ? MeterReading::with('feeType')
                 ->where('ApartmentId', $apartment->ApartmentId)
                 ->orderByDesc('BillingPeriod')
                 ->take(8)
@@ -337,18 +339,14 @@ class ResidentPortalController extends Controller
     /**
      * Xem thông báo riêng hoặc chung (SCR-PORTAL-05).
      */
-    public function notificationShow(string|int $id): View
+    public function notificationShow(string|int $id, NotificationService $notificationService): View
     {
         $user = $this->getCurrentResident();
-        $notification = Notification::where('IsDeleted', false)->findOrFail((int) $id);
-
-        // Đánh dấu đã đọc
-        NotificationRecipient::where('NotificationId', $notification->NotificationId)
-            ->where('UserId', $user->UserId)
-            ->update(['IsRead' => true]);
+        $enforceRecipient = auth()->user()?->Role === 'RESIDENT';
+        $notification = $notificationService->getNotificationForResident((int) $id, $user, $enforceRecipient);
 
         return view('portal.notifications.show', [
-            'id' => $id,
+            'id' => $notification->NotificationId,
             'notification' => $notification,
         ]);
     }

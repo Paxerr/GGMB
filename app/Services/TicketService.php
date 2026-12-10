@@ -6,8 +6,6 @@ use App\DTOs\TechTaskDTO;
 use App\DTOs\TicketDTO;
 use App\Exceptions\BusinessException;
 use App\Models\Apartment;
-use App\Models\Notification;
-use App\Models\NotificationRecipient;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketAttachment;
@@ -25,6 +23,10 @@ use Illuminate\Support\Str;
 class TicketService
 {
     public const int DEFAULT_COLUMN_VISIBLE = 5;
+
+    public function __construct(
+        private readonly NotificationService $notificationService
+    ) {}
 
     /**
      * Danh mục yêu cầu chuẩn (mã lưu DB => nhãn tiếng Việt).
@@ -254,6 +256,7 @@ class TicketService
      *     processingCount: int,
      *     assignedCount: int,
      *     resolvedCount: int,
+     *     closedCount: int,
      *     totalCount: int,
      *     statusFilter: string,
      *     keyword: string
@@ -274,7 +277,8 @@ class TicketService
 
         $processingCount = (int) ($statusCounts['PROCESSING'] ?? 0);
         $assignedCount = (int) ($statusCounts['ASSIGNED'] ?? 0);
-        $resolvedCount = (int) ($statusCounts['RESOLVED'] ?? 0) + (int) ($statusCounts['CLOSED'] ?? 0);
+        $resolvedCount = (int) ($statusCounts['RESOLVED'] ?? 0);
+        $closedCount = (int) ($statusCounts['CLOSED'] ?? 0);
         $totalCount = (int) $statusCounts->sum();
 
         $statusFilter = strtoupper(trim((string) ($filters['status'] ?? 'ALL')));
@@ -293,9 +297,7 @@ class TicketService
                 'responses as responses_count',
             ]);
 
-        if ($statusFilter === 'RESOLVED') {
-            $tasksQuery->whereIn('Status', ['RESOLVED', 'CLOSED']);
-        } elseif (in_array($statusFilter, ['ASSIGNED', 'PROCESSING', 'CLOSED', 'CANCELLED'], true)) {
+        if (in_array($statusFilter, ['ASSIGNED', 'PROCESSING', 'RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
             $tasksQuery->where('Status', $statusFilter);
         } else {
             $statusFilter = 'ALL';
@@ -329,6 +331,7 @@ class TicketService
             'processingCount' => $processingCount,
             'assignedCount' => $assignedCount,
             'resolvedCount' => $resolvedCount,
+            'closedCount' => $closedCount,
             'totalCount' => $totalCount,
             'statusFilter' => $statusFilter,
             'keyword' => $keyword,
@@ -701,21 +704,13 @@ class TicketService
                 $content .= " Ghi chú: {$notes}";
             }
 
-            $notification = Notification::create([
-                'CreatedByUserId' => $manager->UserId,
-                'Title' => "Hoàn tất yêu cầu #{$ticket->TicketId}",
-                'Content' => $content,
-                'TargetType' => $ticket->ApartmentId ? 'APARTMENT' : 'USER',
-                'CreatedAt' => now(),
-                'IsDeleted' => false,
-            ]);
-
-            NotificationRecipient::create([
-                'NotificationId' => $notification->NotificationId,
-                'UserId' => $ticket->CreatedByUserId,
-                'IsRead' => false,
-                'IsDeleted' => false,
-            ]);
+            $this->notificationService->notifyUser(
+                senderUserId: (int) $manager->UserId,
+                recipientUserId: (int) $ticket->CreatedByUserId,
+                title: "Hoàn tất yêu cầu #{$ticket->TicketId}",
+                content: $content,
+                targetType: $ticket->ApartmentId ? 'APARTMENT' : 'USER',
+            );
 
             return;
         }
@@ -727,21 +722,13 @@ class TicketService
                 $content .= " Lý do: {$notes}";
             }
 
-            $notification = Notification::create([
-                'CreatedByUserId' => $manager->UserId,
-                'Title' => "Trả lại xử lý phiếu #{$ticket->TicketId}",
-                'Content' => $content,
-                'TargetType' => 'USER',
-                'CreatedAt' => now(),
-                'IsDeleted' => false,
-            ]);
-
-            NotificationRecipient::create([
-                'NotificationId' => $notification->NotificationId,
-                'UserId' => $assigneeId,
-                'IsRead' => false,
-                'IsDeleted' => false,
-            ]);
+            $this->notificationService->notifyUser(
+                senderUserId: (int) $manager->UserId,
+                recipientUserId: (int) $assigneeId,
+                title: "Trả lại xử lý phiếu #{$ticket->TicketId}",
+                content: $content,
+                targetType: 'USER',
+            );
         }
     }
 
