@@ -159,41 +159,82 @@
             </div>
         </div>
 
-        <!-- Right: Thông tin hỗ trợ BQL (4 cols on xl) -->
+        <!-- Right: Phương tiện & Tiêu thụ Điện Nước (4 cols on xl) -->
         <div class="xl:col-span-4 space-y-6">
-            <!-- Box BQL -->
-            <div class="bg-white border border-[#E5E7EB] rounded-[16px] overflow-hidden shadow-2xs">
-                <div class="relative h-[120px] overflow-hidden group">
-                    <img src="{{ asset('images/anh.png') }}" alt="GGMB Residence Tòa A" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent flex flex-col justify-end p-4">
-                        <div class="text-[14px] font-bold text-white">GGMB Residence · Tòa A</div>
-                        <div class="text-[11.5px] text-white/85">Văn phòng Ban Quản Lý</div>
-                    </div>
-                </div>
-                <div class="p-6 space-y-4">
-                <div class="space-y-3.5 text-[13px] text-[#4B5563]">
-                    <div>
-                        <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider mb-1">Địa chỉ văn phòng</div>
-                        <div class="font-medium text-[#111827]">Tầng 1, Sảnh Tòa A, GGMB Residence</div>
-                    </div>
-                    <div>
-                        <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider mb-1">Đường dây nóng 24/7</div>
-                        <div class="font-bold text-[#0E4D3C] text-[17px]">1900 8888</div>
-                        <div class="text-[12px] text-[#6B7280] mt-1">Kỹ thuật khẩn cấp: 0910 000 001</div>
-                    </div>
-                    <div>
-                        <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider mb-1">Thời gian làm việc</div>
-                        <div class="text-[#374151]">Thứ 2 – Thứ 6: 08:00 – 17:30</div>
-                        <div class="text-[#374151] mt-0.5">Thứ 7: 08:00 – 12:00</div>
-                    </div>
+            <!-- Box 1: Phương tiện căn hộ -->
+            <div class="bg-white border border-[#E5E7EB] rounded-[16px] p-6 shadow-2xs">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-[15px] font-bold text-[#111827]">Phương tiện căn hộ</h2>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
+                        {{ $vehicles->count() }} xe
+                    </span>
                 </div>
 
-                <div class="pt-4 border-t border-[#F3F4F6]">
-                    <a href="{{ route('portal.tickets') }}" class="w-full flex items-center justify-center py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] transition-colors shadow-2xs">
-                        Gửi phản ánh tới BQL
-                    </a>
+                @if ($vehicles->isNotEmpty())
+                    <div class="space-y-2.5">
+                        @foreach ($vehicles as $v)
+                            @php
+                                $vTypeLabel = match (strtoupper((string) $v->VehicleType)) {
+                                    'CAR' => 'Ô tô',
+                                    'MOTORBIKE' => 'Xe máy',
+                                    'BICYCLE', 'ELECTRIC_BIKE' => 'Xe đạp / Điện',
+                                    default => $v->VehicleType,
+                                };
+                            @endphp
+                            <div class="flex items-center justify-between p-3 rounded-[10px] bg-[#F8FAF8] border border-[#E5E7EB]/80">
+                                <span class="font-mono font-bold text-[13.5px] text-[#111827]">{{ $v->LicensePlate }}</span>
+                                <span class="text-[12px] font-medium text-[#6B7280]">{{ $vTypeLabel }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="py-6 text-center text-[13px] text-[#6B7280]">
+                        Chưa có phương tiện nào đăng ký.
+                    </div>
+                @endif
+            </div>
+
+            <!-- Box 2: Tiêu thụ Điện & Nước gần đây -->
+            <div class="bg-white border border-[#E5E7EB] rounded-[16px] p-6 shadow-2xs">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-[15px] font-bold text-[#111827]">Tiêu thụ Điện &amp; Nước</h2>
+                    <span class="text-[11.5px] text-[#6B7280]">Các kỳ gần nhất</span>
                 </div>
-                </div>
+
+                @if ($utilityPeriods->isNotEmpty())
+                    @php
+                        $maxElec = max(1, $utilityPeriods->max('electric'));
+                        $maxWater = max(1, $utilityPeriods->max('water'));
+                    @endphp
+                    <div class="space-y-3.5">
+                        @foreach ($utilityPeriods as $up)
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between text-[12px]">
+                                    <span class="font-semibold text-[#374151]">Kỳ {{ $up->period }}</span>
+                                    <span class="text-[#6B7280] font-mono">
+                                        {{ number_format($up->electric, 0) }} kWh · {{ number_format($up->water, 0) }} m³
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="h-2 bg-[#F3F4F6] rounded-full overflow-hidden" title="Điện: {{ $up->electric }} kWh">
+                                        <div class="h-full bg-[#0E4D3C] rounded-full" style="width: {{ min(100, round(($up->electric / $maxElec) * 100)) }}%"></div>
+                                    </div>
+                                    <div class="h-2 bg-[#F3F4F6] rounded-full overflow-hidden" title="Nước: {{ $up->water }} m³">
+                                        <div class="h-full bg-sky-500 rounded-full" style="width: {{ min(100, round(($up->water / $maxWater) * 100)) }}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                        <div class="pt-2 flex items-center gap-4 text-[11.5px] text-[#6B7280]">
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#0E4D3C]"></span> Điện (kWh)</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Nước (m³)</span>
+                        </div>
+                    </div>
+                @else
+                    <div class="py-6 text-center text-[13px] text-[#6B7280]">
+                        Chưa có dữ liệu chỉ số điện nước.
+                    </div>
+                @endif
             </div>
         </div>
     </div>

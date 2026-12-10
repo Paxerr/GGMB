@@ -76,6 +76,44 @@ class ResidentPortalController extends Controller
             ->take(5)
             ->get();
 
+        $vehicles = $apartment
+            ? \App\Models\Vehicle::where('ApartmentId', $apartment->ApartmentId)
+                ->where('IsDeleted', false)
+                ->get()
+            : collect([]);
+
+        $meterReadings = $apartment
+            ? \App\Models\MeterReading::with('feeType')
+                ->where('ApartmentId', $apartment->ApartmentId)
+                ->orderByDesc('BillingPeriod')
+                ->take(8)
+                ->get()
+            : collect([]);
+
+        $utilityPeriods = $meterReadings
+            ->groupBy('BillingPeriod')
+            ->take(4)
+            ->map(function ($items, $period) {
+                $electric = 0;
+                $water = 0;
+                foreach ($items as $r) {
+                    $usage = max(0, (float) $r->NewIndex - (float) $r->OldIndex);
+                    $name = mb_strtolower((string) ($r->feeType?->FeeName ?? ''));
+                    if (str_contains($name, 'điện')) {
+                        $electric += $usage;
+                    } elseif (str_contains($name, 'nước')) {
+                        $water += $usage;
+                    }
+                }
+
+                return (object) [
+                    'period' => $period,
+                    'electric' => $electric,
+                    'water' => $water,
+                ];
+            })
+            ->values();
+
         return view('portal.dashboard', [
             'user' => $user,
             'apartment' => $apartment,
@@ -84,6 +122,8 @@ class ResidentPortalController extends Controller
             'openTicketsCount' => $openTickets->count(),
             'openTickets' => $openTickets,
             'notifications' => $notifications,
+            'vehicles' => $vehicles,
+            'utilityPeriods' => $utilityPeriods,
         ]);
     }
 
