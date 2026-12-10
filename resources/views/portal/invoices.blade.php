@@ -17,6 +17,7 @@
     $statusMeta = function (?string $status): array {
         return match (strtoupper((string) $status)) {
             'PAID' => ['label' => 'Đã thanh toán', 'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200/60'],
+            'RECONCILING' => ['label' => 'Chờ đối soát', 'badge' => 'bg-sky-50 text-sky-700 border-sky-200/60'],
             'OVERDUE' => ['label' => 'Quá hạn', 'badge' => 'bg-rose-50 text-rose-700 border-rose-200/60'],
             default => ['label' => 'Chờ thanh toán', 'badge' => 'bg-amber-50 text-amber-700 border-amber-200/60'],
         };
@@ -110,11 +111,13 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-3">
-            <button type="button" onclick="openPaymentModal()" class="px-5 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white font-semibold text-[13px] rounded-[10px] shadow-xs transition-colors cursor-pointer">
-                Thanh toán ngay
-            </button>
-        </div>
+        @if($unpaidCount > 0)
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="openPaymentModal()" class="px-5 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white font-semibold text-[13px] rounded-[10px] shadow-xs transition-colors cursor-pointer">
+                    Thanh toán ngay
+                </button>
+            </div>
+        @endif
     </div>
 
     @if($invoices->isEmpty())
@@ -259,7 +262,10 @@
                     </div>
                 </div>
 
-                <div class="space-y-3 pt-2">
+                @php
+                    $isFirstDone = in_array($firstInvoice?->Status, ['PAID', 'RECONCILING'], true);
+                @endphp
+                <div id="invPaymentCtaWrap" class="space-y-3 pt-2 {{ $isFirstDone ? 'hidden' : '' }}">
                     <button type="button" onclick="openPaymentModal()" class="w-full py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-center text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer shadow-xs">
                         Gửi yêu cầu đối chiếu
                     </button>
@@ -267,10 +273,15 @@
                         Thanh toán trực tiếp
                     </button>
                 </div>
+                <div id="invPaymentDoneNote" class="pt-2 {{ $isFirstDone ? '' : 'hidden' }}">
+                    <div class="p-3 rounded-[10px] bg-[#F8FAF8] border border-[#E5E7EB] text-[12.5px] font-medium text-[#374151] text-center">
+                        {{ $firstInvoice?->Status === 'PAID' ? 'Hóa đơn này đã được thanh toán hoàn tất.' : 'Hóa đơn đang chờ Ban quản lý đối soát.' }}
+                    </div>
+                </div>
             </div>
 
             <!-- Quick Links -->
-            <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-5.5 shadow-xs space-y-2.5">
+            <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-xs space-y-2.5">
                 <a href="{{ route('portal.tickets') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
                     <span class="flex items-center gap-2">
                         <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -343,6 +354,7 @@
 
 <script>
     const invoicesData = @json($invoicesPayload);
+    let currentInvoiceId = {{ $firstInvoice?->InvoiceId ?? 'null' }};
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -354,7 +366,23 @@
     }
 
     function switchInvoice(id) {
+        currentInvoiceId = id;
         const inv = invoicesData[id];
+        if (inv) {
+            const ctaWrap = document.getElementById('invPaymentCtaWrap');
+            const doneNote = document.getElementById('invPaymentDoneNote');
+            const isDone = inv.status === 'PAID' || inv.status === 'RECONCILING';
+            if (ctaWrap) ctaWrap.classList.toggle('hidden', isDone);
+            if (doneNote) {
+                doneNote.classList.toggle('hidden', !isDone);
+                const noteBox = doneNote.querySelector('div');
+                if (noteBox) {
+                    noteBox.textContent = inv.status === 'PAID'
+                        ? 'Hóa đơn này đã được thanh toán hoàn tất.'
+                        : 'Hóa đơn đang chờ Ban quản lý đối soát.';
+                }
+            }
+        }
         if (!inv) return;
 
         document.getElementById('invSubtitle').innerText = inv.sub;
@@ -409,8 +437,7 @@
     }
 
     async function confirmPaymentRequest() {
-        const activeBtn = document.querySelector('.invoice-tab-btn.bg-\\[\\#0E4D3C\\]');
-        const activeId = activeBtn ? activeBtn.getAttribute('data-invoice-id') : Object.keys(invoicesData)[0];
+        const activeId = currentInvoiceId || Object.keys(invoicesData)[0];
         if (!activeId) {
             closePaymentModal();
             return;

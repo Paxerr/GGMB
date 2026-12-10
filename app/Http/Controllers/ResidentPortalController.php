@@ -75,6 +75,60 @@ class ResidentPortalController extends Controller
             ->take(5)
             ->get();
 
+        $vehicles = $apartment
+            ? \App\Models\Vehicle::where('ApartmentId', $apartment->ApartmentId)
+                ->where('IsDeleted', false)
+                ->get()
+            : collect([]);
+
+        $members = $apartment
+            ? ApartmentResident::with('user')
+                ->where('ApartmentId', $apartment->ApartmentId)
+                ->where('Status', 'ACTIVE')
+                ->where('IsDeleted', false)
+                ->get()
+            : collect([]);
+
+        $recentTickets = Ticket::where('CreatedByUserId', $user->UserId)
+            ->where('IsDeleted', false)
+            ->orderByDesc('UpdatedAt')
+            ->orderByDesc('TicketId')
+            ->take(5)
+            ->get();
+
+        $meterReadings = $apartment
+            ? \App\Models\MeterReading::with('feeType')
+                ->where('ApartmentId', $apartment->ApartmentId)
+                ->orderByDesc('BillingPeriod')
+                ->take(8)
+                ->get()
+            : collect([]);
+
+        $utilityPeriods = $meterReadings
+            ->groupBy('BillingPeriod')
+            ->take(4)
+            ->map(function ($items, $period) {
+                $electric = 0;
+                $water = 0;
+                foreach ($items as $r) {
+                    $usage = max(0, (float) ($r->Consumption ?? ((float) $r->CurrentReading - (float) $r->PreviousReading)));
+                    $code = strtoupper((string) ($r->feeType?->Code ?? ''));
+                    $name = mb_strtolower((string) ($r->feeType?->Name ?? ''));
+                    if ($code === 'ELECTRIC' || str_contains($name, 'điện')) {
+                        $electric += $usage;
+                    } elseif ($code === 'WATER' || str_contains($name, 'nước')) {
+                        $water += $usage;
+                    }
+                }
+
+                return (object) [
+                    'period' => $period,
+                    'electric' => $electric,
+                    'water' => $water,
+                ];
+            })
+            ->values();
+
         return view('portal.dashboard', [
             'user' => $user,
             'apartment' => $apartment,
@@ -83,6 +137,10 @@ class ResidentPortalController extends Controller
             'openTicketsCount' => $openTickets->count(),
             'openTickets' => $openTickets,
             'notifications' => $notifications,
+            'vehicles' => $vehicles,
+            'members' => $members,
+            'recentTickets' => $recentTickets,
+            'utilityPeriods' => $utilityPeriods,
         ]);
     }
 
@@ -141,7 +199,7 @@ class ResidentPortalController extends Controller
             return back()->with('error', $msg);
         }
 
-        $invoice->update(['Status' => 'PENDING_RECONCILIATION']);
+        $invoice->update(['Status' => 'RECONCILING']);
         Cache::forget('dashboard_stats');
 
         $message = "Đã gửi yêu cầu đối soát cho hóa đơn #{$invoice->InvoiceId}! Ban quản lý sẽ kiểm tra và xác nhận trong 24h.";

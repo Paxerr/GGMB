@@ -46,14 +46,14 @@
 
         <!-- Row 1: Người gửi & Ngày gửi -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-6 border-b border-[#F3F4F6] text-[13px]">
-            <div class="p-5.5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB]/60">
+            <div class="p-5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB]/60">
                 <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">Người gửi thông báo</div>
                 <div class="font-bold text-[#111827] mt-1.5 text-[14px]">
                     Nguyễn Minh Quản lý · Ban quản lý
                 </div>
             </div>
 
-            <div class="p-5.5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB]/60">
+            <div class="p-5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB]/60">
                 <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">Thời gian gửi</div>
                 <div class="font-bold text-[#111827] mt-1.5 text-[14px]">
                     20/02/2026 09:00
@@ -66,7 +66,7 @@
             <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">
                 Nội dung thông báo
             </div>
-            <div class="p-5.5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB] text-[14px] text-[#111827] leading-relaxed">
+            <div class="p-5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB] text-[14px] text-[#111827] leading-relaxed">
                 Vui lòng liên hệ ban quản lý để xác nhận thông tin cư trú.
             </div>
         </div>

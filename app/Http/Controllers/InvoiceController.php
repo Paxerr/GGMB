@@ -52,7 +52,7 @@ class InvoiceController extends Controller
         $mappedInvoices = $paginated->getCollection()->map(function (Invoice $inv) {
             $statusLabel = match ($inv->Status) {
                 'PAID' => 'Đã thanh toán',
-                'PENDING_RECONCILIATION' => 'Chờ đối soát',
+                'RECONCILING' => 'Chờ đối soát',
                 'OVERDUE' => 'Quá hạn',
                 'CANCELLED' => 'Đã hủy',
                 default => 'Chờ thanh toán',
@@ -141,6 +141,7 @@ class InvoiceController extends Controller
             'building' => $inv->apartment?->floor?->building?->BuildingName ?? 'Tòa A',
             'period' => $inv->BillingPeriod,
             'due_date' => $inv->DueDate ? Carbon::parse($inv->DueDate)->format('d/m/Y') : '—',
+            'paid_at' => $inv->PaidAt ? Carbon::parse($inv->PaidAt)->format('d/m/Y H:i') : null,
             'status' => $inv->Status,
             'status_label' => $statusLabel,
             'creator' => $inv->creator?->FullName ?? 'Ban quản lý',
@@ -203,7 +204,7 @@ class InvoiceController extends Controller
     /**
      * Thu tiền hóa đơn (SCR-INV-04).
      */
-    public function collect(int $id, CollectInvoiceRequest $request): RedirectResponse
+    public function collect(int $id, CollectInvoiceRequest $request): RedirectResponse|JsonResponse
     {
         $invoice = Invoice::findOrFail($id);
 
@@ -274,7 +275,7 @@ class InvoiceController extends Controller
     {
         $invoice = Invoice::findOrFail($id);
 
-        if ($invoice->Status !== 'PENDING_RECONCILIATION') {
+        if ($invoice->Status !== 'RECONCILING') {
             return response()->json(['success' => false, 'message' => 'Hóa đơn không ở trạng thái chờ đối soát.'], 422);
         }
 
