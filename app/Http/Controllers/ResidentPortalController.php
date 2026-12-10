@@ -112,11 +112,12 @@ class ResidentPortalController extends Controller
                 $electric = 0;
                 $water = 0;
                 foreach ($items as $r) {
-                    $usage = max(0, (float) $r->NewIndex - (float) $r->OldIndex);
-                    $name = mb_strtolower((string) ($r->feeType?->FeeName ?? ''));
-                    if (str_contains($name, 'điện')) {
+                    $usage = max(0, (float) ($r->Consumption ?? ((float) $r->CurrentReading - (float) $r->PreviousReading)));
+                    $code = strtoupper((string) ($r->feeType?->Code ?? ''));
+                    $name = mb_strtolower((string) ($r->feeType?->Name ?? ''));
+                    if ($code === 'ELECTRIC' || str_contains($name, 'điện')) {
                         $electric += $usage;
-                    } elseif (str_contains($name, 'nước')) {
+                    } elseif ($code === 'WATER' || str_contains($name, 'nước')) {
                         $water += $usage;
                     }
                 }
