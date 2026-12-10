@@ -188,9 +188,9 @@
 </div>
 
 <script>
-    const existingInvoicePeriodsByApt = @json($existingPeriodsByApt ?? []);
+    window.existingInvoicePeriodsByApt = @json($existingPeriodsByApt ?? []);
 
-    function syncInvoiceBillingPeriod() {
+    window.syncInvoiceBillingPeriod = function() {
         const monthEl = document.getElementById('inv_period_month');
         const yearEl = document.getElementById('inv_period_year');
         const hiddenEl = document.getElementById('inv_period');
@@ -203,22 +203,24 @@
 
         if (warnEl && aptEl) {
             const aptId = aptEl.value;
-            const periods = existingInvoicePeriodsByApt[aptId] || [];
+            const periods = window.existingInvoicePeriodsByApt[aptId] || [];
             warnEl.classList.toggle('hidden', !aptId || !periods.includes(period));
         }
-    }
+    };
 
-    document.getElementById('inv_apartment')?.addEventListener('change', syncInvoiceBillingPeriod);
+    document.getElementById('inv_apartment')?.addEventListener('change', function() {
+        window.syncInvoiceBillingPeriod();
+    });
 
-    function openCreateInvoiceModal() {
+    window.openCreateInvoiceModal = function() {
         const modal = document.getElementById('createInvoiceModal');
         const backdrop = document.getElementById('createInvoiceBackdrop');
         const panel = document.getElementById('createInvoicePanel');
 
         if (!modal || !backdrop || !panel) return;
 
-        syncInvoiceBillingPeriod();
-        updateTotalInvoiceAmount();
+        window.syncInvoiceBillingPeriod();
+        window.updateTotalInvoiceAmount();
 
         modal.classList.remove('hidden');
         requestAnimationFrame(() => {
@@ -227,9 +229,9 @@
             panel.classList.remove('opacity-0', 'scale-95');
             panel.classList.add('opacity-100', 'scale-100');
         });
-    }
+    };
 
-    function closeCreateInvoiceModal() {
+    window.closeCreateInvoiceModal = function() {
         const modal = document.getElementById('createInvoiceModal');
         const backdrop = document.getElementById('createInvoiceBackdrop');
         const panel = document.getElementById('createInvoicePanel');
@@ -244,9 +246,9 @@
         setTimeout(() => {
             modal.classList.add('hidden');
         }, 200);
-    }
+    };
 
-    function updateTotalInvoiceAmount() {
+    window.updateTotalInvoiceAmount = function() {
         let total = 0;
         document.querySelectorAll('.fee-checkbox').forEach(cb => {
             const amountCell = cb.closest('.flex').querySelector('.fee-item-amount');
