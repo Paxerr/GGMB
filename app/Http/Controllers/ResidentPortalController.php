@@ -82,6 +82,21 @@ class ResidentPortalController extends Controller
                 ->get()
             : collect([]);
 
+        $members = $apartment
+            ? ApartmentResident::with('user')
+                ->where('ApartmentId', $apartment->ApartmentId)
+                ->where('Status', 'ACTIVE')
+                ->where('IsDeleted', false)
+                ->get()
+            : collect([]);
+
+        $recentTickets = Ticket::where('CreatedByUserId', $user->UserId)
+            ->where('IsDeleted', false)
+            ->orderByDesc('UpdatedAt')
+            ->orderByDesc('TicketId')
+            ->take(5)
+            ->get();
+
         $meterReadings = $apartment
             ? \App\Models\MeterReading::with('feeType')
                 ->where('ApartmentId', $apartment->ApartmentId)
@@ -123,6 +138,8 @@ class ResidentPortalController extends Controller
             'openTickets' => $openTickets,
             'notifications' => $notifications,
             'vehicles' => $vehicles,
+            'members' => $members,
+            'recentTickets' => $recentTickets,
             'utilityPeriods' => $utilityPeriods,
         ]);
     }
