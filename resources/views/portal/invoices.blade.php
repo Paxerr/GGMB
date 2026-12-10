@@ -30,22 +30,35 @@
             $qty = rtrim(rtrim(number_format((float) $item->Quantity, 2, '.', ''), '0'), '.');
             $unit = $item->feeType?->Unit ?? '';
             $unitPrice = number_format((float) $item->UnitPrice, 0, ',', '.');
-            $lineTotal = number_format((float) $item->TotalPrice, 0, ',', '.');
+            $lineAmount = (float) ($item->Amount ?? ($item->Quantity * $item->UnitPrice));
+            $lineTotal = number_format($lineAmount, 0, ',', '.');
             $formula = trim($qty . ($unit !== '' ? ' ' . $unit : '')) . ' × ' . $unitPrice . ' đ = ' . $lineTotal . ' đ';
 
             return [
-                'name' => $item->feeType?->FeeName ?? ('Khoản phí #' . $item->FeeTypeId),
-                'category' => $item->feeType?->FeeCategory ?? 'Dịch vụ',
+                'name' => $item->feeType?->Name ?? ('Khoản phí #' . $item->FeeTypeId),
+                'category' => $item->feeType?->Code ?? 'Dịch vụ',
                 'formula' => $formula,
                 'total' => $lineTotal . ' đ',
             ];
         })->values();
 
+        $paidAtText = $inv->PaidAt ? \Carbon\Carbon::parse($inv->PaidAt)->format('d/m/Y H:i') : null;
+        $payMethodText = match ($inv->PaymentType) {
+            'CASH' => 'Tiền mặt (Tại quầy)',
+            'TRANSFER' => 'Chuyển khoản (Online)',
+            default => null,
+        };
+        $paidMeta = $paidAtText
+            ? 'Đã thanh toán lúc ' . $paidAtText . ($payMethodText ? ' · ' . $payMethodText : '')
+            : '';
+
         return [
             $inv->InvoiceId => [
                 'id' => $inv->InvoiceId,
+                'status' => $inv->Status,
                 'period' => $inv->BillingPeriod,
                 'sub' => 'Hóa đơn #' . $inv->InvoiceId . ' · Kỳ phí ' . $inv->BillingPeriod . ' · Hạn ' . $dueText,
+                'paidMeta' => $paidMeta,
                 'statusLabel' => $meta['label'],
                 'statusBadge' => $meta['badge'],
                 'total' => number_format((float) $inv->TotalAmount, 0, ',', '.') . ' đ',
@@ -164,6 +177,18 @@
                     <div class="text-[13px] text-[#6B7280] mt-1.5" id="invSubtitle">
                         Hóa đơn #{{ $firstInvoice->InvoiceId }} · Kỳ phí {{ $firstInvoice->BillingPeriod }} · Hạn {{ $firstInvoice->DueDate ? \Carbon\Carbon::parse($firstInvoice->DueDate)->format('d/m/Y') : '—' }}
                     </div>
+                    @php
+                        $firstPaidAt = $firstInvoice->PaidAt ? \Carbon\Carbon::parse($firstInvoice->PaidAt)->format('d/m/Y H:i') : null;
+                        $firstPayType = match ($firstInvoice->PaymentType) {
+                            'CASH' => 'Tiền mặt (Tại quầy)',
+                            'TRANSFER' => 'Chuyển khoản (Online)',
+                            default => null,
+                        };
+                        $firstPaidMeta = $firstPaidAt ? 'Đã thanh toán lúc ' . $firstPaidAt . ($firstPayType ? ' · ' . $firstPayType : '') : '';
+                    @endphp
+                    <div class="text-[12.5px] font-medium text-[#0E4D3C] mt-1 {{ $firstPaidMeta === '' ? 'hidden' : '' }}" id="invPaidMeta">
+                        {{ $firstPaidMeta }}
+                    </div>
                 </div>
 
                 <div class="sm:text-right">
@@ -183,13 +208,14 @@
                         $qty = rtrim(rtrim(number_format((float) $item->Quantity, 2, '.', ''), '0'), '.');
                         $unit = $item->feeType?->Unit ?? '';
                         $unitPrice = number_format((float) $item->UnitPrice, 0, ',', '.');
-                        $lineTotal = number_format((float) $item->TotalPrice, 0, ',', '.');
+                        $lineAmount = (float) ($item->Amount ?? ($item->Quantity * $item->UnitPrice));
+                        $lineTotal = number_format($lineAmount, 0, ',', '.');
                     @endphp
                     <div class="flex items-center justify-between p-5 rounded-[12px] bg-[#F8FAF8] border border-[#E5E7EB]/60">
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-[14px] text-[#111827]">{{ $item->feeType?->FeeName ?? ('Khoản phí #' . $item->FeeTypeId) }}</span>
-                                <span class="text-[11px] font-semibold text-emerald-800 bg-[#E4EFE9] px-2 py-0.5 rounded">{{ $item->feeType?->FeeCategory ?? 'Dịch vụ' }}</span>
+                                <span class="font-bold text-[14px] text-[#111827]">{{ $item->feeType?->Name ?? ('Khoản phí #' . $item->FeeTypeId) }}</span>
+                                <span class="text-[11px] font-semibold text-emerald-800 bg-[#E4EFE9] px-2 py-0.5 rounded">{{ $item->feeType?->Code ?? 'Dịch vụ' }}</span>
                             </div>
                             <div class="text-[12.5px] text-[#6B7280] mt-1 font-mono">{{ trim($qty . ($unit !== '' ? ' ' . $unit : '')) }} × {{ $unitPrice }} đ = {{ $lineTotal }} đ</div>
                         </div>
@@ -386,6 +412,11 @@
         if (!inv) return;
 
         document.getElementById('invSubtitle').innerText = inv.sub;
+        const paidMetaEl = document.getElementById('invPaidMeta');
+        if (paidMetaEl) {
+            paidMetaEl.innerText = inv.paidMeta || '';
+            paidMetaEl.classList.toggle('hidden', !inv.paidMeta);
+        }
         document.getElementById('invSrTitle').innerText = 'THÔNG BÁO PHÍ · ' + inv.period;
         document.getElementById('invTotal').innerText = inv.total;
         document.getElementById('invTransferNote').innerText = inv.transferNote;
