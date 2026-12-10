@@ -39,7 +39,12 @@
                         <p>Hóa đơn: <strong class="text-[#111827]">#{{ $invoice->id ?? 1 }}</strong> · Căn hộ: <strong class="text-[#111827]">{{ $invoice->apartment ?? '—' }}</strong></p>
                         <p>Kỳ phí: <strong class="text-[#111827]">{{ $invoice->period ?? '—' }}</strong> · Hạn: <strong class="text-[#111827]">{{ $invoice->due_date ?? '—' }}</strong></p>
                         @if (!empty($invoice->paid_at))
-                            <p class="text-[#0E4D3C]">Đã thanh toán lúc: <strong class="font-semibold">{{ $invoice->paid_at }}</strong></p>
+                            <p class="text-[#0E4D3C]">
+                                Đã thanh toán lúc: <strong class="font-semibold">{{ $invoice->paid_at }}</strong>
+                                @if (!empty($invoice->payment_type_label))
+                                    · Hình thức: <strong class="font-semibold">{{ $invoice->payment_type_label }}</strong>
+                                @endif
+                            </p>
                         @endif
                     </div>
                 </div>
