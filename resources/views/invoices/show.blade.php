@@ -38,6 +38,9 @@
                     <div class="mt-2 text-[13px] text-[#6B7280] space-y-0.5">
                         <p>Hóa đơn: <strong class="text-[#111827]">#{{ $invoice->id ?? 1 }}</strong> · Căn hộ: <strong class="text-[#111827]">{{ $invoice->apartment ?? '—' }}</strong></p>
                         <p>Kỳ phí: <strong class="text-[#111827]">{{ $invoice->period ?? '—' }}</strong> · Hạn: <strong class="text-[#111827]">{{ $invoice->due_date ?? '—' }}</strong></p>
+                        @if (!empty($invoice->paid_at))
+                            <p class="text-[#0E4D3C]">Đã thanh toán lúc: <strong class="font-semibold">{{ $invoice->paid_at }}</strong></p>
+                        @endif
                     </div>
                 </div>
                 <div class="shrink-0">

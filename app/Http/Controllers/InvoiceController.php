@@ -141,6 +141,7 @@ class InvoiceController extends Controller
             'building' => $inv->apartment?->floor?->building?->BuildingName ?? 'Tòa A',
             'period' => $inv->BillingPeriod,
             'due_date' => $inv->DueDate ? Carbon::parse($inv->DueDate)->format('d/m/Y') : '—',
+            'paid_at' => $inv->PaidAt ? Carbon::parse($inv->PaidAt)->format('d/m/Y H:i') : null,
             'status' => $inv->Status,
             'status_label' => $statusLabel,
             'creator' => $inv->creator?->FullName ?? 'Ban quản lý',
