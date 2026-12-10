@@ -133,16 +133,19 @@
 
             <div class="pt-4 space-y-3">
                 @if (! in_array($invoice->status ?? '', ['PAID', 'CANCELLED'], true))
+                    @php
+                        $collectPayload = [
+                            'id' => $invoice->id,
+                            'apartment' => $invoice->apartment,
+                            'period' => $invoice->period,
+                            'due_date' => $invoice->due_date,
+                            'status_label' => $invoice->status_label,
+                            'total_formatted' => number_format($invoice->total_amount ?? 0, 0, ',', '.').' đ',
+                        ];
+                    @endphp
                     <button
                         type="button"
-                        onclick='openCollectInvoiceModal(@json([
-                            "id" => $invoice->id,
-                            "apartment" => $invoice->apartment,
-                            "period" => $invoice->period,
-                            "due_date" => $invoice->due_date,
-                            "status_label" => $invoice->status_label,
-                            "total_formatted" => number_format($invoice->total_amount ?? 0, 0, ",", ".") . " đ",
-                        ]))'
+                        onclick='openCollectInvoiceModal(@json($collectPayload))'
                         class="w-full h-[40px] bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[8px] transition-colors flex items-center justify-center cursor-pointer shadow-sm"
                     >
                         Thu tiền tại quầy
