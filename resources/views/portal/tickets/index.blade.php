@@ -314,12 +314,11 @@
                 <!-- Bước 4: Mô tả chi tiết -->
                 <div>
                     <label for="modal_ticket_raw_description" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                        Mô tả chi tiết <span class="text-rose-600">*</span>
+                        Mô tả chi tiết (tùy chọn)
                     </label>
                     <textarea
                         id="modal_ticket_raw_description"
                         rows="3"
-                        required
                         oninput="preparePortalTicketDescription()"
                         placeholder="Mô tả cụ thể hiện tượng hoặc khung giờ thuận tiện để kỹ thuật viên liên hệ..."
                         class="w-full p-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
@@ -434,6 +433,8 @@
 
             if (extras.length > 0 && rawText.length > 0) {
                 hiddenDescEl.value = extras.join('\n') + '\n\nChi tiết: ' + rawText;
+            } else if (extras.length > 0) {
+                hiddenDescEl.value = extras.join('\n');
             } else {
                 hiddenDescEl.value = rawText;
             }
