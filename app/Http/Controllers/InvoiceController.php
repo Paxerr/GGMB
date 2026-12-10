@@ -203,7 +203,7 @@ class InvoiceController extends Controller
     /**
      * Thu tiền hóa đơn (SCR-INV-04).
      */
-    public function collect(int $id, CollectInvoiceRequest $request): RedirectResponse
+    public function collect(int $id, CollectInvoiceRequest $request): RedirectResponse|JsonResponse
     {
         $invoice = Invoice::findOrFail($id);
 
