@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\FeeType;
+use App\Models\Ticket;
+use App\Models\TicketAssignment;
+use App\Models\TicketResponse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -237,6 +240,137 @@ class PortalTest extends TestCase
             'PreviousReading' => 25,
             'CurrentReading' => 34,
             'Consumption' => 9,
+        ]);
+    }
+
+    public function test_tech_portal_loads_real_assigned_tickets_filters_and_enforces_scope(): void
+    {
+        $otherTech = User::where('UserName', 'tech02')->firstOrFail();
+
+        $myTicket = Ticket::create([
+            'CreatedByUserId' => $this->resident->UserId,
+            'ApartmentId' => 1,
+            'Subject' => 'Sửa chuông cửa căn hộ 0101',
+            'Description' => 'Chuông cửa bấm không kêu từ sáng nay.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'ASSIGNED',
+            'CreatedAt' => now(),
+            'IsDeleted' => false,
+        ]);
+
+        TicketAssignment::create([
+            'TicketId' => $myTicket->TicketId,
+            'AssignedToUserId' => $this->tech->UserId,
+            'AssignedAt' => now(),
+        ]);
+
+        TicketResponse::create([
+            'TicketId' => $myTicket->TicketId,
+            'RespondedByUserId' => $this->tech->UserId,
+            'Content' => 'Đã nhận phiếu và chuẩn bị dụng cụ kiểm tra chuông cửa.',
+            'CreatedAt' => now(),
+        ]);
+
+        $otherTicket = Ticket::create([
+            'CreatedByUserId' => $this->resident->UserId,
+            'ApartmentId' => 2,
+            'Subject' => 'Kiểm tra máy bơm tầng hầm B2',
+            'Description' => 'Phiếu riêng của kỹ thuật viên khác.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'ASSIGNED',
+            'CreatedAt' => now(),
+            'IsDeleted' => false,
+        ]);
+
+        TicketAssignment::create([
+            'TicketId' => $otherTicket->TicketId,
+            'AssignedToUserId' => $otherTech->UserId,
+            'AssignedAt' => now(),
+        ]);
+
+        // Trang danh sách chỉ hiển thị phiếu của tech03, không hiển thị phiếu của tech02
+        $indexRes = $this->actingAs($this->tech)->get('/tech/tasks?status=ASSIGNED&keyword=chuông+cửa');
+        $indexRes->assertStatus(200);
+        $indexRes->assertSee("#{$myTicket->TicketId} · Sửa chuông cửa căn hộ 0101");
+        $indexRes->assertDontSee('Kiểm tra máy bơm tầng hầm B2');
+
+        // Trang chi tiết hiển thị dữ liệu mô tả & phản hồi thật từ DB
+        $showRes = $this->actingAs($this->tech)->get("/tech/tasks/{$myTicket->TicketId}");
+        $showRes->assertStatus(200);
+        $showRes->assertSee("#{$myTicket->TicketId} · Sửa chuông cửa căn hộ 0101");
+        $showRes->assertSee('Chuông cửa bấm không kêu từ sáng nay.');
+        $showRes->assertSee('Đã nhận phiếu và chuẩn bị dụng cụ kiểm tra chuông cửa.');
+
+        // Kỹ thuật viên không thể mở phiếu được giao cho người khác
+        $forbiddenRes = $this->actingAs($this->tech)->get("/tech/tasks/{$otherTicket->TicketId}");
+        $forbiddenRes->assertStatus(403);
+
+        // Kỹ thuật viên không thể cập nhật kết quả cho phiếu đã CLOSED
+        $myTicket->update(['Status' => 'CLOSED', 'ResolvedAt' => now()]);
+        $closedCompleteRes = $this->actingAs($this->tech)->postJson("/tech/tasks/{$myTicket->TicketId}/complete", [
+            'status' => 'RESOLVED',
+            'content' => 'Thử cập nhật phiếu đã đóng',
+        ]);
+        $closedCompleteRes->assertStatus(422);
+    }
+
+    public function test_resident_ticket_detail_renders_real_data_enforces_ownership_and_normalizes_categories(): void
+    {
+        $otherResident = User::factory()->create([
+            'Role' => 'RESIDENT',
+            'Status' => 'ACTIVE',
+        ]);
+
+        $ticket = Ticket::create([
+            'CreatedByUserId' => $this->resident->UserId,
+            'ApartmentId' => 1,
+            'Subject' => 'Báo rò rỉ nước phòng tắm',
+            'Description' => 'Ống thoát sàn phòng tắm bị rò nước xuống tầng dưới.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'PROCESSING',
+            'CreatedAt' => now(),
+            'IsDeleted' => false,
+        ]);
+
+        TicketResponse::create([
+            'TicketId' => $ticket->TicketId,
+            'RespondedByUserId' => $this->tech->UserId,
+            'Content' => 'Kỹ thuật đã tới kiểm tra và đang thay gioăng cao su.',
+            'CreatedAt' => now(),
+        ]);
+
+        // Chủ phiếu xem được tiêu đề, mô tả và lịch sử phản hồi thật từ DB
+        $ownRes = $this->actingAs($this->resident)->get("/portal/tickets/{$ticket->TicketId}");
+        $ownRes->assertStatus(200);
+        $ownRes->assertSee('Báo rò rỉ nước phòng tắm');
+        $ownRes->assertSee('Ống thoát sàn phòng tắm bị rò nước xuống tầng dưới.');
+        $ownRes->assertSee('Kỹ thuật đã tới kiểm tra và đang thay gioăng cao su.');
+
+        // Cư dân khác không được xem hoặc gửi phản hồi vào phiếu này -> 403
+        $this->actingAs($otherResident)->get("/portal/tickets/{$ticket->TicketId}")->assertStatus(403);
+        $this->actingAs($otherResident)->postJson("/portal/tickets/{$ticket->TicketId}/reply", [
+            'reply_content' => 'Thử bình luận trái phép',
+        ])->assertStatus(403);
+
+        // Chuẩn hóa INVOICE -> BILLING và FEEDBACK -> COMPLAINT
+        $this->actingAs($this->resident)->postJson('/portal/tickets', [
+            'title' => 'Thắc mắc hóa đơn nước',
+            'category' => 'INVOICE',
+            'description' => 'Kiểm tra lại chỉ số nước.',
+        ])->assertOk();
+        $this->assertDatabaseHas('Ticket', [
+            'Subject' => 'Thắc mắc hóa đơn nước',
+            'Category' => 'BILLING',
+        ]);
+
+        $this->actingAs($this->resident)->postJson('/portal/tickets', [
+            'title' => 'Phản ánh tiếng ồn',
+            'category' => 'FEEDBACK',
+            'description' => 'Tiếng ồn sau 22h.',
+        ])->assertOk();
+        $this->assertDatabaseHas('Ticket', [
+            'Subject' => 'Phản ánh tiếng ồn',
+            'Category' => 'COMPLAINT',
         ]);
     }
 }

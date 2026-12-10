@@ -2,8 +2,14 @@
 
 namespace App\Services;
 
+use App\DTOs\TechTaskDTO;
+use App\DTOs\TicketDTO;
+use App\Exceptions\BusinessException;
 use App\Models\Apartment;
+use App\Models\Notification;
+use App\Models\NotificationRecipient;
 use App\Models\Ticket;
+use App\Models\TicketAssignment;
 use App\Models\TicketAttachment;
 use App\Models\TicketResponse;
 use App\Models\User;
@@ -11,6 +17,8 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection as BaseCollection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -38,12 +46,12 @@ class TicketService
      * @var array<string, array<int, string>>
      */
     private const array CATEGORY_ALIASES = [
-        'ACCOUNT' => ['ACCOUNT', 'Tài khoản'],
-        'VEHICLE' => ['VEHICLE', 'Phương tiện', 'Xe'],
-        'TECHNICAL' => ['TECHNICAL', 'Kỹ thuật'],
-        'BILLING' => ['BILLING', 'Hóa đơn'],
-        'COMPLAINT' => ['COMPLAINT', 'Phản ánh'],
-        'OTHER' => ['OTHER', 'Khác'],
+        'ACCOUNT' => ['ACCOUNT', 'Tài khoản', 'Tài khoản & Hồ sơ', 'Tài khoản & Cư dân'],
+        'VEHICLE' => ['VEHICLE', 'Phương tiện', 'Phương tiện & Thẻ xe', 'Xe'],
+        'TECHNICAL' => ['TECHNICAL', 'Kỹ thuật', 'Kỹ thuật & Sửa chữa'],
+        'BILLING' => ['BILLING', 'INVOICE', 'Hóa đơn', 'Hóa đơn & Phí', 'Hóa đơn & Biểu phí'],
+        'COMPLAINT' => ['COMPLAINT', 'FEEDBACK', 'Phản ánh', 'Phản ánh dịch vụ', 'Phản ánh & Nội quy'],
+        'OTHER' => ['OTHER', 'GENERAL', 'Khác', 'Tiện ích & Khác', 'Vấn đề khác'],
     ];
 
     /**
@@ -235,6 +243,506 @@ class TicketService
     public function getStatusLabel(string $status): string
     {
         return self::STATUS_META[$status]['title'] ?? $status;
+    }
+
+    /**
+     * Lấy danh sách phiếu công việc được phân công cho kỹ thuật viên kèm thống kê KPI và bộ lọc.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{
+     *     tasks: Collection<int, Ticket>,
+     *     processingCount: int,
+     *     assignedCount: int,
+     *     resolvedCount: int,
+     *     totalCount: int,
+     *     statusFilter: string,
+     *     keyword: string
+     * }
+     */
+    public function getAssignedTasksForTechnician(User $tech, array $filters = []): array
+    {
+        $baseQuery = Ticket::query()
+            ->where('IsDeleted', false)
+            ->whereHas('assignment', function ($q) use ($tech): void {
+                $q->where('AssignedToUserId', $tech->UserId);
+            });
+
+        $statusCounts = (clone $baseQuery)
+            ->selectRaw('Status, COUNT(*) as total')
+            ->groupBy('Status')
+            ->pluck('total', 'Status');
+
+        $processingCount = (int) ($statusCounts['PROCESSING'] ?? 0);
+        $assignedCount = (int) ($statusCounts['ASSIGNED'] ?? 0);
+        $resolvedCount = (int) ($statusCounts['RESOLVED'] ?? 0) + (int) ($statusCounts['CLOSED'] ?? 0);
+        $totalCount = (int) $statusCounts->sum();
+
+        $statusFilter = strtoupper(trim((string) ($filters['status'] ?? 'ALL')));
+        $keyword = trim((string) ($filters['keyword'] ?? ''));
+
+        $tasksQuery = (clone $baseQuery)
+            ->with([
+                'creator:UserId,FullName,Phone',
+                'apartment:ApartmentId,ApartmentNumber,FloorId',
+                'apartment.floor:FloorId,FloorNumber,BuildingId',
+                'apartment.floor.building:BuildingId,BuildingName',
+                'assignment.assignedTo:UserId,FullName,UserName',
+            ])
+            ->withCount([
+                'attachments as attachments_count' => fn ($q) => $q->where('IsDeleted', false),
+                'responses as responses_count',
+            ]);
+
+        if ($statusFilter === 'RESOLVED') {
+            $tasksQuery->whereIn('Status', ['RESOLVED', 'CLOSED']);
+        } elseif (in_array($statusFilter, ['ASSIGNED', 'PROCESSING', 'CLOSED', 'CANCELLED'], true)) {
+            $tasksQuery->where('Status', $statusFilter);
+        } else {
+            $statusFilter = 'ALL';
+        }
+
+        if ($keyword !== '') {
+            $numericKeyword = ltrim($keyword, '#');
+            $tasksQuery->where(function ($q) use ($keyword, $numericKeyword): void {
+                $q->where('Subject', 'like', "%{$keyword}%")
+                    ->orWhere('Description', 'like', "%{$keyword}%")
+                    ->orWhereHas('apartment', function ($aptQuery) use ($keyword): void {
+                        $aptQuery->where('ApartmentNumber', 'like', "%{$keyword}%");
+                    })
+                    ->orWhereHas('creator', function ($creatorQuery) use ($keyword): void {
+                        $creatorQuery->where('FullName', 'like', "%{$keyword}%");
+                    });
+
+                if ($numericKeyword !== '' && ctype_digit($numericKeyword)) {
+                    $q->orWhere('TicketId', (int) $numericKeyword);
+                }
+            });
+        }
+
+        $tasks = $tasksQuery
+            ->orderByRaw("CASE Status WHEN 'PROCESSING' THEN 1 WHEN 'ASSIGNED' THEN 2 WHEN 'RESOLVED' THEN 3 WHEN 'CLOSED' THEN 4 ELSE 5 END")
+            ->orderByDesc('TicketId')
+            ->get();
+
+        return [
+            'tasks' => $tasks,
+            'processingCount' => $processingCount,
+            'assignedCount' => $assignedCount,
+            'resolvedCount' => $resolvedCount,
+            'totalCount' => $totalCount,
+            'statusFilter' => $statusFilter,
+            'keyword' => $keyword,
+        ];
+    }
+
+    /**
+     * Lấy chi tiết một phiếu công việc cho kỹ thuật viên (kiểm tra phạm vi phân công).
+     */
+    public function getTaskDetailForTechnician(int $ticketId, User $tech, bool $enforceOwnership = true): Ticket
+    {
+        $task = Ticket::with([
+            'creator:UserId,FullName,Phone,Email',
+            'apartment:ApartmentId,ApartmentNumber,FloorId',
+            'apartment.floor:FloorId,FloorNumber,BuildingId',
+            'apartment.floor.building:BuildingId,BuildingName',
+            'assignment.assignedTo:UserId,FullName,UserName',
+            'responses' => fn ($q) => $q->with('respondedBy:UserId,FullName,Role')->orderBy('CreatedAt')->orderBy('TicketResponseId'),
+            'attachments' => fn ($q) => $q->where('IsDeleted', false)->with('uploadedBy:UserId,FullName')->orderBy('TicketAttachmentId'),
+        ])
+            ->where('IsDeleted', false)
+            ->findOrFail($ticketId);
+
+        if ($enforceOwnership && (int) ($task->assignment?->AssignedToUserId ?? 0) !== (int) $tech->UserId) {
+            abort(403, 'Bạn không được phân công xử lý yêu cầu này.');
+        }
+
+        return $task;
+    }
+
+    /**
+     * Lấy chi tiết một phiếu yêu cầu cho Cư dân (kiểm tra đúng chủ sở hữu phiếu).
+     */
+    public function getTicketDetailForResident(int $ticketId, User $resident, bool $enforceOwnership = true): Ticket
+    {
+        $ticket = Ticket::with([
+            'creator:UserId,FullName,Phone,Email',
+            'apartment:ApartmentId,ApartmentNumber,FloorId',
+            'apartment.floor:FloorId,FloorNumber,BuildingId',
+            'apartment.floor.building:BuildingId,BuildingName',
+            'assignment.assignedTo:UserId,FullName,Role',
+            'responses' => fn ($q) => $q->with('respondedBy:UserId,FullName,Role')->orderBy('CreatedAt')->orderBy('TicketResponseId'),
+            'attachments' => fn ($q) => $q->where('IsDeleted', false)->with('uploadedBy:UserId,FullName')->orderBy('TicketAttachmentId'),
+        ])
+            ->where('IsDeleted', false)
+            ->findOrFail($ticketId);
+
+        if ($enforceOwnership && (int) $ticket->CreatedByUserId !== (int) $resident->UserId) {
+            abort(403, 'Bạn chỉ có quyền xem và trao đổi trên yêu cầu do chính mình gửi.');
+        }
+
+        return $ticket;
+    }
+
+    /**
+     * Tạo phiếu yêu cầu mới (kèm tệp đính kèm nếu có) trong transaction.
+     */
+    public function createTicket(TicketDTO $dto, ?UploadedFile $attachment = null): Ticket
+    {
+        $ticket = DB::transaction(function () use ($dto, $attachment): Ticket {
+            $data = $dto->toModelArray();
+            $data['Category'] = $this->normalizeCategory($dto->category);
+            $ticket = Ticket::create($data);
+
+            if ($attachment !== null) {
+                $this->storeAttachment($ticket, $attachment, $dto->createdByUserId);
+            }
+
+            return $ticket;
+        });
+
+        Cache::forget('dashboard_stats');
+
+        return $ticket;
+    }
+
+    /**
+     * Cập nhật thông tin phiếu yêu cầu (chặn sửa phiếu đã đóng hoặc đã hủy).
+     */
+    public function updateTicket(
+        Ticket $ticket,
+        TicketDTO $dto,
+        bool $hasApartmentInput = false,
+        ?int $apartmentId = null
+    ): Ticket {
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            throw new BusinessException("Không thể chỉnh sửa yêu cầu #{$ticket->TicketId} đã đóng hoặc đã hủy.", 422);
+        }
+
+        $updateData = [
+            'Subject' => $dto->subject,
+            'Description' => $dto->description,
+            'Category' => $this->normalizeCategory($dto->category),
+        ];
+
+        if ($hasApartmentInput) {
+            $updateData['ApartmentId'] = $apartmentId;
+        }
+
+        $ticket->update($updateData);
+        Cache::forget('dashboard_stats');
+
+        return $ticket;
+    }
+
+    /**
+     * Di chuyển trạng thái phiếu trên bảng Kanban (kiểm tra ràng buộc trạng thái hợp lệ).
+     *
+     * @return array{ticket: Ticket, oldStatus: string, newStatus: string, newLabel: string}
+     */
+    public function moveTicket(Ticket $ticket, User $actor, string $newStatus): array
+    {
+        $oldStatus = $ticket->Status;
+
+        if ($oldStatus === 'CLOSED' && $newStatus !== 'CLOSED') {
+            throw new BusinessException('Không thể thay đổi trạng thái yêu cầu đã hoàn tất và đóng.', 422);
+        }
+
+        if ($oldStatus === 'CANCELLED' && $newStatus !== 'CANCELLED') {
+            throw new BusinessException('Không thể thay đổi trạng thái yêu cầu đã hủy.', 422);
+        }
+
+        if ($newStatus === 'ASSIGNED' && ! $ticket->assignment()->exists()) {
+            throw new BusinessException('Vui lòng phân công người phụ trách trước khi chuyển yêu cầu sang Đã giao.', 422);
+        }
+
+        $updateData = [
+            'Status' => $newStatus,
+        ];
+
+        if (in_array($newStatus, ['RESOLVED', 'CLOSED'], true)) {
+            $updateData['ResolvedAt'] = $ticket->ResolvedAt ?? now();
+        } elseif (in_array($newStatus, ['WAITING', 'ASSIGNED', 'PROCESSING'], true)) {
+            $updateData['ResolvedAt'] = null;
+        }
+
+        $ticket->update($updateData);
+        Cache::forget('dashboard_stats');
+
+        return [
+            'ticket' => $ticket,
+            'oldStatus' => $oldStatus,
+            'newStatus' => $newStatus,
+            'newLabel' => $this->getStatusLabel($newStatus),
+        ];
+    }
+
+    /**
+     * Phân công người phụ trách xử lý phiếu (chỉ cho phép nhân sự đang hoạt động).
+     *
+     * @return array{ticket: Ticket, assignee: User}
+     */
+    public function assignTicket(Ticket $ticket, int $assigneeUserId): array
+    {
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            throw new BusinessException('Không thể phân công yêu cầu đã đóng hoặc đã hủy.');
+        }
+
+        $assignee = User::where('IsDeleted', false)->findOrFail($assigneeUserId);
+        $assigneeRole = strtoupper((string) ($assignee->Role ?? ''));
+        $assigneeStatus = strtoupper((string) ($assignee->Status ?? ''));
+
+        if (! in_array($assigneeRole, ['SUPPORT', 'TECHNICIAN', 'MANAGER', 'ADMIN'], true) || $assigneeStatus !== 'ACTIVE') {
+            throw new BusinessException('Chỉ có thể phân công cho nhân sự đang hoạt động (Hỗ trợ, Kỹ thuật hoặc Quản lý).', 422);
+        }
+
+        DB::transaction(function () use ($ticket, $assignee): void {
+            TicketAssignment::updateOrCreate(
+                ['TicketId' => $ticket->TicketId],
+                [
+                    'AssignedToUserId' => $assignee->UserId,
+                    'AssignedAt' => now(),
+                ]
+            );
+
+            $ticket->update([
+                'Status' => 'ASSIGNED',
+                'ResolvedAt' => null,
+            ]);
+        });
+
+        Cache::forget('dashboard_stats');
+
+        return [
+            'ticket' => $ticket->fresh(),
+            'assignee' => $assignee,
+        ];
+    }
+
+    /**
+     * Hủy yêu cầu hỗ trợ (chặn hủy phiếu đã đóng).
+     */
+    public function cancelTicket(Ticket $ticket): Ticket
+    {
+        if ($ticket->Status === 'CLOSED') {
+            throw new BusinessException('Không thể hủy yêu cầu đã hoàn tất và đóng.');
+        }
+
+        $ticket->update([
+            'Status' => 'CANCELLED',
+        ]);
+
+        Cache::forget('dashboard_stats');
+
+        return $ticket;
+    }
+
+    /**
+     * Kỹ thuật viên cập nhật tiến độ / gửi kết quả xử lý hiện trường.
+     */
+    public function completeTaskForTechnician(
+        Ticket $ticket,
+        User $tech,
+        TechTaskDTO $dto,
+        ?UploadedFile $resultImage = null
+    ): Ticket {
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            throw new BusinessException("Không thể cập nhật kết quả cho yêu cầu #{$ticket->TicketId} đã đóng hoặc đã hủy.", 422);
+        }
+
+        DB::transaction(function () use ($ticket, $tech, $dto, $resultImage): void {
+            $ticket->update([
+                'Status' => $dto->status,
+                'ResolvedAt' => $dto->status === 'RESOLVED' ? now() : null,
+            ]);
+
+            if (! empty($dto->content)) {
+                TicketResponse::create([
+                    'TicketId' => $ticket->TicketId,
+                    'RespondedByUserId' => $tech->UserId,
+                    'Content' => $dto->content,
+                    'CreatedAt' => now(),
+                ]);
+            }
+
+            if ($resultImage !== null) {
+                $this->storeAttachment($ticket, $resultImage, $tech->UserId);
+            }
+        });
+
+        Cache::forget('dashboard_stats');
+
+        return $ticket->fresh();
+    }
+
+    /**
+     * Lưu phản hồi mới của Quản lý / nhân sự vào bảng TicketResponse.
+     *
+     * @return array{id: int, content: string, author: string, role_label: string, created_at: string}
+     */
+    public function addResponse(Ticket $ticket, User $author, string $content): array
+    {
+        if ($ticket->Status === 'CANCELLED') {
+            throw new BusinessException("Không thể gửi phản hồi cho yêu cầu #{$ticket->TicketId} đã bị hủy.");
+        }
+
+        $response = TicketResponse::create([
+            'TicketId' => $ticket->TicketId,
+            'RespondedByUserId' => $author->UserId,
+            'Content' => trim($content),
+            'CreatedAt' => now(),
+        ]);
+
+        return [
+            'id' => $response->TicketResponseId,
+            'content' => $response->Content,
+            'author' => $author->FullName ?? 'Ban quản lý',
+            'role_label' => $author->role_label ?? '',
+            'created_at' => $response->CreatedAt
+                ? Carbon::parse($response->CreatedAt)->format('d/m/Y H:i')
+                : now()->format('d/m/Y H:i'),
+        ];
+    }
+
+    /**
+     * Nghiệm thu, đóng hoặc trả lại xử lý một phiếu yêu cầu (dành cho Quản lý - SCR-TCK-05).
+     *
+     * @return array{ticket: Ticket, status: string, label: string}
+     */
+    public function verifyTicket(
+        Ticket $ticket,
+        User $manager,
+        string $actionInput,
+        ?string $notes = null,
+        ?UploadedFile $afterImage = null
+    ): array {
+        if ($ticket->Status === 'CLOSED') {
+            throw new BusinessException("Yêu cầu #{$ticket->TicketId} đã được nghiệm thu và đóng trước đó.");
+        }
+
+        if ($ticket->Status === 'CANCELLED') {
+            throw new BusinessException("Không thể nghiệm thu yêu cầu #{$ticket->TicketId} đã bị hủy.");
+        }
+
+        $targetStatus = match (strtoupper(trim($actionInput))) {
+            'CLOSE' => 'CLOSED',
+            'REOPEN', 'PROCESSING' => 'PROCESSING',
+            default => 'RESOLVED',
+        };
+
+        $trimmedNotes = trim((string) $notes);
+
+        $ticket = DB::transaction(function () use ($ticket, $manager, $targetStatus, $trimmedNotes, $afterImage): Ticket {
+            $ticket->loadMissing(['assignment.assignedTo', 'creator']);
+
+            $ticket->update([
+                'Status' => $targetStatus,
+                'ResolvedAt' => in_array($targetStatus, ['CLOSED', 'RESOLVED'], true)
+                    ? ($ticket->ResolvedAt ?? now())
+                    : null,
+            ]);
+
+            $responseContent = match ($targetStatus) {
+                'CLOSED' => $trimmedNotes !== ''
+                    ? "[Nghiệm thu & đóng] {$trimmedNotes}"
+                    : '[Nghiệm thu & đóng] Ban quản lý đã kiểm tra kết quả và xác nhận đóng phiếu.',
+                'PROCESSING' => $trimmedNotes !== ''
+                    ? "[Trả lại xử lý] {$trimmedNotes}"
+                    : '[Trả lại xử lý] Ban quản lý yêu cầu kiểm tra và xử lý lại.',
+                default => $trimmedNotes !== ''
+                    ? "[Xác nhận đã xử lý] {$trimmedNotes}"
+                    : null,
+            };
+
+            if ($responseContent !== null) {
+                TicketResponse::create([
+                    'TicketId' => $ticket->TicketId,
+                    'RespondedByUserId' => $manager->UserId,
+                    'Content' => $responseContent,
+                    'CreatedAt' => now(),
+                ]);
+            }
+
+            if ($afterImage !== null) {
+                $this->storeAttachment($ticket, $afterImage, $manager->UserId);
+            }
+
+            $this->dispatchVerificationNotification($ticket, $manager, $targetStatus, $trimmedNotes);
+
+            return $ticket->fresh(['creator', 'apartment.floor.building', 'assignment.assignedTo', 'attachments', 'responses']);
+        });
+
+        Cache::forget('dashboard_stats');
+
+        $label = match ($targetStatus) {
+            'CLOSED' => 'nghiệm thu & đóng',
+            'PROCESSING' => 'trả lại xử lý',
+            default => 'xử lý xong',
+        };
+
+        return [
+            'ticket' => $ticket,
+            'status' => $targetStatus,
+            'label' => $label,
+        ];
+    }
+
+    /**
+     * Gửi thông báo tự động sau khi Quản lý nghiệm thu đóng phiếu hoặc trả lại xử lý.
+     */
+    private function dispatchVerificationNotification(
+        Ticket $ticket,
+        User $manager,
+        string $targetStatus,
+        string $notes
+    ): void {
+        if ($targetStatus === 'CLOSED' && $ticket->CreatedByUserId && (int) $ticket->CreatedByUserId !== (int) $manager->UserId) {
+            $content = "Yêu cầu #{$ticket->TicketId} ({$ticket->Subject}) đã được Ban quản lý nghiệm thu và đóng.";
+            if ($notes !== '') {
+                $content .= " Ghi chú: {$notes}";
+            }
+
+            $notification = Notification::create([
+                'CreatedByUserId' => $manager->UserId,
+                'Title' => "Hoàn tất yêu cầu #{$ticket->TicketId}",
+                'Content' => $content,
+                'TargetType' => $ticket->ApartmentId ? 'APARTMENT' : 'USER',
+                'CreatedAt' => now(),
+                'IsDeleted' => false,
+            ]);
+
+            NotificationRecipient::create([
+                'NotificationId' => $notification->NotificationId,
+                'UserId' => $ticket->CreatedByUserId,
+                'IsRead' => false,
+                'IsDeleted' => false,
+            ]);
+
+            return;
+        }
+
+        $assigneeId = $ticket->assignment?->AssignedToUserId;
+        if ($targetStatus === 'PROCESSING' && $assigneeId && (int) $assigneeId !== (int) $manager->UserId) {
+            $content = "Ban quản lý đã trả lại yêu cầu #{$ticket->TicketId} ({$ticket->Subject}) để tiếp tục xử lý.";
+            if ($notes !== '') {
+                $content .= " Lý do: {$notes}";
+            }
+
+            $notification = Notification::create([
+                'CreatedByUserId' => $manager->UserId,
+                'Title' => "Trả lại xử lý phiếu #{$ticket->TicketId}",
+                'Content' => $content,
+                'TargetType' => 'USER',
+                'CreatedAt' => now(),
+                'IsDeleted' => false,
+            ]);
+
+            NotificationRecipient::create([
+                'NotificationId' => $notification->NotificationId,
+                'UserId' => $assigneeId,
+                'IsRead' => false,
+                'IsDeleted' => false,
+            ]);
+        }
     }
 
     /**

@@ -1,4 +1,4 @@
-﻿@extends('layouts.portal', [
+@extends('layouts.portal', [
     'title' => 'Gửi yêu cầu hỗ trợ · GGMB',
     'portalType' => 'resident',
     'activeTab' => 'tickets'
@@ -53,8 +53,8 @@
                         <option value="TECHNICAL" selected>Kỹ thuật & Sửa chữa</option>
                         <option value="ACCOUNT">Tài khoản & Hồ sơ</option>
                         <option value="VEHICLE">Phương tiện & Thẻ xe</option>
-                        <option value="INVOICE">Hóa đơn & Biểu phí</option>
-                        <option value="FEEDBACK">Phản ánh dịch vụ</option>
+                        <option value="BILLING">Hóa đơn & Biểu phí</option>
+                        <option value="COMPLAINT">Phản ánh dịch vụ</option>
                         <option value="OTHER">Vấn đề khác</option>
                     </select>
                 </div>

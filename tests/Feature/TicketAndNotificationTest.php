@@ -407,4 +407,260 @@ class TicketAndNotificationTest extends TestCase
             'FileName' => 'anh-sau-sua.png',
         ]);
     }
+
+    public function test_manager_verify_close_reopen_notifications_and_role_restrictions(): void
+    {
+        $manager = User::factory()->create([
+            'Role' => 'MANAGER',
+            'Status' => 'ACTIVE',
+        ]);
+        $support = User::factory()->create([
+            'Role' => 'SUPPORT',
+            'Status' => 'ACTIVE',
+        ]);
+        $tech = User::factory()->create([
+            'Role' => 'TECHNICIAN',
+            'Status' => 'ACTIVE',
+        ]);
+        $resident = User::factory()->create([
+            'Role' => 'RESIDENT',
+            'Status' => 'ACTIVE',
+        ]);
+
+        $ticket = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'ApartmentId' => Apartment::firstOrFail()->ApartmentId,
+            'Subject' => 'Sửa điều hòa phòng khách',
+            'Description' => 'Điều hòa chạy nhưng không mát.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'RESOLVED',
+            'ResolvedAt' => now(),
+            'IsDeleted' => false,
+        ]);
+
+        TicketAssignment::create([
+            'TicketId' => $ticket->TicketId,
+            'AssignedToUserId' => $tech->UserId,
+            'AssignedAt' => now(),
+        ]);
+
+        // Cư dân / kỹ thuật viên không có quyền nghiệm thu -> 403
+        $this->actingAs($resident)->postJson(route('tickets.verify', $ticket->TicketId), [
+            'action' => 'CLOSE',
+            'notes' => 'Cư dân thử đóng phiếu',
+        ])->assertStatus(403);
+
+        // Nhân viên SUPPORT được phép nghiệm thu (ví dụ trả lại xử lý)
+        $supportReopenRes = $this->actingAs($support)->postJson(route('tickets.verify', $ticket->TicketId), [
+            'action' => 'REOPEN',
+            'notes' => 'Support kiểm tra thấy cần xử lý thêm.',
+        ]);
+        $supportReopenRes->assertStatus(200);
+        $ticket->update(['Status' => 'RESOLVED', 'ResolvedAt' => now()]);
+
+        // Manager trả lại xử lý mà không nhập lý do -> 422
+        $reopenMissingNotes = $this->actingAs($manager)->postJson(route('tickets.verify', $ticket->TicketId), [
+            'action' => 'REOPEN',
+            'notes' => '',
+        ]);
+        $reopenMissingNotes->assertStatus(422);
+        $reopenMissingNotes->assertJsonValidationErrors(['notes']);
+
+        // Manager trả lại xử lý có lý do -> chuyển PROCESSING, xóa ResolvedAt, lưu TicketResponse và thông báo kỹ thuật viên
+        $reopenRes = $this->actingAs($manager)->postJson(route('tickets.verify', $ticket->TicketId), [
+            'action' => 'REOPEN',
+            'notes' => 'Vẫn còn tiếng ồn cục nóng, đề nghị kiểm tra lại.',
+        ]);
+        $reopenRes->assertStatus(200);
+        $ticket->refresh();
+        $this->assertSame('PROCESSING', $ticket->Status);
+        $this->assertNull($ticket->ResolvedAt);
+        $this->assertDatabaseHas('TicketResponse', [
+            'TicketId' => $ticket->TicketId,
+            'RespondedByUserId' => $manager->UserId,
+            'Content' => '[Trả lại xử lý] Vẫn còn tiếng ồn cục nóng, đề nghị kiểm tra lại.',
+        ]);
+        $this->assertDatabaseHas('NotificationRecipient', [
+            'UserId' => $tech->UserId,
+        ]);
+
+        // Manager đóng phiếu khi bật require_confirm nhưng chưa tick confirmed -> 422
+        $closeUnconfirmed = $this->actingAs($manager)->postJson(route('tickets.verify', $ticket->TicketId), [
+            'action' => 'CLOSE',
+            'require_confirm' => 1,
+            'confirmed' => 0,
+        ]);
+        $closeUnconfirmed->assertStatus(422);
+        $closeUnconfirmed->assertJsonValidationErrors(['confirmed']);
+
+        // Manager xác nhận nghiệm thu & đóng phiếu -> CLOSED, set ResolvedAt, lưu biên bản và thông báo cư dân
+        $closeRes = $this->actingAs($manager)->postJson(route('tickets.verify', $ticket->TicketId), [
+            'action' => 'CLOSE',
+            'require_confirm' => 1,
+            'confirmed' => 1,
+            'notes' => 'Đã kiểm tra thực tế, điều hòa hoạt động êm và mát.',
+        ]);
+        $closeRes->assertStatus(200);
+        $ticket->refresh();
+        $this->assertSame('CLOSED', $ticket->Status);
+        $this->assertNotNull($ticket->ResolvedAt);
+        $this->assertDatabaseHas('TicketResponse', [
+            'TicketId' => $ticket->TicketId,
+            'RespondedByUserId' => $manager->UserId,
+            'Content' => '[Nghiệm thu & đóng] Đã kiểm tra thực tế, điều hòa hoạt động êm và mát.',
+        ]);
+        $this->assertDatabaseHas('NotificationRecipient', [
+            'UserId' => $resident->UserId,
+        ]);
+
+        // Không thể nghiệm thu lại phiếu đã CLOSED
+        $reVerifyClosed = $this->actingAs($manager)->postJson(route('tickets.verify', $ticket->TicketId), [
+            'action' => 'CLOSE',
+            'confirmed' => 1,
+        ]);
+        $reVerifyClosed->assertStatus(400);
+    }
+
+    public function test_manager_reply_on_assigned_ticket_persists_to_database_and_renders(): void
+    {
+        $manager = User::factory()->create([
+            'FullName' => 'Nguyễn Minh Quản Lý',
+            'Role' => 'MANAGER',
+            'Status' => 'ACTIVE',
+        ]);
+        $tech = User::factory()->create([
+            'Role' => 'TECHNICIAN',
+            'Status' => 'ACTIVE',
+        ]);
+
+        $assignedTicket = Ticket::create([
+            'CreatedByUserId' => $this->user->UserId,
+            'ApartmentId' => Apartment::firstOrFail()->ApartmentId,
+            'Subject' => 'Kiểm tra rò nước ban công',
+            'Description' => 'Nước rò ở góc ban công sau mưa.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'ASSIGNED',
+            'IsDeleted' => false,
+        ]);
+
+        TicketAssignment::create([
+            'TicketId' => $assignedTicket->TicketId,
+            'AssignedToUserId' => $tech->UserId,
+            'AssignedAt' => now(),
+        ]);
+
+        // Không nhập nội dung -> 422
+        $emptyRes = $this->actingAs($manager)->postJson(route('tickets.reply', $assignedTicket->TicketId), [
+            'content' => '   ',
+        ]);
+        $emptyRes->assertStatus(422);
+        $emptyRes->assertJsonValidationErrors(['content']);
+
+        // Manager gửi phản hồi trên ticket Đã giao -> lưu vào TicketResponse và hiển thị lại khi reload
+        $replyRes = $this->actingAs($manager)->postJson(route('tickets.reply', $assignedTicket->TicketId), [
+            'content' => 'Đề nghị kỹ thuật kiểm tra trong sáng nay và chụp ảnh báo lại.',
+        ]);
+        $replyRes->assertStatus(200);
+        $replyRes->assertJson([
+            'success' => true,
+            'responses_count' => 1,
+            'response' => [
+                'author' => 'Nguyễn Minh Quản Lý',
+                'content' => 'Đề nghị kỹ thuật kiểm tra trong sáng nay và chụp ảnh báo lại.',
+            ],
+        ]);
+
+        $this->assertDatabaseHas('TicketResponse', [
+            'TicketId' => $assignedTicket->TicketId,
+            'RespondedByUserId' => $manager->UserId,
+            'Content' => 'Đề nghị kỹ thuật kiểm tra trong sáng nay và chụp ảnh báo lại.',
+        ]);
+
+        $indexRes = $this->actingAs($manager)->get(route('tickets.index'));
+        $indexRes->assertStatus(200);
+        $indexRes->assertSee('Đề nghị kỹ thuật kiểm tra trong sáng nay và chụp ảnh báo lại.', false);
+    }
+
+    public function test_ticket_move_assign_and_update_enforce_business_and_role_guards(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE']);
+        $support = User::factory()->create(['Role' => 'SUPPORT', 'Status' => 'ACTIVE']);
+        $resident = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'ACTIVE']);
+        $lockedTech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'LOCKED']);
+        $activeTech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE']);
+
+        $waitingTicket = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'ApartmentId' => Apartment::firstOrFail()->ApartmentId,
+            'Subject' => 'Kiểm tra cửa ra vào',
+            'Description' => 'Bản lề cửa bị xệ.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'WAITING',
+            'IsDeleted' => false,
+        ]);
+
+        // Không thể kéo phiếu chưa có người phụ trách sang ASSIGNED -> 422
+        $this->actingAs($manager)->postJson(route('tickets.move', $waitingTicket->TicketId), [
+            'status' => 'ASSIGNED',
+        ])->assertStatus(422);
+
+        // Nhân viên SUPPORT có thể kéo phiếu sang CLOSED và CANCELLED
+        $supportCloseTicket = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'ApartmentId' => Apartment::firstOrFail()->ApartmentId,
+            'Subject' => 'Phiếu SUPPORT kéo sang đóng',
+            'Description' => 'Kiểm tra quyền kéo sang CLOSED.',
+            'Category' => 'ACCOUNT',
+            'Status' => 'RESOLVED',
+            'IsDeleted' => false,
+        ]);
+        $this->actingAs($support)->postJson(route('tickets.move', $supportCloseTicket->TicketId), [
+            'status' => 'CLOSED',
+        ])->assertStatus(200);
+        $this->assertSame('CLOSED', $supportCloseTicket->fresh()->Status);
+
+        $supportCancelTicket = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'ApartmentId' => Apartment::firstOrFail()->ApartmentId,
+            'Subject' => 'Phiếu SUPPORT kéo sang hủy',
+            'Description' => 'Kiểm tra quyền kéo sang CANCELLED.',
+            'Category' => 'ACCOUNT',
+            'Status' => 'WAITING',
+            'IsDeleted' => false,
+        ]);
+        $this->actingAs($support)->postJson(route('tickets.move', $supportCancelTicket->TicketId), [
+            'status' => 'CANCELLED',
+        ])->assertStatus(200);
+        $this->assertSame('CANCELLED', $supportCancelTicket->fresh()->Status);
+
+        // Không thể phân công cho cư dân hoặc nhân sự bị khóa -> 422
+        $this->actingAs($manager)->postJson(route('tickets.assign', $waitingTicket->TicketId), [
+            'AssignedToUserId' => $resident->UserId,
+        ])->assertStatus(422);
+
+        $this->actingAs($manager)->postJson(route('tickets.assign', $waitingTicket->TicketId), [
+            'AssignedToUserId' => $lockedTech->UserId,
+        ])->assertStatus(422);
+
+        // Phân công lại trên phiếu RESOLVED sẽ reset ResolvedAt = null và về ASSIGNED
+        $waitingTicket->update(['Status' => 'RESOLVED', 'ResolvedAt' => now()]);
+        $this->actingAs($manager)->postJson(route('tickets.assign', $waitingTicket->TicketId), [
+            'AssignedToUserId' => $activeTech->UserId,
+        ])->assertStatus(200);
+        $waitingTicket->refresh();
+        $this->assertSame('ASSIGNED', $waitingTicket->Status);
+        $this->assertNull($waitingTicket->ResolvedAt);
+
+        // Khi phiếu đã CLOSED: không cho kéo ngược trạng thái và không cho sửa -> 422
+        $waitingTicket->update(['Status' => 'CLOSED', 'ResolvedAt' => now()]);
+        $this->actingAs($manager)->postJson(route('tickets.move', $waitingTicket->TicketId), [
+            'status' => 'PROCESSING',
+        ])->assertStatus(422);
+
+        $this->actingAs($manager)->putJson(route('tickets.update', $waitingTicket->TicketId), [
+            'Subject' => 'Thử sửa phiếu đã đóng',
+            'Description' => 'Không được phép.',
+            'Category' => 'TECHNICAL',
+        ])->assertStatus(422);
+    }
 }

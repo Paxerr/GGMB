@@ -878,7 +878,7 @@
                 }
 
                 try {
-                    const action = form.action || window.location.href;
+                    const action = form.getAttribute('action') || window.location.href;
                     const method = (form.querySelector('input[name="_method"]')?.value || methodAttr || 'POST').toUpperCase();
                     const formData = await window.ggmbBuildUploadFormData(form);
                     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
