@@ -100,9 +100,16 @@ class InvoiceController extends Controller
         $overdueCount = $overdueQuery->count();
         $overdueTotal = $overdueQuery->sum('TotalAmount');
 
+        $existingPeriodsByApt = Invoice::where('Status', '!=', 'CANCELLED')
+            ->get(['ApartmentId', 'BillingPeriod'])
+            ->groupBy('ApartmentId')
+            ->map(fn ($rows) => $rows->pluck('BillingPeriod')->values()->all())
+            ->toArray();
+
         return view('invoices.index', [
             'invoices' => $invoices,
             'apartments' => $apartments,
+            'existingPeriodsByApt' => $existingPeriodsByApt,
             'debtCount' => $debtCount,
             'debtTotal' => number_format($debtTotal, 0, ',', '.').' đ',
             'paidCount' => $paidCount,

@@ -60,18 +60,26 @@
                         </div>
 
                         <div>
-                            <label for="inv_period" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            <label for="inv_period_month" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                                 Kỳ thanh toán <span class="text-rose-600">*</span>
                             </label>
-                            <input
-                                type="text"
-                                id="inv_period"
-                                name="BillingPeriod"
-                                required
-                                value="02/2026"
-                                placeholder="MM/YYYY"
-                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
-                            />
+                            <input type="hidden" id="inv_period" name="BillingPeriod" value="{{ now()->format('m/Y') }}" />
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="inv_period_month" onchange="syncInvoiceBillingPeriod()" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
+                                    @for ($m = 1; $m <= 12; $m++)
+                                        @php $mStr = str_pad((string) $m, 2, '0', STR_PAD_LEFT); @endphp
+                                        <option value="{{ $mStr }}" {{ now()->format('m') === $mStr ? 'selected' : '' }}>Tháng {{ $mStr }}</option>
+                                    @endfor
+                                </select>
+                                <select id="inv_period_year" onchange="syncInvoiceBillingPeriod()" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
+                                    @for ($y = (int) now()->format('Y') - 1; $y <= (int) now()->format('Y') + 1; $y++)
+                                        <option value="{{ $y }}" {{ (int) now()->format('Y') === $y ? 'selected' : '' }}>{{ $y }}</option>
+                                    @endfor
+                                </select>
+                            </div>
+                            <p id="invPeriodDuplicateWarn" class="hidden mt-1.5 text-[11.5px] font-medium text-amber-700">
+                                ⚠ Căn hộ này đã có hóa đơn cho kỳ đã chọn.
+                            </p>
                         </div>
                     </div>
 
@@ -98,7 +106,7 @@
                             <input
                                 type="text"
                                 readonly
-                                value="1 · manager01"
+                                value="{{ auth()->user()?->UserId ?? 1 }} · {{ auth()->user()?->UserName ?? 'manager01' }}"
                                 class="w-full h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#6B7280] cursor-not-allowed select-none focus:outline-none font-medium"
                             />
                         </div>
@@ -180,12 +188,37 @@
 </div>
 
 <script>
+    const existingInvoicePeriodsByApt = @json($existingPeriodsByApt ?? []);
+
+    function syncInvoiceBillingPeriod() {
+        const monthEl = document.getElementById('inv_period_month');
+        const yearEl = document.getElementById('inv_period_year');
+        const hiddenEl = document.getElementById('inv_period');
+        const aptEl = document.getElementById('inv_apartment');
+        const warnEl = document.getElementById('invPeriodDuplicateWarn');
+        if (!monthEl || !yearEl || !hiddenEl) return;
+
+        const period = `${monthEl.value}/${yearEl.value}`;
+        hiddenEl.value = period;
+
+        if (warnEl && aptEl) {
+            const aptId = aptEl.value;
+            const periods = existingInvoicePeriodsByApt[aptId] || [];
+            warnEl.classList.toggle('hidden', !aptId || !periods.includes(period));
+        }
+    }
+
+    document.getElementById('inv_apartment')?.addEventListener('change', syncInvoiceBillingPeriod);
+
     function openCreateInvoiceModal() {
         const modal = document.getElementById('createInvoiceModal');
         const backdrop = document.getElementById('createInvoiceBackdrop');
         const panel = document.getElementById('createInvoicePanel');
 
         if (!modal || !backdrop || !panel) return;
+
+        syncInvoiceBillingPeriod();
+        updateTotalInvoiceAmount();
 
         modal.classList.remove('hidden');
         requestAnimationFrame(() => {
