@@ -130,11 +130,11 @@
 
                         @php
                             $feeItems = [
-                                ['key' => 'electric', 'name' => 'Điện (kWh)', 'qty' => 'Chọn căn & kỳ', 'price' => 3500, 'editable' => false],
-                                ['key' => 'water', 'name' => 'Nước (m³)', 'qty' => 'Chọn căn & kỳ', 'price' => 18000, 'editable' => false],
-                                ['key' => 'management', 'name' => 'Quản lý (m²)', 'qty' => 'Theo diện tích', 'price' => 12000, 'editable' => false],
-                                ['key' => 'parking', 'name' => 'Gửi xe (xe/tháng)', 'qty' => '0', 'price' => 100000, 'editable' => true],
-                                ['key' => 'internet', 'name' => 'Internet (tháng)', 'qty' => '1', 'price' => 200000, 'editable' => true],
+                                ['key' => 'electric', 'name' => 'Điện (kWh)', 'qty' => 'Chọn căn & kỳ', 'price' => 3500],
+                                ['key' => 'water', 'name' => 'Nước (m³)', 'qty' => 'Chọn căn & kỳ', 'price' => 18000],
+                                ['key' => 'management', 'name' => 'Quản lý (m²)', 'qty' => 'Theo diện tích', 'price' => 12000],
+                                ['key' => 'parking', 'name' => 'Gửi xe (xe/tháng)', 'qty' => 'Theo số xe', 'price' => 100000],
+                                ['key' => 'internet', 'name' => 'Internet (tháng)', 'qty' => '1 tháng', 'price' => 200000],
                             ];
                         @endphp
 
@@ -157,18 +157,7 @@
                                     <span class="font-medium text-[#111827]">{{ $f['name'] }}</span>
                                 </label>
                                 <div class="w-[110px] text-xs text-[#6B7280]">
-                                    @if ($f['editable'])
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            step="1"
-                                            value="{{ $f['qty'] }}"
-                                            oninput="onEditableFeeQtyInput(this)"
-                                            class="fee-qty-input w-[72px] h-[28px] px-2 bg-white border border-[#E5E7EB] rounded-[6px] text-[12px] text-[#111827] font-mono focus:outline-none focus:border-[#0E4D3C]"
-                                        />
-                                    @else
-                                        <span class="fee-qty-label">{{ $f['qty'] }}</span>
-                                    @endif
+                                    <span class="fee-qty-label">{{ $f['qty'] }}</span>
                                 </div>
                                 <div class="w-[110px] text-right font-mono text-[#374151]">{{ number_format($f['price'], 0, ',', '.') }}</div>
                                 <div class="flex-1 text-right font-mono text-[#6B7280] fee-item-amount">—</div>
@@ -287,17 +276,27 @@
             } else if (key === 'parking') {
                 const vCount = aptInfo ? Number(aptInfo.vehicles || 0) : 0;
                 const amt = Math.round(vCount * price);
-                if (qtyInput) qtyInput.value = String(vCount);
+                cb.disabled = vCount <= 0;
                 cb.checked = vCount > 0;
                 cb.dataset.amount = String(amt);
                 if (qtyHidden) qtyHidden.value = String(vCount);
                 if (amtHidden) amtHidden.value = String(amt);
+                if (qtyLabel) {
+                    qtyLabel.textContent = aptId ? `${vCount} xe` : 'Theo số xe';
+                    qtyLabel.className = vCount > 0 ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
+                }
             } else if (key === 'internet') {
-                const q = qtyInput ? Math.max(0, parseFloat(qtyInput.value) || 0) : 1;
+                const q = aptId ? 1 : 0;
                 const amt = Math.round(q * price);
+                cb.disabled = q <= 0;
+                cb.checked = q > 0;
                 cb.dataset.amount = String(amt);
                 if (qtyHidden) qtyHidden.value = String(q);
                 if (amtHidden) amtHidden.value = String(amt);
+                if (qtyLabel) {
+                    qtyLabel.textContent = aptId ? '1 tháng' : '—';
+                    qtyLabel.className = aptId ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
+                }
             }
         });
 
