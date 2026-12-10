@@ -600,4 +600,5 @@
     window.initKanbanDragDrop = initKanbanDragDrop;
     document.addEventListener('DOMContentLoaded', initKanbanDragDrop);
 </script>
+@include('residents.partials.apartment-picker-modal')
 @endsection

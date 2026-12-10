@@ -261,6 +261,7 @@
 @include('invoices.partials.create-modal')
 @include('invoices.partials.collect-modal')
 @include('invoices.partials.cancel-modal')
+@include('residents.partials.apartment-picker-modal')
 
 <script>
     window.invoicesMap = @json($invoicesMap ?? []);

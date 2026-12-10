@@ -2,7 +2,7 @@
 <div
     id="apartmentPickerModal"
     onclick="if (event.target === this) closeApartmentPickerModal()"
-    class="fixed inset-0 z-[65] hidden items-center justify-center bg-[#000000]/45 backdrop-blur-xs p-4 overflow-y-auto"
+    class="fixed inset-0 z-[110] hidden items-center justify-center bg-[#000000]/45 backdrop-blur-xs p-4 overflow-y-auto"
     role="dialog"
     aria-modal="true"
     aria-labelledby="apartmentPickerTitle"
@@ -45,7 +45,12 @@
                 class="h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
             >
                 <option value="">Tất cả tòa nhà</option>
-                @foreach ($buildings ?? [] as $bld)
+                @php
+                    $pickerBuildings = isset($buildings) && count($buildings) > 0
+                        ? $buildings
+                        : collect($apartments ?? [])->map(fn($a) => $a->floor?->building)->filter()->unique('BuildingId')->values();
+                @endphp
+                @foreach ($pickerBuildings as $bld)
                     <option value="{{ $bld->BuildingId }}">{{ $bld->BuildingName }}</option>
                 @endforeach
             </select>
@@ -175,7 +180,10 @@
         const inputEl = inputId ? document.getElementById(inputId) : null;
         const displayEl = displayId ? document.getElementById(displayId) : null;
 
-        if (inputEl) inputEl.value = apartmentId;
+        if (inputEl) {
+            inputEl.value = apartmentId;
+            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         if (displayEl) {
             displayEl.textContent = displayText;
             displayEl.classList.remove('text-[#9CA3AF]');
@@ -189,7 +197,10 @@
         const inputEl = inputId ? document.getElementById(inputId) : null;
         const displayEl = displayId ? document.getElementById(displayId) : null;
 
-        if (inputEl) inputEl.value = '';
+        if (inputEl) {
+            inputEl.value = '';
+            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         if (displayEl) {
             displayEl.textContent = defaultLabel;
             displayEl.classList.remove('font-semibold', 'text-[#111827]');

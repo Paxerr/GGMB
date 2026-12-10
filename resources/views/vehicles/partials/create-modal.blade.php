@@ -51,23 +51,14 @@
                             <label for="veh_apartment_id" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                                 Căn hộ *
                             </label>
-                            <div class="relative">
-                                <select
-                                    id="veh_apartment_id"
-                                    name="ApartmentId"
-                                    required
-                                    class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
-                                >
-                                    <option value="" disabled selected>Chọn căn hộ ▾</option>
-                                    @foreach ($apartments as $apt)
-                                        <option value="{{ $apt->ApartmentId }}">
-                                            {{ $apt->ApartmentNumber }} · Tầng {{ $apt->floor->FloorNumber ?? 1 }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">
-                                    ▾
+                            <input type="hidden" id="veh_apartment_id" name="ApartmentId" value="" required />
+                            <div class="flex items-center gap-2">
+                                <div id="veh_apartment_display" class="flex-1 h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#9CA3AF] flex items-center truncate">
+                                    Chưa chọn căn hộ...
                                 </div>
+                                <button type="button" onclick="openApartmentPickerModal('veh_apartment_id', 'veh_apartment_display', 'Chưa chọn căn hộ...')" class="h-[40px] px-3.5 bg-[#E4EFE9] hover:bg-[#D1E5DB] text-[#0E4D3C] rounded-[8px] font-semibold text-[13px] transition-colors cursor-pointer shrink-0">
+                                    Chọn căn hộ
+                                </button>
                             </div>
                         </div>
 

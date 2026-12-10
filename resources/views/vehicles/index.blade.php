@@ -303,4 +303,5 @@
         }
     }
 </script>
+@include('residents.partials.apartment-picker-modal')
 @endsection
