@@ -1,5 +1,5 @@
 @extends('layouts.portal', [
-    'title' => 'Thông báo riêng căn hộ 0101 · GGMB',
+    'title' => ($notification->Title ?? 'Chi tiết thông báo') . ' · GGMB',
     'portalType' => 'resident',
     'activeTab' => 'dashboard'
 ])
@@ -17,9 +17,8 @@
             <h1 class="text-[26px] font-bold text-[#111827] tracking-tight">
                 Chi tiết thông báo
             </h1>
-            <span class="sr-only">Thông báo riêng căn hộ 0101</span>
             <p class="mt-1.5 text-[13.5px] text-[#6B7280]">
-                Thông báo #{{ $id ?? 4 }} · Gửi tới căn hộ của bạn
+                Thông báo #{{ $notification->NotificationId }} · Gửi từ Ban quản lý
             </p>
         </div>
 
@@ -36,7 +35,7 @@
                     <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
                 </div>
                 <h2 class="text-[17px] font-bold text-[#111827]">
-                    Thông báo riêng căn hộ 0101
+                    {{ $notification->Title }}
                 </h2>
             </div>
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700">
@@ -49,14 +48,14 @@
             <div class="p-5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB]/60">
                 <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">Người gửi thông báo</div>
                 <div class="font-bold text-[#111827] mt-1.5 text-[14px]">
-                    Nguyễn Minh Quản lý · Ban quản lý
+                    {{ $notification->creator?->FullName ?? 'Ban quản lý' }} · Ban quản lý
                 </div>
             </div>
 
             <div class="p-5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB]/60">
                 <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">Thời gian gửi</div>
                 <div class="font-bold text-[#111827] mt-1.5 text-[14px]">
-                    20/02/2026 09:00
+                    {{ $notification->CreatedAt ? \Carbon\Carbon::parse($notification->CreatedAt)->format('d/m/Y H:i') : '—' }}
                 </div>
             </div>
         </div>
@@ -67,7 +66,7 @@
                 Nội dung thông báo
             </div>
             <div class="p-5 bg-[#F8FAF8] rounded-[14px] border border-[#E5E7EB] text-[14px] text-[#111827] leading-relaxed">
-                Vui lòng liên hệ ban quản lý để xác nhận thông tin cư trú.
+                {!! nl2br(e($notification->Content)) !!}
             </div>
         </div>
 

@@ -56,7 +56,7 @@
                             id="edit_notif_title"
                             name="title"
                             required
-                            value="Thông báo lịch bảo trì thang máy"
+                            value=""
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                         />
                     </div>
@@ -72,56 +72,30 @@
                             rows="4"
                             required
                             class="w-full px-3 py-2.5 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
-                        >Thang máy tòa A bảo trì ngày 08/02/2026, 08:00–11:00. Vui lòng sử dụng thang bộ trong thời gian này.</textarea>
+                        ></textarea>
                     </div>
 
-                    <!-- Phạm vi nhận * -->
-                    <div>
-                        <label for="edit_notif_scope" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                            Phạm vi nhận *
-                        </label>
-                        <div class="relative">
-                            <select
-                                id="edit_notif_scope"
-                                name="scope"
-                                required
-                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
-                            >
-                                <option value="Tòa nhà" selected>Tòa nhà ▾</option>
-                                <option value="Toàn bộ">Toàn bộ</option>
-                                <option value="Tầng">Tầng</option>
-                                <option value="Căn hộ">Căn hộ</option>
-                                <option value="Cá nhân">Cá nhân</option>
-                            </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
+                    <!-- Phạm vi & Đối tượng nhận (chỉ đọc) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px]">
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">Phạm vi nhận</div>
+                            <div id="edit_notif_scope_text" class="text-[13.5px] font-semibold text-[#111827] mt-0.5">—</div>
                         </div>
-                        <p class="text-[11px] text-[#6B7280] mt-1">
-                            Toàn bộ / Tòa nhà / Tầng / Căn hộ / Cá nhân
-                        </p>
-                    </div>
-
-                    <!-- Tòa nhận * -->
-                    <div>
-                        <label for="edit_notif_building" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                            Tòa nhận *
-                        </label>
-                        <input
-                            type="text"
-                            id="edit_notif_building"
-                            value="1 · GGMB Residence · Tòa A"
-                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C]"
-                        />
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">Đối tượng nhận</div>
+                            <div id="edit_notif_scope_detail" class="text-[13.5px] font-medium text-[#374151] mt-0.5 truncate">—</div>
+                        </div>
                     </div>
 
                     <!-- Notice Box -->
                     <div class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[12px] text-[#6B7280]">
-                        Kiểm tra nội dung và người nhận trước khi lưu thay đổi thông báo đã gửi.
+                        Chỉ có thể chỉnh sửa tiêu đề và nội dung; phạm vi và danh sách người nhận được giữ nguyên sau khi gửi.
                     </div>
 
                     <!-- Meta info -->
                     <div class="text-[12px] text-[#6B7280] space-y-0.5">
-                        <p>Người tạo: <span class="text-[#111827] font-medium">Nguyễn Minh Quản lý</span></p>
-                        <p>Ngày tạo: <span class="text-[#111827] font-medium">01/02/2026 08:00</span></p>
+                        <p>Người tạo: <span id="edit_notif_creator" class="text-[#111827] font-medium">—</span></p>
+                        <p>Ngày tạo: <span id="edit_notif_created_at" class="text-[#111827] font-medium">—</span></p>
                     </div>
                 </div>
 
@@ -158,18 +132,15 @@
         const notifId = data.id || idOrData;
         const form = document.getElementById('editNotificationForm');
         if (form && notifId) {
-            form.action = `/notifications/${notifId}`;
+            form.setAttribute('action', `/notifications/${notifId}`);
         }
 
-        const title = data.title || 'Thông báo lịch bảo trì thang máy';
-        const body = data.body || 'Thang máy tòa A bảo trì ngày 08/02/2026, 08:00–11:00. Vui lòng sử dụng thang bộ trong thời gian này.';
-        const scope = data.scope || 'Tòa nhà';
-
-        document.getElementById('edit_notif_title').value = title;
-        document.getElementById('edit_notif_body').value = body;
-        if (document.getElementById('edit_notif_scope')) {
-            document.getElementById('edit_notif_scope').value = scope;
-        }
+        document.getElementById('edit_notif_title').value = data.title ?? '';
+        document.getElementById('edit_notif_body').value = data.body ?? '';
+        document.getElementById('edit_notif_scope_text').textContent = data.scope || '—';
+        document.getElementById('edit_notif_scope_detail').textContent = data.scope_detail || data.scope || '—';
+        document.getElementById('edit_notif_creator').textContent = data.creator || '—';
+        document.getElementById('edit_notif_created_at').textContent = data.created_at || '—';
 
         modal.classList.remove('hidden');
         requestAnimationFrame(() => {
@@ -195,12 +166,5 @@
         setTimeout(() => {
             modal.classList.add('hidden');
         }, 200);
-    }
-
-    function simulateEditNotification() {
-        closeEditNotificationModal();
-        if (window.showToast) {
-            window.showToast('Đã lưu thay đổi thông báo thành công!');
-        }
     }
 </script>

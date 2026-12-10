@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\FeeType;
+use App\Models\Notification;
+use App\Models\NotificationRecipient;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketResponse;
@@ -307,6 +309,16 @@ class PortalTest extends TestCase
 
         // Kỹ thuật viên không thể cập nhật kết quả cho phiếu đã CLOSED
         $myTicket->update(['Status' => 'CLOSED', 'ResolvedAt' => now()]);
+
+        // Phiếu CLOSED không được hiển thị trong mục Chờ nghiệm thu (RESOLVED), mà chỉ hiển thị ở Đã đóng (CLOSED)
+        $this->actingAs($this->tech)->get('/tech/tasks?status=RESOLVED')
+            ->assertStatus(200)
+            ->assertDontSee("#{$myTicket->TicketId} · Sửa chuông cửa căn hộ 0101");
+
+        $this->actingAs($this->tech)->get('/tech/tasks?status=CLOSED')
+            ->assertStatus(200)
+            ->assertSee("#{$myTicket->TicketId} · Sửa chuông cửa căn hộ 0101");
+
         $closedCompleteRes = $this->actingAs($this->tech)->postJson("/tech/tasks/{$myTicket->TicketId}/complete", [
             'status' => 'RESOLVED',
             'content' => 'Thử cập nhật phiếu đã đóng',
@@ -372,5 +384,48 @@ class PortalTest extends TestCase
             'Subject' => 'Phản ánh tiếng ồn',
             'Category' => 'COMPLAINT',
         ]);
+    }
+
+    public function test_resident_portal_notification_show_renders_real_data_marks_read_and_enforces_scope(): void
+    {
+        $manager = User::where('Role', 'MANAGER')->firstOrFail();
+        $otherResident = User::factory()->create([
+            'FullName' => 'Cư dân khác không nhận tin',
+            'Role' => 'RESIDENT',
+            'Status' => 'ACTIVE',
+        ]);
+
+        $notification = Notification::create([
+            'CreatedByUserId' => $manager->UserId,
+            'Title' => 'Lịch cắt nước bảo trì bể ngầm',
+            'Content' => 'Tạm ngưng cấp nước từ 14:00 đến 16:00 ngày mai.',
+            'TargetType' => 'USER',
+            'CreatedAt' => now(),
+            'IsDeleted' => false,
+        ]);
+
+        NotificationRecipient::create([
+            'NotificationId' => $notification->NotificationId,
+            'UserId' => $this->resident->UserId,
+            'IsRead' => false,
+            'IsDeleted' => false,
+        ]);
+
+        // Người nhận thật xem được nội dung thật và được đánh dấu đã đọc
+        $res = $this->actingAs($this->resident)->get("/portal/notifications/{$notification->NotificationId}");
+        $res->assertStatus(200);
+        $res->assertSee('Lịch cắt nước bảo trì bể ngầm');
+        $res->assertSee('Tạm ngưng cấp nước từ 14:00 đến 16:00 ngày mai.');
+        $res->assertDontSee('Vui lòng liên hệ ban quản lý để xác nhận thông tin cư trú.');
+
+        $this->assertDatabaseHas('NotificationRecipient', [
+            'NotificationId' => $notification->NotificationId,
+            'UserId' => $this->resident->UserId,
+            'IsRead' => 1,
+        ]);
+
+        // Cư dân khác không thuộc danh sách nhận -> 403
+        $this->actingAs($otherResident)->get("/portal/notifications/{$notification->NotificationId}")
+            ->assertStatus(403);
     }
 }

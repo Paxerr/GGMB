@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Apartment;
+use App\Models\ApartmentResident;
 use App\Models\Building;
 use App\Models\FeeType;
 use App\Models\Floor;
 use App\Models\Invoice;
 use App\Models\Notification;
+use App\Models\NotificationRecipient;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketAttachment;
@@ -662,5 +664,108 @@ class TicketAndNotificationTest extends TestCase
             'Description' => 'Không được phép.',
             'Category' => 'TECHNICAL',
         ])->assertStatus(422);
+    }
+
+    public function test_notifications_ajax_store_update_exact_targeting_scope_detail_and_pagination(): void
+    {
+        $building = Building::firstOrFail();
+        $floor = Floor::firstOrFail();
+        $apt1 = Apartment::firstOrFail();
+        $apt2 = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0999',
+        ]);
+        $emptyApt = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0888',
+        ]);
+
+        $res1 = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'ACTIVE']);
+        $res2 = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'ACTIVE']);
+
+        ApartmentResident::create([
+            'ApartmentId' => $apt1->ApartmentId,
+            'UserId' => $res1->UserId,
+            'StartDate' => now()->toDateString(),
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+        ApartmentResident::create([
+            'ApartmentId' => $apt2->ApartmentId,
+            'UserId' => $res2->UserId,
+            'StartDate' => now()->toDateString(),
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        // Chọn phạm vi BUILDING nhưng thiếu BuildingId -> 422
+        $this->actingAs($this->user)->postJson(route('notifications.store'), [
+            'Title' => 'Thiếu tòa nhà',
+            'Content' => 'Nội dung test',
+            'TargetType' => 'BUILDING',
+        ])->assertStatus(422)->assertJsonValidationErrors(['BuildingId']);
+
+        // Tạo thông báo AJAX gửi riêng căn hộ apt1 -> chỉ gửi cho res1, không gửi nhầm res2
+        $storeRes = $this->actingAs($this->user)->postJson(route('notifications.store'), [
+            'Title' => 'Nhắc phí riêng căn hộ',
+            'Content' => 'Vui lòng đối soát phí tháng này.',
+            'TargetType' => 'APARTMENT',
+            'apartment_ids' => [$apt1->ApartmentId],
+        ]);
+        $storeRes->assertStatus(200)->assertJson([
+            'success' => true,
+            'recipients_count' => 1,
+        ]);
+
+        $notif = Notification::where('Title', 'Nhắc phí riêng căn hộ')->firstOrFail();
+        $this->assertDatabaseHas('NotificationRecipient', [
+            'NotificationId' => $notif->NotificationId,
+            'UserId' => $res1->UserId,
+        ]);
+        $this->assertDatabaseMissing('NotificationRecipient', [
+            'NotificationId' => $notif->NotificationId,
+            'UserId' => $res2->UserId,
+        ]);
+
+        // Gửi vào căn hộ trống -> 0 người nhận (không fallback gửi toàn bộ cư dân)
+        $emptyStoreRes = $this->actingAs($this->user)->postJson(route('notifications.store'), [
+            'Title' => 'Thông báo căn trống',
+            'Content' => 'Kiểm tra không gửi nhầm.',
+            'TargetType' => 'APARTMENT',
+            'apartment_ids' => [$emptyApt->ApartmentId],
+        ]);
+        $emptyStoreRes->assertStatus(200)->assertJson([
+            'success' => true,
+            'recipients_count' => 0,
+        ]);
+        $emptyNotif = Notification::where('Title', 'Thông báo căn trống')->firstOrFail();
+        $this->assertSame(0, NotificationRecipient::where('NotificationId', $emptyNotif->NotificationId)->count());
+
+        // Sửa thông báo qua AJAX -> trả JSON 200 không lỗi TypeError
+        $this->actingAs($this->user)->putJson(route('notifications.update', $notif->NotificationId), [
+            'Title' => 'Nhắc phí riêng căn hộ (đã cập nhật)',
+            'Content' => 'Nội dung cập nhật mới.',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        // Tạo thêm để vượt quá 10 bản ghi và kiểm tra phân trang thật + scope_detail thật
+        for ($i = 1; $i <= 10; $i++) {
+            Notification::create([
+                'CreatedByUserId' => $this->user->UserId,
+                'Title' => "Thông báo phân trang #{$i}",
+                'Content' => 'Nội dung phân trang.',
+                'TargetType' => 'ALL',
+                'CreatedAt' => now(),
+                'IsDeleted' => false,
+            ]);
+        }
+
+        $page1 = $this->actingAs($this->user)->get(route('notifications.index'));
+        $page1->assertStatus(200);
+        $page1->assertSee('?page=2');
+
+        $page2 = $this->actingAs($this->user)->get(route('notifications.index', ['page' => 2]));
+        $page2->assertStatus(200);
+        $page2->assertSee('Nhắc phí riêng căn hộ (đã cập nhật)');
+        $page2->assertSee("Căn {$apt1->ApartmentNumber}");
     }
 }

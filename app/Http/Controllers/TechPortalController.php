@@ -56,6 +56,7 @@ class TechPortalController extends Controller
             'processingCount' => $board['processingCount'],
             'assignedCount' => $board['assignedCount'],
             'resolvedCount' => $board['resolvedCount'],
+            'closedCount' => $board['closedCount'],
             'totalCount' => $board['totalCount'],
             'statusFilter' => $board['statusFilter'],
             'keyword' => $board['keyword'],

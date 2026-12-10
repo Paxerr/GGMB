@@ -4,6 +4,7 @@ namespace App\Http\Requests\Notification;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreNotificationRequest extends FormRequest
 {
@@ -37,7 +38,37 @@ class StoreNotificationRequest extends FormRequest
             'FloorId' => ['nullable', 'integer', 'exists:Floor,FloorId'],
             'ApartmentId' => ['nullable', 'integer', 'exists:Apartment,ApartmentId'],
             'apartment_ids' => ['nullable', 'array'],
+            'apartment_ids.*' => ['integer', 'exists:Apartment,ApartmentId'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $rawTarget = (string) $this->input('TargetType', 'ALL');
+            $normalizedTarget = match ($rawTarget) {
+                'Tất cả', 'Toàn bộ' => 'ALL',
+                'Tòa nhà' => 'BUILDING',
+                'Tầng' => 'FLOOR',
+                'Căn hộ' => 'APARTMENT',
+                default => strtoupper(trim($rawTarget)),
+            };
+
+            if ($normalizedTarget === 'BUILDING' && ! $this->filled('BuildingId')) {
+                $validator->errors()->add('BuildingId', 'Vui lòng chọn tòa nhà nhận thông báo.');
+            }
+
+            if ($normalizedTarget === 'FLOOR' && ! $this->filled('FloorId')) {
+                $validator->errors()->add('FloorId', 'Vui lòng chọn tầng nhận thông báo.');
+            }
+
+            if ($normalizedTarget === 'APARTMENT') {
+                $aptIds = array_filter((array) $this->input('apartment_ids', []));
+                if (! $this->filled('ApartmentId') && empty($aptIds)) {
+                    $validator->errors()->add('ApartmentId', 'Vui lòng chọn ít nhất một căn hộ nhận thông báo.');
+                }
+            }
+        });
     }
 
     /**
