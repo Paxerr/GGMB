@@ -3,20 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\DTOs\TicketDTO;
-use App\Exceptions\BusinessException;
 use App\Http\Requests\Ticket\AssignTicketRequest;
 use App\Http\Requests\Ticket\CancelTicketRequest;
+use App\Http\Requests\Ticket\ReplyTicketRequest;
 use App\Http\Requests\Ticket\StoreTicketRequest;
 use App\Http\Requests\Ticket\UpdateTicketRequest;
 use App\Http\Requests\Ticket\VerifyTicketRequest;
 use App\Models\Ticket;
-use App\Models\TicketAssignment;
 use App\Models\User;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class TicketController extends Controller
@@ -59,26 +57,19 @@ class TicketController extends Controller
     {
         $userId = (int) (auth()->id() ?? 1);
         $dto = TicketDTO::fromStoreRequest($request, $userId);
-        $data = $dto->toModelArray();
-        $data['Category'] = $this->ticketService->normalizeCategory($dto->category);
-        $ticket = Ticket::create($data);
-
-        if ($request->hasFile('attachment')) {
-            $this->ticketService->storeAttachment($ticket, $request->file('attachment'), $userId);
-        }
-
-        Cache::forget('dashboard_stats');
+        $ticket = $this->ticketService->createTicket($dto, $request->file('attachment'));
+        $message = "Tạo yêu cầu #{$ticket->TicketId} thành công.";
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Tạo yêu cầu #{$ticket->TicketId} thành công.",
+                'message' => $message,
                 'data' => $ticket,
             ]);
         }
 
         return redirect()->route('tickets.index')
-            ->with('success', "Tạo yêu cầu #{$ticket->TicketId} thành công.");
+            ->with('success', $message);
     }
 
     /**
@@ -86,35 +77,28 @@ class TicketController extends Controller
      */
     public function update(int $id, UpdateTicketRequest $request): JsonResponse|RedirectResponse
     {
-        $ticket = Ticket::findOrFail($id);
-
+        $ticket = Ticket::where('IsDeleted', false)->findOrFail($id);
         $dto = TicketDTO::fromUpdateRequest($request, $ticket->CreatedByUserId, $ticket->ApartmentId);
-        $updateData = [
-            'Subject' => $dto->subject,
-            'Description' => $dto->description,
-            'Category' => $this->ticketService->normalizeCategory($dto->category),
-        ];
+        $apartmentId = $request->filled('ApartmentId') ? (int) $request->input('ApartmentId') : null;
 
-        if ($request->has('ApartmentId')) {
-            $updateData['ApartmentId'] = $request->filled('ApartmentId')
-                ? (int) $request->input('ApartmentId')
-                : null;
-        }
-
-        $ticket->update($updateData);
-
-        Cache::forget('dashboard_stats');
+        $ticket = $this->ticketService->updateTicket(
+            ticket: $ticket,
+            dto: $dto,
+            hasApartmentInput: $request->has('ApartmentId'),
+            apartmentId: $apartmentId,
+        );
+        $message = "Cập nhật yêu cầu #{$ticket->TicketId} thành công.";
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Cập nhật yêu cầu #{$ticket->TicketId} thành công.",
+                'message' => $message,
                 'data' => $ticket,
             ]);
         }
 
         return redirect()->route('tickets.index')
-            ->with('success', "Cập nhật yêu cầu #{$ticket->TicketId} thành công.");
+            ->with('success', $message);
     }
 
     /**
@@ -122,54 +106,29 @@ class TicketController extends Controller
      */
     public function move(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        $ticket = Ticket::findOrFail($id);
+        $ticket = Ticket::where('IsDeleted', false)->findOrFail($id);
 
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:WAITING,ASSIGNED,PROCESSING,RESOLVED,CLOSED,CANCELLED'],
         ]);
 
-        $newStatus = $validated['status'];
-
-        if ($ticket->Status === 'CLOSED' && in_array($newStatus, ['CANCELLED'], true)) {
-            if ($request->expectsJson() || $request->ajax()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Không thể hủy yêu cầu đã hoàn tất và đóng.',
-                ], 422);
-            }
-            throw new BusinessException('Không thể hủy yêu cầu đã hoàn tất và đóng.');
-        }
-
-        $oldStatus = $ticket->Status;
-
-        $updateData = [
-            'Status' => $newStatus,
-        ];
-
-        if (in_array($newStatus, ['RESOLVED', 'CLOSED'], true)) {
-            $updateData['ResolvedAt'] = now();
-        } elseif (in_array($newStatus, ['WAITING', 'ASSIGNED', 'PROCESSING'], true)) {
-            $updateData['ResolvedAt'] = null;
-        }
-
-        $ticket->update($updateData);
-
-        Cache::forget('dashboard_stats');
-
-        $newLabel = $this->ticketService->getStatusLabel($newStatus);
+        /** @var User $actor */
+        $actor = auth()->user() ?? User::findOrFail(1);
+        $result = $this->ticketService->moveTicket($ticket, $actor, (string) $validated['status']);
+        $message = "Đã chuyển yêu cầu #{$ticket->TicketId} sang {$result['newLabel']}.";
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Đã chuyển yêu cầu #{$ticket->TicketId} sang {$newLabel}.",
+                'message' => $message,
                 'ticketId' => $ticket->TicketId,
-                'oldStatus' => $oldStatus,
-                'newStatus' => $newStatus,
+                'oldStatus' => $result['oldStatus'],
+                'newStatus' => $result['newStatus'],
             ]);
         }
 
         return redirect()->route('tickets.index')
-            ->with('success', "Đã chuyển yêu cầu #{$ticket->TicketId} sang {$newLabel}.");
+            ->with('success', $message);
     }
 
     /**
@@ -177,82 +136,85 @@ class TicketController extends Controller
      */
     public function assign(int $id, AssignTicketRequest $request): JsonResponse|RedirectResponse
     {
-        $ticket = Ticket::findOrFail($id);
-
-        if ($ticket->Status === 'CLOSED' || $ticket->Status === 'CANCELLED') {
-            throw new BusinessException('Không thể phân công yêu cầu đã đóng hoặc đã hủy.');
-        }
-
-        $techUserId = (int) $request->validated('AssignedToUserId');
-        $user = User::findOrFail($techUserId);
-
-        TicketAssignment::updateOrCreate(
-            ['TicketId' => $ticket->TicketId],
-            [
-                'AssignedToUserId' => $user->UserId,
-                'AssignedAt' => now(),
-            ]
+        $ticket = Ticket::where('IsDeleted', false)->findOrFail($id);
+        $result = $this->ticketService->assignTicket(
+            $ticket,
+            (int) $request->validated('AssignedToUserId')
         );
-
-        $ticket->update([
-            'Status' => 'ASSIGNED',
-        ]);
-
-        Cache::forget('dashboard_stats');
+        $message = "Đã phân công yêu cầu #{$result['ticket']->TicketId} cho {$result['assignee']->FullName}.";
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Đã phân công yêu cầu #{$ticket->TicketId} cho {$user->FullName}.",
-                'data' => $ticket,
+                'message' => $message,
+                'data' => $result['ticket'],
             ]);
         }
 
         return redirect()->route('tickets.index')
-            ->with('success', "Đã phân công yêu cầu #{$ticket->TicketId} cho {$user->FullName}.");
+            ->with('success', $message);
     }
 
     /**
-     * Xác nhận xử lý hoàn tất yêu cầu (SCR-TCK-05).
+     * Gửi phản hồi cho yêu cầu hỗ trợ từ màn hình chi tiết (Drawer).
      */
-    public function verify(int $id, VerifyTicketRequest $request): JsonResponse|RedirectResponse
+    public function reply(int $id, ReplyTicketRequest $request): JsonResponse|RedirectResponse
     {
-        $ticket = Ticket::findOrFail($id);
+        $ticket = Ticket::where('IsDeleted', false)->findOrFail($id);
+        /** @var User $author */
+        $author = auth()->user() ?? User::findOrFail(1);
 
-        $actionInput = (string) $request->validated('action');
-        $action = match ($actionInput) {
-            'CLOSE' => 'CLOSED',
-            'REOPEN', 'PROCESSING' => 'PROCESSING',
-            default => 'RESOLVED',
-        };
+        $formattedResponse = $this->ticketService->addResponse(
+            $ticket,
+            $author,
+            (string) $request->validated('content')
+        );
 
-        $ticket->update([
-            'Status' => $action,
-            'ResolvedAt' => in_array($action, ['CLOSED', 'RESOLVED'], true) ? now() : null,
-        ]);
-
-        if ($request->hasFile('after_image')) {
-            $this->ticketService->storeAttachment($ticket, $request->file('after_image'), (int) (auth()->id() ?? 1));
-        }
-
-        Cache::forget('dashboard_stats');
-
-        $label = match ($action) {
-            'CLOSED' => 'đóng',
-            'PROCESSING' => 'chuyển lại xử lý',
-            default => 'xử lý xong',
-        };
+        $responsesCount = $ticket->responses()->count();
+        $message = "Đã gửi phản hồi cho yêu cầu #{$ticket->TicketId}.";
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Đã xác nhận {$label} yêu cầu #{$ticket->TicketId}.",
-                'data' => $ticket,
+                'message' => $message,
+                'response' => $formattedResponse,
+                'responses_count' => $responsesCount,
             ]);
         }
 
         return redirect()->route('tickets.index')
-            ->with('success', "Đã xác nhận {$label} yêu cầu #{$ticket->TicketId}.");
+            ->with('success', $message);
+    }
+
+    /**
+     * Xác nhận nghiệm thu / đóng hoặc trả lại xử lý yêu cầu (SCR-TCK-05).
+     */
+    public function verify(int $id, VerifyTicketRequest $request): JsonResponse|RedirectResponse
+    {
+        $ticket = Ticket::where('IsDeleted', false)->findOrFail($id);
+        /** @var User $manager */
+        $manager = auth()->user() ?? User::findOrFail(1);
+
+        $result = $this->ticketService->verifyTicket(
+            ticket: $ticket,
+            manager: $manager,
+            actionInput: (string) $request->validated('action', ''),
+            notes: $request->validated('notes'),
+            afterImage: $request->file('after_image'),
+        );
+
+        $message = "Đã xác nhận {$result['label']} yêu cầu #{$result['ticket']->TicketId}.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => $result['ticket'],
+            ]);
+        }
+
+        return redirect()->route('tickets.index')
+            ->with('success', $message);
     }
 
     /**
@@ -260,27 +222,19 @@ class TicketController extends Controller
      */
     public function cancel(int $id, CancelTicketRequest $request): JsonResponse|RedirectResponse
     {
-        $ticket = Ticket::findOrFail($id);
-
-        if ($ticket->Status === 'CLOSED') {
-            throw new BusinessException('Không thể hủy yêu cầu đã hoàn tất và đóng.');
-        }
-
-        $ticket->update([
-            'Status' => 'CANCELLED',
-        ]);
-
-        Cache::forget('dashboard_stats');
+        $ticket = Ticket::where('IsDeleted', false)->findOrFail($id);
+        $ticket = $this->ticketService->cancelTicket($ticket);
+        $message = "Đã hủy yêu cầu #{$ticket->TicketId}.";
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Đã hủy yêu cầu #{$ticket->TicketId}.",
+                'message' => $message,
                 'data' => $ticket,
             ]);
         }
 
         return redirect()->route('tickets.index')
-            ->with('success', "Đã hủy yêu cầu #{$ticket->TicketId}.");
+            ->with('success', $message);
     }
 }

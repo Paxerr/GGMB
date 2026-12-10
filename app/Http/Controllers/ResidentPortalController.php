@@ -12,7 +12,6 @@ use App\Models\Invoice;
 use App\Models\Notification;
 use App\Models\NotificationRecipient;
 use App\Models\Ticket;
-use App\Models\TicketResponse;
 use App\Models\User;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
@@ -300,32 +299,29 @@ class ResidentPortalController extends Controller
     /**
      * Chi tiết yêu cầu của tôi (SCR-PORTAL-04).
      */
-    public function ticketShow(string|int $id): View
+    public function ticketShow(string|int $id, TicketService $ticketService): View
     {
-        $ticket = Ticket::with(['creator', 'apartment', 'assignment.assignedTo', 'responses.respondedBy', 'attachments'])
-            ->where('IsDeleted', false)
-            ->findOrFail((int) $id);
+        $user = $this->getCurrentResident();
+        $enforceOwnership = auth()->user()?->Role === 'RESIDENT';
+        $ticket = $ticketService->getTicketDetailForResident((int) $id, $user, $enforceOwnership);
 
         return view('portal.tickets.show', [
-            'id' => $id,
+            'id' => $ticket->TicketId,
             'ticket' => $ticket,
+            'ticketService' => $ticketService,
         ]);
     }
 
     /**
      * Gửi phản hồi bổ sung cho yêu cầu.
      */
-    public function ticketReply(ReplyPortalTicketRequest $request, string|int $id): RedirectResponse|JsonResponse
+    public function ticketReply(ReplyPortalTicketRequest $request, string|int $id, TicketService $ticketService): RedirectResponse|JsonResponse
     {
         $user = $this->getCurrentResident();
-        $ticket = Ticket::where('IsDeleted', false)->findOrFail((int) $id);
+        $enforceOwnership = auth()->user()?->Role === 'RESIDENT';
+        $ticket = $ticketService->getTicketDetailForResident((int) $id, $user, $enforceOwnership);
 
-        TicketResponse::create([
-            'TicketId' => $ticket->TicketId,
-            'RespondedByUserId' => $user->UserId,
-            'Content' => (string) $request->validated('content'),
-            'CreatedAt' => now(),
-        ]);
+        $ticketService->addResponse($ticket, $user, (string) $request->validated('content'));
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -334,7 +330,7 @@ class ResidentPortalController extends Controller
             ]);
         }
 
-        return redirect()->route('portal.tickets.show', $id)
+        return redirect()->route('portal.tickets.show', $ticket->TicketId)
             ->with('success', 'Gửi phản hồi thành công! Thông tin đã được cập nhật tới Ban quản lý.');
     }
 

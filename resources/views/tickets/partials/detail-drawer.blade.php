@@ -141,7 +141,7 @@
                 </div>
 
                 <!-- Section 5: Thêm nội dung phản hồi -->
-                <div class="pt-2">
+                <div class="pt-2" id="ticketDrawerReplySection">
                     <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                         Nội dung phản hồi
                     </label>
@@ -167,15 +167,19 @@
                     Đóng
                 </button>
                 <div class="flex items-center gap-2">
+                    @if (in_array(strtoupper((string) auth()->user()?->Role), ['MANAGER', 'ADMIN', 'SUPPORT'], true))
+                        <button
+                            type="button"
+                            id="ticketDrawerVerifyBtn"
+                            onclick="verifyFromDrawer()"
+                            class="h-[38px] px-5 bg-white border border-[#0E4D3C] hover:bg-[#E4EFE9] text-[#0E4D3C] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
+                        >
+                            Nghiệm thu
+                        </button>
+                    @endif
                     <button
                         type="button"
-                        onclick="verifyFromDrawer()"
-                        class="h-[38px] px-5 bg-white border border-[#0E4D3C] hover:bg-[#E4EFE9] text-[#0E4D3C] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
-                    >
-                        Nghiệm thu
-                    </button>
-                    <button
-                        type="button"
+                        id="ticketDrawerReplyBtn"
                         onclick="sendDrawerReply()"
                         class="h-[38px] px-6 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none shadow-sm"
                     >
@@ -251,6 +255,10 @@
         if (assignBox) {
             assignBox.classList.toggle('hidden', isClosedOrCancelled);
         }
+        const drawerVerifyBtn = document.getElementById('ticketDrawerVerifyBtn');
+        if (drawerVerifyBtn) {
+            drawerVerifyBtn.classList.toggle('hidden', isClosedOrCancelled);
+        }
         if (assignForm && id !== '—') {
             assignForm.action = `/tickets/${id}/assign`;
         }
@@ -300,20 +308,48 @@
         }
 
         // Render lịch sử phản hồi thật từ DB
+        renderDrawerReplies(responses);
+
+        const replyInput = document.getElementById('ticketReplyTextarea');
+        if (replyInput) {
+            replyInput.value = '';
+        }
+
+        const replyBtn = document.getElementById('ticketDrawerReplyBtn');
+        const replySection = document.getElementById('ticketDrawerReplySection');
+        const isCancelled = data.status === 'CANCELLED';
+        if (replyBtn) {
+            replyBtn.classList.toggle('hidden', isCancelled);
+        }
+        if (replySection) {
+            replySection.classList.toggle('hidden', isCancelled);
+        }
+
+        drawer.classList.remove('hidden');
+        requestAnimationFrame(() => {
+            backdrop.classList.remove('opacity-0');
+            backdrop.classList.add('opacity-100');
+            panel.classList.remove('translate-x-full');
+            panel.classList.add('translate-x-0');
+        });
+    }
+
+    function renderDrawerReplies(responses) {
+        const list = Array.isArray(responses) ? responses : [];
         const replyHeading = document.getElementById('ticketDrawerRepliesHeading');
         const replyContainer = document.getElementById('ticketDrawerReplyHistory');
         if (replyHeading) {
-            replyHeading.textContent = `LỊCH SỬ PHẢN HỒI · ${responses.length}`;
+            replyHeading.textContent = `LỊCH SỬ PHẢN HỒI · ${list.length}`;
         }
         if (replyContainer) {
-            if (responses.length === 0) {
+            if (list.length === 0) {
                 replyContainer.innerHTML = `
                     <div class="text-[12.5px] text-[#9CA3AF] bg-[#F8FAF8] border border-dashed border-[#E5E7EB] rounded-[8px] p-3">
                         Chưa có phản hồi nào.
                     </div>
                 `;
             } else {
-                replyContainer.innerHTML = responses.map(res => `
+                replyContainer.innerHTML = list.map(res => `
                     <div class="bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] p-3.5 space-y-1.5">
                         <div class="flex items-center justify-between gap-2 text-[12px]">
                             <span class="font-bold text-[#111827]">${escapeTicketHtml(res.author)}${res.role_label ? ` <span class="font-normal text-[#6B7280]">· ${escapeTicketHtml(res.role_label)}</span>` : ''}</span>
@@ -324,14 +360,6 @@
                 `).join('');
             }
         }
-
-        drawer.classList.remove('hidden');
-        requestAnimationFrame(() => {
-            backdrop.classList.remove('opacity-0');
-            backdrop.classList.add('opacity-100');
-            panel.classList.remove('translate-x-full');
-            panel.classList.add('translate-x-0');
-        });
     }
 
     function closeTicketDetailDrawer() {
@@ -361,17 +389,110 @@
         }
     }
 
-    function sendDrawerReply() {
-        const text = document.getElementById('ticketReplyTextarea').value.trim();
+    async function sendDrawerReply() {
+        const textarea = document.getElementById('ticketReplyTextarea');
+        const replyBtn = document.getElementById('ticketDrawerReplyBtn');
+        const text = textarea ? textarea.value.trim() : '';
+        const ticketId = activeTicketData?.id;
+
+        if (!ticketId) {
+            if (window.showToast) {
+                window.showToast('Không xác định được phiếu yêu cầu cần phản hồi.', 'error');
+            }
+            return;
+        }
+
         if (!text) {
             if (window.showToast) {
                 window.showToast('Vui lòng nhập nội dung phản hồi.', 'error');
             }
+            if (textarea) textarea.focus();
             return;
         }
-        if (window.showToast) {
-            window.showToast('Đã gửi phản hồi thành công!');
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const originalBtnText = replyBtn ? replyBtn.textContent : '';
+        if (replyBtn) {
+            replyBtn.disabled = true;
+            replyBtn.classList.add('opacity-75', 'cursor-not-allowed');
+            replyBtn.textContent = 'Đang gửi...';
         }
-        document.getElementById('ticketReplyTextarea').value = '';
+
+        try {
+            const response = await fetch(`/tickets/${ticketId}/reply`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ content: text }),
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || !data.success) {
+                const errMsg = data.errors
+                    ? Object.values(data.errors).flat()[0]
+                    : (data.message || 'Không thể lưu phản hồi.');
+                if (window.showToast) {
+                    window.showToast(errMsg, 'error');
+                }
+                return;
+            }
+
+            if (data.response) {
+                if (!Array.isArray(activeTicketData.responses)) {
+                    activeTicketData.responses = [];
+                }
+                activeTicketData.responses.push(data.response);
+                activeTicketData.responses_count = data.responses_count ?? activeTicketData.responses.length;
+
+                if (window.ticketsMap && window.ticketsMap[ticketId]) {
+                    window.ticketsMap[ticketId].responses = activeTicketData.responses;
+                    window.ticketsMap[ticketId].responses_count = activeTicketData.responses_count;
+                }
+
+                renderDrawerReplies(activeTicketData.responses);
+
+                // Cập nhật số phản hồi trên thẻ Kanban tương ứng
+                const cardEl = document.querySelector(`.ticket-card[data-ticket-id="${ticketId}"]`);
+                if (cardEl) {
+                    let countBadge = cardEl.querySelector('[data-reply-count-badge]');
+                    if (!countBadge) {
+                        const metaGroup = cardEl.querySelector('.border-t .flex.items-center');
+                        if (metaGroup) {
+                            countBadge = document.createElement('span');
+                            countBadge.setAttribute('data-reply-count-badge', '');
+                            countBadge.className = 'text-[#6B7280]';
+                            metaGroup.appendChild(countBadge);
+                        }
+                    }
+                    if (countBadge) {
+                        countBadge.title = `${activeTicketData.responses_count} phản hồi`;
+                        countBadge.textContent = `💬 ${activeTicketData.responses_count}`;
+                    }
+                }
+            }
+
+            if (textarea) {
+                textarea.value = '';
+            }
+            if (window.showToast) {
+                window.showToast(data.message || 'Đã gửi phản hồi thành công!');
+            }
+        } catch (err) {
+            console.error('Send ticket reply error:', err);
+            if (window.showToast) {
+                window.showToast('Lỗi kết nối máy chủ khi gửi phản hồi.', 'error');
+            }
+        } finally {
+            if (replyBtn) {
+                replyBtn.disabled = false;
+                replyBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                replyBtn.textContent = originalBtnText;
+            }
+        }
     }
 </script>

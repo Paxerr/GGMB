@@ -203,13 +203,20 @@
             <!-- Right: Identity & Quick Profile -->
             <div class="flex items-center gap-2.5 shrink-0">
                 @if ($isTech)
+                    @php
+                        $techHeaderUser = Auth::user();
+                        $techFullName = $techHeaderUser?->FullName ?? 'Kỹ thuật';
+                        $techUserName = $techHeaderUser?->UserName ?? '';
+                    @endphp
                     <div class="bg-[#F8FAF8] border border-[#E5E7EB] px-3 py-1.5 rounded-[10px] text-[13px] text-[#111827] font-medium flex items-center gap-2 shadow-2xs">
                         <div class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-[11px] border border-amber-200">
-                            {{ strtoupper(substr(Auth::user()->FullName ?? 'Vũ Hoàng', 0, 1)) }}
+                            {{ mb_strtoupper(mb_substr($techFullName, 0, 1)) }}
                         </div>
-                        <span class="hidden sm:inline font-semibold">{{ Auth::user()->FullName ?? 'Vũ Hoàng' }}</span>
-                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white border border-[#E5E7EB] text-[#6B7280]">{{ Auth::user()->UserName ?? 'tech03' }}</span>
-                        <span class="sr-only">Vũ Hoàng Kỹ thuật · tech03</span>
+                        <span class="hidden sm:inline font-semibold">{{ $techFullName }}</span>
+                        @if ($techUserName !== '')
+                            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white border border-[#E5E7EB] text-[#6B7280]">{{ $techUserName }}</span>
+                        @endif
+                        <span class="sr-only">{{ $techFullName }} · {{ $techUserName }}</span>
                     </div>
                 @else
                     @php
@@ -897,7 +904,7 @@
                 }
 
                 try {
-                    const action = form.action || window.location.href;
+                    const action = form.getAttribute('action') || window.location.href;
                     const method = (form.querySelector('input[name="_method"]')?.value || methodAttr || 'POST').toUpperCase();
                     const formData = await window.ggmbBuildUploadFormData(form);
                     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');

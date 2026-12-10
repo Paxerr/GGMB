@@ -11,18 +11,19 @@ use App\Models\Building;
 use App\Models\FeeType;
 use App\Models\Floor;
 use App\Models\MeterReading;
-use App\Models\Ticket;
-use App\Models\TicketResponse;
 use App\Models\User;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class TechPortalController extends Controller
 {
+    public function __construct(
+        private readonly TicketService $ticketService
+    ) {}
+
     /**
      * Lấy thông tin tài khoản kỹ thuật viên hiện tại.
      */
@@ -42,28 +43,24 @@ class TechPortalController extends Controller
     /**
      * Bàn việc hiện trường (SCR-TECH-01).
      */
-    public function tasks(): View
+    public function tasks(Request $request): View
     {
         $tech = $this->getCurrentTech();
-
-        $query = Ticket::whereHas('assignment', function ($q) use ($tech): void {
-            $q->where('AssignedToUserId', $tech->UserId);
-        })
-            ->with(['creator', 'apartment.floor.building', 'assignment.assignedTo'])
-            ->where('IsDeleted', false);
-
-        $tasks = $query->orderByDesc('TicketId')->get();
-
-        $processingCount = $tasks->where('Status', 'PROCESSING')->count();
-        $assignedCount = $tasks->where('Status', 'ASSIGNED')->count();
-        $resolvedCount = $tasks->whereIn('Status', ['RESOLVED', 'CLOSED'])->count();
+        $board = $this->ticketService->getAssignedTasksForTechnician($tech, $request->only([
+            'status',
+            'keyword',
+        ]));
 
         return view('tech.tasks.index', [
-            'tasks' => $tasks,
-            'processingCount' => $processingCount,
-            'assignedCount' => $assignedCount,
-            'resolvedCount' => $resolvedCount,
+            'tasks' => $board['tasks'],
+            'processingCount' => $board['processingCount'],
+            'assignedCount' => $board['assignedCount'],
+            'resolvedCount' => $board['resolvedCount'],
+            'totalCount' => $board['totalCount'],
+            'statusFilter' => $board['statusFilter'],
+            'keyword' => $board['keyword'],
             'tech' => $tech,
+            'ticketService' => $this->ticketService,
         ]);
     }
 
@@ -72,56 +69,41 @@ class TechPortalController extends Controller
      */
     public function taskShow(string|int $id): View
     {
-        $task = Ticket::with(['creator', 'apartment.floor.building', 'assignment.assignedTo', 'responses.respondedBy', 'attachments'])
-            ->where('IsDeleted', false)
-            ->findOrFail((int) $id);
+        $tech = $this->getCurrentTech();
+        $enforceOwnership = auth()->user()?->Role === 'TECHNICIAN';
+        $task = $this->ticketService->getTaskDetailForTechnician((int) $id, $tech, $enforceOwnership);
 
         return view('tech.tasks.show', [
-            'id' => $id,
+            'id' => $task->TicketId,
             'task' => $task,
+            'tech' => $tech,
+            'ticketService' => $this->ticketService,
         ]);
     }
 
     /**
      * Gửi kết quả xử lý công việc kỹ thuật.
      */
-    public function taskComplete(CompleteTaskRequest $request, string|int $id, TicketService $ticketService): RedirectResponse|JsonResponse
+    public function taskComplete(CompleteTaskRequest $request, string|int $id): RedirectResponse|JsonResponse
     {
         $tech = $this->getCurrentTech();
-        $ticket = Ticket::where('IsDeleted', false)->findOrFail((int) $id);
+        $enforceOwnership = auth()->user()?->Role === 'TECHNICIAN';
+        $ticket = $this->ticketService->getTaskDetailForTechnician((int) $id, $tech, $enforceOwnership);
 
         $dto = TechTaskDTO::fromRequest($request, $ticket->TicketId, $tech->UserId);
-
-        $ticket->update([
-            'Status' => $dto->status,
-            'ResolvedAt' => $dto->status === 'RESOLVED' ? now() : null,
-        ]);
-
-        if (! empty($dto->content)) {
-            TicketResponse::create([
-                'TicketId' => $ticket->TicketId,
-                'RespondedByUserId' => $tech->UserId,
-                'Content' => $dto->content,
-                'CreatedAt' => now(),
-            ]);
-        }
-
-        if ($request->hasFile('result_image')) {
-            $ticketService->storeAttachment($ticket, $request->file('result_image'), $tech->UserId);
-        }
-
-        Cache::forget('dashboard_stats');
+        $ticket = $this->ticketService->completeTaskForTechnician($ticket, $tech, $dto, $request->file('result_image'));
+        $message = "Đã cập nhật kết quả xử lý yêu cầu #{$ticket->TicketId} thành công!";
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Đã cập nhật kết quả xử lý yêu cầu #{$ticket->TicketId} thành công!",
+                'message' => $message,
                 'data' => $ticket,
             ]);
         }
 
         return redirect()->route('tech.tasks')
-            ->with('success', "Đã cập nhật kết quả xử lý yêu cầu #{$ticket->TicketId} thành công!");
+            ->with('success', $message);
     }
 
     /**
