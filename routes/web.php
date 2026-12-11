@@ -107,6 +107,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/tickets/{id}/assign', [TicketController::class, 'assign'])->name('tickets.assign');
         Route::post('/tickets/{id}/reply', [TicketController::class, 'reply'])->name('tickets.reply');
         Route::post('/tickets/{id}/verify', [TicketController::class, 'verify'])->name('tickets.verify');
+        Route::post('/tickets/{id}/reply', [TicketController::class, 'reply'])->name('tickets.reply');
         Route::post('/tickets/{id}/cancel', [TicketController::class, 'cancel'])->name('tickets.cancel');
 
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

@@ -369,17 +369,47 @@
         }
     }
 
-    function sendDrawerReply() {
-        const text = document.getElementById('ticketReplyTextarea').value.trim();
+    async function sendDrawerReply() {
+        const textarea = document.getElementById('ticketReplyTextarea');
+        const text = textarea ? textarea.value.trim() : '';
         if (!text) {
             if (window.showToast) {
                 window.showToast('Vui lòng nhập nội dung phản hồi.', 'error');
             }
             return;
         }
-        if (window.showToast) {
-            window.showToast('Đã gửi phản hồi thành công!');
+        if (!currentDetailTicketId) return;
+
+        try {
+            const res = await fetch(`/tickets/${currentDetailTicketId}/reply`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                },
+                body: JSON.stringify({ Content: text }),
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Không thể gửi phản hồi.');
+            }
+
+            textarea.value = '';
+            if (data.response && window.ticketsMap && window.ticketsMap[currentDetailTicketId]) {
+                const t = window.ticketsMap[currentDetailTicketId];
+                t.responses = Array.isArray(t.responses) ? [...t.responses, data.response] : [data.response];
+                openTicketDetailDrawer(t);
+            }
+
+            if (window.showToast) {
+                window.showToast(data.message || 'Đã gửi phản hồi thành công!');
+            }
+        } catch (err) {
+            if (window.showToast) {
+                window.showToast(err.message || 'Có lỗi xảy ra khi gửi phản hồi.', 'error');
+            }
         }
-        document.getElementById('ticketReplyTextarea').value = '';
     }
 </script>
