@@ -8,6 +8,7 @@ use App\Http\Requests\Utility\CorrectMeterReadingRequest;
 use App\Http\Requests\Utility\StoreFirstTimeReadingRequest;
 use App\Models\Apartment;
 use App\Models\MeterReading;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -59,7 +60,7 @@ class UtilityController extends Controller
                 'old_num' => (float) $mr->PreviousReading,
                 'new_num' => (float) $mr->CurrentReading,
                 'usage' => (float) $mr->Consumption,
-                'recorder' => $mr->recordedBy ? "{$mr->recordedBy->UserId} · {$mr->recordedBy->UserName}" : 'Hệ thống',
+                'recorder' => $mr->recordedBy ? ($mr->recordedBy->FullName ?: $mr->recordedBy->UserName) : 'Hệ thống',
                 'unit' => $unit,
                 'recorded_at' => $mr->RecordedAt ? $mr->RecordedAt->format('d/m/Y H:i') : '—',
             ];
@@ -73,16 +74,30 @@ class UtilityController extends Controller
             ['path' => LengthAwarePaginator::resolveCurrentPath(), 'query' => $request->query()]
         );
 
+        $periods = MeterReading::query()
+            ->select('BillingPeriod')
+            ->distinct()
+            ->pluck('BillingPeriod')
+            ->push(now()->format('m/Y'))
+            ->filter()
+            ->unique()
+            ->sortByDesc(function (string $period): string {
+                $parts = explode('/', $period);
+                return count($parts) === 2 ? "{$parts[1]}-{$parts[0]}" : $period;
+            })
+            ->values();
+
         return view('utilities.index', [
             'readings' => $readings,
             'apartments' => $apartments,
+            'periods' => $periods,
         ]);
     }
 
     /**
      * Lưu đính chính chỉ số (SCR-MTR-04).
      */
-    public function correct(CorrectMeterReadingRequest $request): RedirectResponse
+    public function correct(CorrectMeterReadingRequest $request): RedirectResponse|JsonResponse
     {
         $id = (int) $request->validated('MeterReadingId');
         $meterReading = MeterReading::findOrFail($id);
@@ -117,7 +132,7 @@ class UtilityController extends Controller
     /**
      * Lưu nhập chỉ số lần đầu (SCR-MTR-05).
      */
-    public function firstTime(StoreFirstTimeReadingRequest $request): RedirectResponse
+    public function firstTime(StoreFirstTimeReadingRequest $request): RedirectResponse|JsonResponse
     {
         $aptId = (int) $request->validated('ApartmentId');
         $feeTypeId = (int) $request->validated('FeeTypeId');

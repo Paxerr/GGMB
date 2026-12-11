@@ -236,11 +236,30 @@ class ResidentPortalController extends Controller
             ->orderByDesc('TicketId')
             ->get();
 
+        $apartmentId = $activeResidency?->ApartmentId;
+
+        $apartmentVehicles = $apartmentId
+            ? \App\Models\Vehicle::where('ApartmentId', $apartmentId)
+                ->where('IsDeleted', false)
+                ->orderBy('VehicleId')
+                ->get(['VehicleId', 'LicensePlate', 'VehicleType'])
+            : collect();
+
+        $apartmentInvoices = $apartmentId
+            ? Invoice::where('ApartmentId', $apartmentId)
+                ->where('Status', '!=', 'CANCELLED')
+                ->orderByDesc('InvoiceId')
+                ->limit(12)
+                ->get(['InvoiceId', 'BillingPeriod', 'TotalAmount', 'Status'])
+            : collect();
+
         return view('portal.tickets.index', [
             'user' => $user,
             'apartment' => $activeResidency?->apartment,
-            'apartmentId' => $activeResidency?->ApartmentId,
+            'apartmentId' => $apartmentId,
             'myTickets' => $myTickets,
+            'apartmentVehicles' => $apartmentVehicles,
+            'apartmentInvoices' => $apartmentInvoices,
         ]);
     }
 

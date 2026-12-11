@@ -39,7 +39,7 @@
             </div>
 
             <!-- Drawer Body -->
-            <div class="flex-1 overflow-y-auto p-6 space-y-5">
+            <div class="flex-1 overflow-y-auto overscroll-contain p-6 space-y-5">
                 <!-- Tiêu đề thông báo -->
                 <div>
                     <h4 class="text-[16px] font-bold text-[#111827] leading-snug" id="notifDrawerTitle">
@@ -129,6 +129,12 @@
     let currentRecipientsFilter = 'all';
 
     function openNotificationDetailDrawer(idOrData) {
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        const drawerEl = document.getElementById('notifDetailDrawer');
+        if (drawerEl && drawerEl.parentElement !== document.body) {
+            document.body.appendChild(drawerEl);
+        }
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.notificationsMap?.[idOrData] || {});
         activeNotificationData = data;
 
@@ -138,15 +144,15 @@
 
         if (!drawer || !backdrop || !panel) return;
 
-        const id = data.id ?? '';
-        const title = data.title ?? '';
-        const body = data.body ?? '';
-        const creator = data.creator || '—';
-        const date = data.created_at || '—';
-        const scope = data.scope_detail || data.scope || '—';
-        const total = data.total_count ?? 0;
-        const read = data.read_count ?? 0;
-        const unread = data.unread_count ?? 0;
+        const id = data.id || 1;
+        const title = data.title || 'Thông báo lịch bảo trì thang máy';
+        const body = data.body || 'Thang máy tòa A bảo trì ngày 08/02/2026, 08:00–11:00. Vui lòng sử dụng thang bộ trong thời gian này.';
+        const creator = data.creator || '1 · Nguyễn Minh Quản lý';
+        const date = data.created_at || '01/02/2026 08:00';
+        const scope = data.scope_detail || (data.scope ? `Toàn ${data.scope} · GGMB Residence` : 'Toàn tòa A · GGMB Residence');
+        const total = data.total_count || 30;
+        const read = data.read_count || 10;
+        const unread = data.unread_count || 20;
 
         document.getElementById('notifDrawerHeaderId').textContent = `Chi tiết thông báo #${id}`;
         document.getElementById('notifDrawerTitle').textContent = title;
@@ -171,6 +177,8 @@
     }
 
     function closeNotificationDetailDrawer() {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
         const drawer = document.getElementById('notificationDetailDrawer');
         const backdrop = document.getElementById('notifDrawerBackdrop');
         const panel = document.getElementById('notifDrawerPanel');
@@ -209,29 +217,11 @@
         renderRecipientsList();
     }
 
-    function escapeNotifHtml(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
-
-    function showRecipientToast(btn) {
-        if (!window.showToast) return;
-        const name = btn.dataset.name || '';
-        const apt = btn.dataset.apartment || '';
-        window.showToast('Người nhận: ' + name + (apt ? ' (' + apt + ')' : ''), 'info');
-    }
-
     function renderRecipientsList() {
         const body = document.getElementById('recipientsTableBody');
         if (!body) return;
 
-        const recipients = Array.isArray(activeNotificationData?.recipients)
-            ? activeNotificationData.recipients
-            : [];
+        const recipients = Array.isArray(activeNotificationData?.recipients) ? activeNotificationData.recipients : [];
 
         let filtered = recipients;
         if (currentRecipientsFilter === 'read') {
@@ -252,19 +242,17 @@
         let html = '';
         filtered.forEach((r, idx) => {
             const isRead = r.read;
-            const safeName = escapeNotifHtml(r.name);
-            const safeApt = escapeNotifHtml(r.apartment ?? '');
-            const badge = isRead
+            const badge = isRead 
                 ? '<span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">Đã đọc</span>'
                 : '<span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-semibold bg-gray-100 text-[#6B7280]">Chưa đọc</span>';
 
             html += `
                 <div class="flex h-[42px] items-center hover:bg-[#F9FBFA] transition-colors">
-                    <div class="w-[50px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal">${escapeNotifHtml(r.stt ?? (idx + 1))}</div>
-                    <div class="flex-1 px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827] truncate">${safeName}</div>
+                    <div class="w-[50px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal">${r.stt ?? (idx + 1)}</div>
+                    <div class="flex-1 px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827] truncate">${r.name}</div>
                     <div class="w-[110px] px-3 border-r border-[#E5E7EB] h-full flex items-center">${badge}</div>
                     <div class="w-[110px] px-3 h-full flex items-center">
-                        <button type="button" data-name="${safeName}" data-apartment="${safeApt}" onclick="showRecipientToast(this)" class="text-[#0E4D3C] hover:underline font-medium text-[13px] cursor-pointer">
+                        <button type="button" onclick="if (window.showToast) { window.showToast('Người nhận: ${r.name}' + (r.apartment ? ' (' + r.apartment + ')' : ''), 'info'); }" class="text-[#0E4D3C] hover:underline font-medium text-[13px] cursor-pointer">
                             Xem chi tiết
                         </button>
                     </div>

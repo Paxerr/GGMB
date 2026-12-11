@@ -100,9 +100,95 @@ class InvoiceController extends Controller
         $overdueCount = $overdueQuery->count();
         $overdueTotal = $overdueQuery->sum('TotalAmount');
 
+        $existingPeriodsByApt = Invoice::where('Status', '!=', 'CANCELLED')
+            ->get(['ApartmentId', 'BillingPeriod'])
+            ->groupBy('ApartmentId')
+            ->map(fn ($rows) => $rows->pluck('BillingPeriod')->values()->all())
+            ->toArray();
+
+        $vehicleCountsByApt = \App\Models\Vehicle::where('IsDeleted', false)
+            ->selectRaw('ApartmentId, COUNT(*) as cnt')
+            ->groupBy('ApartmentId')
+            ->pluck('cnt', 'ApartmentId')
+            ->toArray();
+
+        $apartmentBillingData = $apartments->mapWithKeys(fn ($apt) => [
+            $apt->ApartmentId => [
+                'area' => (float) ($apt->Area ?? 0),
+                'vehicles' => (int) ($vehicleCountsByApt[$apt->ApartmentId] ?? 0),
+            ],
+        ])->toArray();
+
+        $meterReadingsByAptPeriod = [];
+        $allReadings = \App\Models\MeterReading::with('feeType:FeeTypeId,Code')
+            ->get(['ApartmentId', 'FeeTypeId', 'BillingPeriod', 'Consumption', 'CurrentReading', 'PreviousReading']);
+        foreach ($allReadings as $mr) {
+            $key = $mr->ApartmentId.'|'.$mr->BillingPeriod;
+            $code = strtoupper((string) ($mr->feeType?->Code ?? ''));
+            $usage = max(0, (float) ($mr->Consumption ?? ((float) $mr->CurrentReading - (float) $mr->PreviousReading)));
+            if ($code === 'ELECTRIC') {
+                $meterReadingsByAptPeriod[$key]['electric'] = $usage;
+            } elseif ($code === 'WATER') {
+                $meterReadingsByAptPeriod[$key]['water'] = $usage;
+            }
+        }
+
+        $periods = Invoice::query()
+            ->select('BillingPeriod')
+            ->distinct()
+            ->pluck('BillingPeriod')
+            ->push(now()->format('m/Y'))
+            ->filter()
+            ->unique()
+            ->sortByDesc(function (string $period): string {
+                $parts = explode('/', $period);
+                return count($parts) === 2 ? "{$parts[1]}-{$parts[0]}" : $period;
+            })
+            ->values();
+
+        $today = now()->toDateString();
+        $resolveUnitPrice = function (array $codes, float $fallback) use ($today): float {
+            $feeType = \App\Models\FeeType::whereIn('Code', $codes)->first();
+            if (! $feeType) {
+                return $fallback;
+            }
+            $activeRate = \App\Models\FeeRate::where('FeeTypeId', $feeType->FeeTypeId)
+                ->where('EffectiveFrom', '<=', $today)
+                ->where(function ($q) use ($today): void {
+                    $q->whereNull('EffectiveTo')->orWhere('EffectiveTo', '>=', $today);
+                })
+                ->orderByDesc('EffectiveFrom')
+                ->orderByDesc('FeeRateId')
+                ->value('UnitPrice');
+
+            if ($activeRate !== null) {
+                return (float) $activeRate;
+            }
+
+            $latestRate = \App\Models\FeeRate::where('FeeTypeId', $feeType->FeeTypeId)
+                ->orderByDesc('EffectiveFrom')
+                ->orderByDesc('FeeRateId')
+                ->value('UnitPrice');
+
+            return $latestRate !== null ? (float) $latestRate : $fallback;
+        };
+
+        $unitPrices = [
+            'electric' => $resolveUnitPrice(['ELECTRIC', 'ELEC'], 3500),
+            'water' => $resolveUnitPrice(['WATER'], 18000),
+            'management' => $resolveUnitPrice(['MANAGEMENT', 'MGMT'], 12000),
+            'parking' => $resolveUnitPrice(['PARKING_MOTO', 'PARKING', 'MOTORBIKE'], 100000),
+            'internet' => $resolveUnitPrice(['INTERNET'], 200000),
+        ];
+
         return view('invoices.index', [
             'invoices' => $invoices,
+            'periods' => $periods,
+            'unitPrices' => $unitPrices,
             'apartments' => $apartments,
+            'existingPeriodsByApt' => $existingPeriodsByApt,
+            'apartmentBillingData' => $apartmentBillingData,
+            'meterReadingsByAptPeriod' => $meterReadingsByAptPeriod,
             'debtCount' => $debtCount,
             'debtTotal' => number_format($debtTotal, 0, ',', '.').' đ',
             'paidCount' => $paidCount,
@@ -135,6 +221,12 @@ class InvoiceController extends Controller
             ];
         })->toArray();
 
+        $paymentTypeLabel = match ($inv->PaymentType) {
+            'CASH' => 'Tiền mặt (Tại quầy / Offline)',
+            'TRANSFER' => 'Chuyển khoản (Online)',
+            default => null,
+        };
+
         $invoice = (object) [
             'id' => $inv->InvoiceId,
             'apartment' => $inv->apartment?->ApartmentNumber ?? '—',
@@ -142,6 +234,8 @@ class InvoiceController extends Controller
             'period' => $inv->BillingPeriod,
             'due_date' => $inv->DueDate ? Carbon::parse($inv->DueDate)->format('d/m/Y') : '—',
             'paid_at' => $inv->PaidAt ? Carbon::parse($inv->PaidAt)->format('d/m/Y H:i') : null,
+            'payment_type' => $inv->PaymentType,
+            'payment_type_label' => $paymentTypeLabel,
             'status' => $inv->Status,
             'status_label' => $statusLabel,
             'creator' => $inv->creator?->FullName ?? 'Ban quản lý',
@@ -157,7 +251,7 @@ class InvoiceController extends Controller
     /**
      * Lập hóa đơn mới (SCR-INV-03).
      */
-    public function store(StoreInvoiceRequest $request): RedirectResponse
+    public function store(StoreInvoiceRequest $request): RedirectResponse|JsonResponse
     {
         $dto = InvoiceDTO::fromStoreRequest($request, auth()->id() ?? 1);
 
@@ -176,10 +270,15 @@ class InvoiceController extends Controller
             $createdInvoice = Invoice::create($dto->toModelArray());
 
             foreach ($dto->items as $item) {
+                $feeRateId = \App\Models\FeeRate::where('FeeTypeId', $item['fee_type_id'])
+                    ->orderByDesc('EffectiveFrom')
+                    ->orderByDesc('FeeRateId')
+                    ->value('FeeRateId');
+
                 InvoiceItem::create([
                     'InvoiceId' => $createdInvoice->InvoiceId,
                     'FeeTypeId' => $item['fee_type_id'],
-                    'FeeRateId' => null,
+                    'FeeRateId' => $feeRateId,
                     'Quantity' => $item['quantity'],
                     'UnitPrice' => $item['unit_price'],
                     'Amount' => $item['amount'],

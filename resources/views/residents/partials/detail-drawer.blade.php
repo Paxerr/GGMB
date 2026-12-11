@@ -37,7 +37,7 @@
         </div>
 
         <!-- Body -->
-        <div class="p-6 space-y-5 max-h-[calc(85vh-150px)] overflow-y-auto">
+        <div class="p-6 space-y-5 max-h-[calc(85vh-150px)] overflow-y-auto overscroll-contain">
             <!-- Thông tin định danh -->
             <div class="bg-[#F8FAF8] border border-[#E5E7EB] p-4 rounded-[12px]">
                 <div class="flex items-center gap-4">
@@ -142,6 +142,12 @@
 
 <script>
     function openResidentDetailDrawer(idOrData) {
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        const drawerEl = document.getElementById('residentDetailDrawer');
+        if (drawerEl && drawerEl.parentElement !== document.body) {
+            document.body.appendChild(drawerEl);
+        }
         const residentData = (typeof idOrData === 'object' && idOrData !== null)
             ? idOrData
             : (window.residentsMap?.[idOrData] || null);
@@ -188,6 +194,8 @@
     }
 
     function closeResidentDetailDrawer() {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
         const modal = document.getElementById('residentDetailDrawer');
         if (!modal) return;
         modal.classList.remove('flex');

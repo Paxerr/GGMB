@@ -39,7 +39,12 @@
                         <p>Hóa đơn: <strong class="text-[#111827]">#{{ $invoice->id ?? 1 }}</strong> · Căn hộ: <strong class="text-[#111827]">{{ $invoice->apartment ?? '—' }}</strong></p>
                         <p>Kỳ phí: <strong class="text-[#111827]">{{ $invoice->period ?? '—' }}</strong> · Hạn: <strong class="text-[#111827]">{{ $invoice->due_date ?? '—' }}</strong></p>
                         @if (!empty($invoice->paid_at))
-                            <p class="text-[#0E4D3C]">Đã thanh toán lúc: <strong class="font-semibold">{{ $invoice->paid_at }}</strong></p>
+                            <p class="text-[#0E4D3C]">
+                                Đã thanh toán lúc: <strong class="font-semibold">{{ $invoice->paid_at }}</strong>
+                                @if (!empty($invoice->payment_type_label))
+                                    · Hình thức: <strong class="font-semibold">{{ $invoice->payment_type_label }}</strong>
+                                @endif
+                            </p>
                         @endif
                     </div>
                 </div>
@@ -132,10 +137,29 @@
             </div>
 
             <div class="pt-4 space-y-3">
+                @if (! in_array($invoice->status ?? '', ['PAID', 'CANCELLED'], true))
+                    @php
+                        $collectPayload = [
+                            'id' => $invoice->id,
+                            'apartment' => $invoice->apartment,
+                            'period' => $invoice->period,
+                            'due_date' => $invoice->due_date,
+                            'status_label' => $invoice->status_label,
+                            'amount' => (float) ($invoice->total_amount ?? 0),
+                        ];
+                    @endphp
+                    <button
+                        type="button"
+                        onclick='openCollectModal(@json($collectPayload))'
+                        class="w-full h-[40px] bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[8px] transition-colors flex items-center justify-center cursor-pointer shadow-sm"
+                    >
+                        Thu tiền tại quầy
+                    </button>
+                @endif
                 <button
                     type="button"
                     onclick="window.print()"
-                    class="w-full h-[40px] bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[8px] transition-colors flex items-center justify-center cursor-pointer shadow-sm"
+                    class="w-full h-[40px] {{ ! in_array($invoice->status ?? '', ['PAID', 'CANCELLED'], true) ? 'bg-[#E4EFE9] hover:bg-[#D1E5DB] text-[#0E4D3C]' : 'bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white shadow-sm' }} text-[13.5px] font-semibold rounded-[8px] transition-colors flex items-center justify-center cursor-pointer"
                 >
                     In / lưu PDF
                 </button>
@@ -149,4 +173,6 @@
         </div>
     </div>
 </div>
+
+@include('invoices.partials.collect-modal')
 @endsection

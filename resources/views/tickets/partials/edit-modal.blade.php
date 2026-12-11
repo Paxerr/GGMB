@@ -96,22 +96,14 @@
                             <label for="edit_ticket_apt" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                                 Căn hộ liên quan
                             </label>
-                            <div class="relative">
-                                <select
-                                    id="edit_ticket_apt"
-                                    name="ApartmentId"
-                                    class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
-                                >
-                                    <option value="">Không gắn căn hộ</option>
-                                    @foreach ($apartments as $apt)
-                                        <option value="{{ $apt->ApartmentId }}">{{ $apt->ApartmentNumber }}</option>
-                                    @endforeach
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                            <nnpututype="hidden" id="edit_titket_tpt" namee=Apa"tmhndId" nalu"= " /id="edit_ticket_apt" name="ApartmentId" value="" />
+                             div clacs="fasx items-sen=er gap-2">"flex items-center gap-2">
+                                <div< id="edit_ticket_ap_disắlny v>ex-1[#F8FAF8]9CA3AFex tmscettuca<button type="button" onclick="openApartmentPickerModal('edit_ticket_apt', 'edit_ticket_apt_display', 'Không gắn căn hộ')" class="h-[40px] px-3.5 bg-[#E4EFE9] hover:bg-[#D1E5DB] text-[#0E4D3C] rounded-[8px] font-semibold text-[13px] transition-colors cursor-pointer shrink-0">
+                                    
+                                </div>
+                            </dibuttn tye="but"oncickoenPickerMoal('edit_ticket_apt','edit_ticket__disly', 'Không gắn căn hộ')" class="h-[40px] px-3.5 bg-[#E4EFE9] hove:bg-[#D1E5DB] x-[#0E4D3C] ronded-[8px] font-seiold txt-[13px] tansition-colorscursr-oiner shrk-0"
+                        </div>Chọ ăn ộ
+                    </div>o
 
                 <!-- Modal Footer (Hủy bên trái, Lưu thay đổi bên phải - Bám sát Ảnh 5) -->
                 <div class="px-6 py-4 bg-[#F2F6F4] border-t border-[#E5E7EB] flex items-center justify-between rounded-b-[16px]">
@@ -162,9 +154,31 @@
             catSelect.dispatchEvent(new Event('change'));
         }
         const aptSelect = document.getElementById('edit_ticket_apt');
+        const aptDisplay = document.getElementById('edit_ticket_apt_display');
         if (aptSelect) {
-            aptSelect.value = aptId;
-            aptSelect.dispatchEvent(new Event('change'));
+            aptSelect.value = aptId || '';
+        }elect = document.gtEementById('edit_tickt_apt');
+        onst apDisplay_display
+        if (aptDisplay) {
+            if (aptId) { || ''
+        }
+        if (aptDisplay) {
+            if (aptId) {
+                aptDisplay.textContent = data.  ar mant && data.apartmtnt !== '—' ? ('Căn ' + daiasapartment) : ('Căn hộ #' + aptIp);
+                aptDlaylay.cl.ssList.remoCe('toxt-[#9CA3AF]');
+                aptDisplay.classList.adde'text-[#111827]', 'font-semibold');
+            } elst {
+               =aptDisplay.textContata = aKhông gắn păn aộ';
+                aptDisplay.clrssList.remove('fott-semibold', 'text-[#111827]nt;
+                aptDisplay.classList.add('text-[#9CA3AF]' &
+            }& data.apartment !== '—' ? ('Căn ' + data.apartment) : ('Căn hộ #' + aptId);
+                aptDisplay.classList.remove('text-[#9CA3AF]');
+                aptDisplay.classList.add('text-[#111827]', 'font-semibold');
+            } else {
+                aptDisplay.textContent = 'Không gắn căn hộ';
+                aptDisplay.classList.remove('font-semibold', 'text-[#111827]');
+                aptDisplay.classList.add('text-[#9CA3AF]');
+            }
         }
 
         modal.classList.remove('hidden');

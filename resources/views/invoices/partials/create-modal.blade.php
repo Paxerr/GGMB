@@ -48,30 +48,45 @@
                             <label for="inv_apartment" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                                 Căn hộ <span class="text-rose-600">*</span>
                             </label>
-                            <div class="relative">
-                                <select id="inv_apartment" name="ApartmentId" required class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
-                                    <option value="" disabled selected>Chọn căn hộ ▾</option>
-                                    @foreach ($apartments as $apt)
-                                        <option value="{{ $apt->ApartmentId }}">{{ $apt->ApartmentNumber }} · Tầng {{ $apt->floor->FloorNumber ?? 1 }}</option>
-                                    @endforeach
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
+                            <input type="hidden" id="inv_apartment" name="ApartmentId" value="" required />
+                            <div class="flex items-center gap-2">
+                                <div
+                                    id="inv_apartment_display"
+                                    class="flex-1 h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#9CA3AF] flex items-center truncate"
+                                >
+                                    Chưa chọn căn hộ...
+                                </div>
+                                <button
+                                    type="button"
+                                    onclick="openApartmentPickerModal('inv_apartment', 'inv_apartment_display', 'Chưa chọn căn hộ...')"
+                                    class="h-[40px] px-3.5 bg-[#E4EFE9] hover:bg-[#D1E5DB] text-[#0E4D3C] rounded-[8px] font-semibold text-[13px] transition-colors cursor-pointer shrink-0"
+                                >
+                                    Chọn căn hộ
+                                </button>
                             </div>
                         </div>
 
                         <div>
-                            <label for="inv_period" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            <label for="inv_period_month" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                                 Kỳ thanh toán <span class="text-rose-600">*</span>
                             </label>
-                            <input
-                                type="text"
-                                id="inv_period"
-                                name="BillingPeriod"
-                                required
-                                value="02/2026"
-                                placeholder="MM/YYYY"
-                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
-                            />
+                            <input type="hidden" id="inv_period" name="BillingPeriod" value="{{ now()->format('m/Y') }}" />
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="inv_period_month" onchange="syncInvoiceBillingPeriod()" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
+                                    @for ($m = 1; $m <= 12; $m++)
+                                        @php $mStr = str_pad((string) $m, 2, '0', STR_PAD_LEFT); @endphp
+                                        <option value="{{ $mStr }}" {{ now()->format('m') === $mStr ? 'selected' : '' }}>Tháng {{ $mStr }}</option>
+                                    @endfor
+                                </select>
+                                <select id="inv_period_year" onchange="syncInvoiceBillingPeriod()" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
+                                    @for ($y = (int) now()->format('Y') - 1; $y <= (int) now()->format('Y') + 1; $y++)
+                                        <option value="{{ $y }}" {{ (int) now()->format('Y') === $y ? 'selected' : '' }}>{{ $y }}</option>
+                                    @endfor
+                                </select>
+                            </div>
+                            <p id="invPeriodDuplicateWarn" class="hidden mt-1.5 text-[11.5px] font-medium text-amber-700">
+                                ⚠ Căn hộ này đã có hóa đơn cho kỳ đã chọn.
+                            </p>
                         </div>
                     </div>
 
@@ -98,7 +113,7 @@
                             <input
                                 type="text"
                                 readonly
-                                value="1 · manager01"
+                                value="{{ auth()->user()?->UserId ?? 1 }} · {{ auth()->user()?->UserName ?? 'manager01' }}"
                                 class="w-full h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#6B7280] cursor-not-allowed select-none focus:outline-none font-medium"
                             />
                         </div>
@@ -115,32 +130,35 @@
 
                         @php
                             $feeItems = [
-                                ['name' => 'Điện (kWh)', 'qty' => 'Từ chỉ số', 'price' => 3500, 'amount' => 122500],
-                                ['name' => 'Nước (m³)', 'qty' => 'Từ chỉ số', 'price' => 18000, 'amount' => 126000],
-                                ['name' => 'Quản lý (m²)', 'qty' => 'Diện tích', 'price' => 12000, 'amount' => 720000],
-                                ['name' => 'Gửi xe (xe/tháng)', 'qty' => 'Nhập', 'price' => 100000, 'amount' => 100000],
-                                ['name' => 'Internet (tháng)', 'qty' => 'Nhập', 'price' => 200000, 'amount' => 200000],
+                                ['key' => 'electric', 'name' => 'Điện (kWh)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['electric'] ?? 3500],
+                                ['key' => 'water', 'name' => 'Nước (m³)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['water'] ?? 18000],
+                                ['key' => 'management', 'name' => 'Quản lý (m²)', 'qty' => 'Theo diện tích', 'price' => $unitPrices['management'] ?? 12000],
+                                ['key' => 'parking', 'name' => 'Gửi xe (xe/tháng)', 'qty' => 'Theo số xe', 'price' => $unitPrices['parking'] ?? 100000],
+                                ['key' => 'internet', 'name' => 'Internet (tháng)', 'qty' => '1 tháng', 'price' => $unitPrices['internet'] ?? 200000],
                             ];
                         @endphp
 
                         @foreach ($feeItems as $idx => $f)
-                            <div class="flex h-[42px] items-center text-[13px] border-b last:border-b-0 border-[#E5E7EB] px-3 hover:bg-[#F9FBFA]">
+                            <div class="fee-item-row flex h-[44px] items-center text-[13px] border-b last:border-b-0 border-[#E5E7EB] px-3 hover:bg-[#F9FBFA]" data-fee-key="{{ $f['key'] }}">
                                 <label class="w-[200px] flex items-center gap-2 cursor-pointer select-none">
                                     <input
                                         type="checkbox"
                                         name="items[{{ $idx }}][selected]"
                                         value="1"
                                         class="fee-checkbox rounded-[4px] border-[#E5E7EB] text-[#0E4D3C] focus:ring-0 cursor-pointer"
-                                        data-amount="{{ $f['amount'] }}"
+                                        data-amount="0"
+                                        data-unit-price="{{ $f['price'] }}"
                                         onchange="updateTotalInvoiceAmount()"
                                     />
                                     <input type="hidden" name="items[{{ $idx }}][fee_type_id]" value="{{ $idx + 1 }}">
                                     <input type="hidden" name="items[{{ $idx }}][unit_price]" value="{{ $f['price'] }}">
-                                    <input type="hidden" name="items[{{ $idx }}][quantity]" value="1">
-                                    <input type="hidden" name="items[{{ $idx }}][amount]" value="{{ $f['amount'] }}">
+                                    <input type="hidden" class="fee-qty-hidden" name="items[{{ $idx }}][quantity]" value="0">
+                                    <input type="hidden" class="fee-amt-hidden" name="items[{{ $idx }}][amount]" value="0">
                                     <span class="font-medium text-[#111827]">{{ $f['name'] }}</span>
                                 </label>
-                                <div class="w-[110px] text-xs text-[#6B7280]">{{ $f['qty'] }}</div>
+                                <div class="w-[110px] text-xs text-[#6B7280]">
+                                    <span class="fee-qty-label">{{ $f['qty'] }}</span>
+                                </div>
                                 <div class="w-[110px] text-right font-mono text-[#374151]">{{ number_format($f['price'], 0, ',', '.') }}</div>
                                 <div class="flex-1 text-right font-mono text-[#6B7280] fee-item-amount">—</div>
                             </div>
@@ -180,12 +198,144 @@
 </div>
 
 <script>
-    function openCreateInvoiceModal() {
+    window.existingInvoicePeriodsByApt = @json($existingPeriodsByApt ?? []);
+    window.apartmentBillingDataMap = @json($apartmentBillingData ?? []);
+    window.meterReadingsByAptPeriodMap = @json($meterReadingsByAptPeriod ?? []);
+
+    window.onEditableFeeQtyInput = function(input) {
+        const row = input.closest('.fee-item-row');
+        if (!row) return;
+        const cb = row.querySelector('.fee-checkbox');
+        const qtyHidden = row.querySelector('.fee-qty-hidden');
+        const amtHidden = row.querySelector('.fee-amt-hidden');
+        const qty = Math.max(0, parseFloat(input.value) || 0);
+        const price = parseFloat(cb?.dataset.unitPrice || '0') || 0;
+        const amt = Math.round(qty * price);
+        if (cb) {
+            cb.dataset.amount = String(amt);
+            cb.checked = qty > 0;
+        }
+        if (qtyHidden) qtyHidden.value = String(qty);
+        if (amtHidden) amtHidden.value = String(amt);
+        window.updateTotalInvoiceAmount();
+    };
+
+    window.recalculateInvoiceFeeItems = function() {
+        const aptId = document.getElementById('inv_apartment')?.value || '';
+        const period = document.getElementById('inv_period')?.value || '';
+        const aptInfo = window.apartmentBillingDataMap[aptId] || null;
+        const readings = window.meterReadingsByAptPeriodMap[`${aptId}|${period}`] || null;
+
+        document.querySelectorAll('.fee-item-row').forEach(row => {
+            const key = row.dataset.feeKey;
+            const cb = row.querySelector('.fee-checkbox');
+            const qtyLabel = row.querySelector('.fee-qty-label');
+            const qtyInput = row.querySelector('.fee-qty-input');
+            const qtyHidden = row.querySelector('.fee-qty-hidden');
+            const amtHidden = row.querySelector('.fee-amt-hidden');
+            const price = parseFloat(cb?.dataset.unitPrice || '0') || 0;
+
+            if (!cb) return;
+
+            if (key === 'electric' || key === 'water') {
+                const val = readings && readings[key] !== undefined ? Number(readings[key]) : null;
+                if (val !== null) {
+                    const amt = Math.round(val * price);
+                    cb.disabled = false;
+                    cb.checked = true;
+                    cb.dataset.amount = String(amt);
+                    if (qtyHidden) qtyHidden.value = String(val);
+                    if (amtHidden) amtHidden.value = String(amt);
+                    if (qtyLabel) {
+                        qtyLabel.textContent = `${val} ${key === 'electric' ? 'kWh' : 'm³'}`;
+                        qtyLabel.className = 'fee-qty-label font-mono font-semibold text-[#111827]';
+                    }
+                } else {
+                    cb.checked = false;
+                    cb.disabled = true;
+                    cb.dataset.amount = '0';
+                    if (qtyHidden) qtyHidden.value = '0';
+                    if (amtHidden) amtHidden.value = '0';
+                    if (qtyLabel) {
+                        qtyLabel.textContent = aptId ? 'Chưa có chỉ số' : 'Chọn căn & kỳ';
+                        qtyLabel.className = aptId ? 'fee-qty-label text-amber-600 font-medium' : 'fee-qty-label text-[#6B7280]';
+                    }
+                }
+            } else if (key === 'management') {
+                const area = aptInfo ? Number(aptInfo.area || 0) : 0;
+                const amt = Math.round(area * price);
+                cb.disabled = area <= 0;
+                cb.checked = area > 0;
+                cb.dataset.amount = String(amt);
+                if (qtyHidden) qtyHidden.value = String(area);
+                if (amtHidden) amtHidden.value = String(amt);
+                if (qtyLabel) {
+                    qtyLabel.textContent = area > 0 ? `${area} m²` : 'Theo diện tích';
+                    qtyLabel.className = area > 0 ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
+                }
+            } else if (key === 'parking') {
+                const vCount = aptInfo ? Number(aptInfo.vehicles || 0) : 0;
+                const amt = Math.round(vCount * price);
+                cb.disabled = vCount <= 0;
+                cb.checked = vCount > 0;
+                cb.dataset.amount = String(amt);
+                if (qtyHidden) qtyHidden.value = String(vCount);
+                if (amtHidden) amtHidden.value = String(amt);
+                if (qtyLabel) {
+                    qtyLabel.textContent = aptId ? `${vCount} xe` : 'Theo số xe';
+                    qtyLabel.className = vCount > 0 ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
+                }
+            } else if (key === 'internet') {
+                const q = aptId ? 1 : 0;
+                const amt = Math.round(q * price);
+                cb.disabled = q <= 0;
+                cb.checked = q > 0;
+                cb.dataset.amount = String(amt);
+                if (qtyHidden) qtyHidden.value = String(q);
+                if (amtHidden) amtHidden.value = String(amt);
+                if (qtyLabel) {
+                    qtyLabel.textContent = aptId ? '1 tháng' : '—';
+                    qtyLabel.className = aptId ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
+                }
+            }
+        });
+
+        window.updateTotalInvoiceAmount();
+    };
+
+    window.syncInvoiceBillingPeriod = function() {
+        const monthEl = document.getElementById('inv_period_month');
+        const yearEl = document.getElementById('inv_period_year');
+        const hiddenEl = document.getElementById('inv_period');
+        const aptEl = document.getElementById('inv_apartment');
+        const warnEl = document.getElementById('invPeriodDuplicateWarn');
+        if (!monthEl || !yearEl || !hiddenEl) return;
+
+        const period = `${monthEl.value}/${yearEl.value}`;
+        hiddenEl.value = period;
+
+        if (warnEl && aptEl) {
+            const aptId = aptEl.value;
+            const periods = window.existingInvoicePeriodsByApt[aptId] || [];
+            warnEl.classList.toggle('hidden', !aptId || !periods.includes(period));
+        }
+
+        window.recalculateInvoiceFeeItems();
+    };
+
+    document.getElementById('inv_apartment')?.addEventListener('change', function() {
+        window.syncInvoiceBillingPeriod();
+    });
+
+    window.openCreateInvoiceModal = function() {
         const modal = document.getElementById('createInvoiceModal');
         const backdrop = document.getElementById('createInvoiceBackdrop');
         const panel = document.getElementById('createInvoicePanel');
 
         if (!modal || !backdrop || !panel) return;
+
+        window.syncInvoiceBillingPeriod();
+        window.updateTotalInvoiceAmount();
 
         modal.classList.remove('hidden');
         requestAnimationFrame(() => {
@@ -194,9 +344,9 @@
             panel.classList.remove('opacity-0', 'scale-95');
             panel.classList.add('opacity-100', 'scale-100');
         });
-    }
+    };
 
-    function closeCreateInvoiceModal() {
+    window.closeCreateInvoiceModal = function() {
         const modal = document.getElementById('createInvoiceModal');
         const backdrop = document.getElementById('createInvoiceBackdrop');
         const panel = document.getElementById('createInvoicePanel');
@@ -211,20 +361,25 @@
         setTimeout(() => {
             modal.classList.add('hidden');
         }, 200);
-    }
+    };
 
-    function updateTotalInvoiceAmount() {
+    window.updateTotalInvoiceAmount = function() {
         let total = 0;
         document.querySelectorAll('.fee-checkbox').forEach(cb => {
-            const amountCell = cb.closest('.flex').querySelector('.fee-item-amount');
+            const row = cb.closest('.fee-item-row') || cb.parentElement?.parentElement;
+            const amountCell = row ? row.querySelector('.fee-item-amount') : null;
             const amt = parseInt(cb.dataset.amount) || 0;
             if (cb.checked) {
                 total += amt;
-                amountCell.textContent = amt.toLocaleString('vi-VN');
-                amountCell.classList.add('font-semibold', 'text-[#111827]');
+                if (amountCell) {
+                    amountCell.textContent = amt.toLocaleString('vi-VN');
+                    amountCell.classList.add('font-semibold', 'text-[#111827]');
+                }
             } else {
-                amountCell.textContent = '—';
-                amountCell.classList.remove('font-semibold', 'text-[#111827]');
+                if (amountCell) {
+                    amountCell.textContent = '—';
+                    amountCell.classList.remove('font-semibold', 'text-[#111827]');
+                }
             }
         });
         document.getElementById('totalInvoiceSelectedAmount').textContent = total.toLocaleString('vi-VN') + ' đ';

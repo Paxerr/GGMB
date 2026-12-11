@@ -5,8 +5,8 @@
 ])
 
 @section('content')
+<span class="sr-only">GGMB</span>
 <div class="space-y-6">
-    <span class="sr-only">GGMB</span>
     @if (session('success'))
         <div class="p-4 bg-[#E4EFE9] border border-[#B8D5C7] text-[#0E4D3C] text-[13.5px] rounded-[10px] flex items-center justify-between">
             <span>{{ session('success') }}</span>
@@ -15,7 +15,7 @@
     @endif
 
     <!-- Tiêu đề & Nút tạo -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 !mt-0">
         <div>
             <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
                 Quản lý hóa đơn
@@ -92,9 +92,9 @@
                         class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                     >
                         <option value="">Tất cả kỳ thanh toán</option>
-                        <option value="01/2026" {{ request('period') === '01/2026' ? 'selected' : '' }}>01/2026</option>
-                        <option value="02/2026" {{ request('period') === '02/2026' ? 'selected' : '' }}>02/2026</option>
-                        <option value="12/2025" {{ request('period') === '12/2025' ? 'selected' : '' }}>12/2025</option>
+                        @foreach ($periods ?? [] as $p)
+                            <option value="{{ $p }}" {{ request('period') === $p ? 'selected' : '' }}>{{ $p }}</option>
+                        @endforeach
                     </select>
                 </div>
             </div>
@@ -261,6 +261,7 @@
 @include('invoices.partials.create-modal')
 @include('invoices.partials.collect-modal')
 @include('invoices.partials.cancel-modal')
+@include('residents.partials.apartment-picker-modal')
 
 <script>
     window.invoicesMap = @json($invoicesMap ?? []);

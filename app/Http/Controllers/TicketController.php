@@ -218,6 +218,51 @@ class TicketController extends Controller
     }
 
     /**
+     * Gửi phản hồi cho yêu cầu hỗ trợ từ BQL/Hỗ trợ.
+     */
+    public function reply(int $id, Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'Content' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $ticket = Ticket::findOrFail($id);
+        $user = auth()->user();
+        $userId = (int) ($user?->UserId ?? 1);
+
+        $response = \App\Models\TicketResponse::create([
+            'TicketId' => $ticket->TicketId,
+            'RespondedByUserId' => $userId,
+            'Content' => trim($validated['Content']),
+            'CreatedAt' => now(),
+        ]);
+
+        $roleLabel = match ($user?->Role ?? '') {
+            'MANAGER' => 'Ban quản lý',
+            'SUPPORT' => 'Hỗ trợ cư dân',
+            'TECH' => 'Kỹ thuật',
+            default => 'Ban quản lý',
+        };
+
+        $item = [
+            'author' => $user?->FullName ?? 'Ban quản lý',
+            'role' => $roleLabel,
+            'time' => $response->CreatedAt ? $response->CreatedAt->format('d/m/Y H:i') : now()->format('d/m/Y H:i'),
+            'content' => $response->Content,
+        ];
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Đã gửi phản hồi thành công!',
+                'response' => $item,
+            ]);
+        }
+
+        return redirect()->route('tickets.index')->with('success', 'Đã gửi phản hồi thành công!');
+    }
+
+    /**
      * Hủy yêu cầu hỗ trợ (SCR-TCK-06).
      */
     public function cancel(int $id, CancelTicketRequest $request): JsonResponse|RedirectResponse

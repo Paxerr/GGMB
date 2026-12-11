@@ -40,7 +40,7 @@
     </div>
 
     <!-- Drawer Body (Nội dung) -->
-    <div class="px-6 py-5 overflow-y-auto flex-1 space-y-5" data-name="Nội dung">
+    <div class="px-6 py-5 overflow-y-auto overscroll-contain flex-1 space-y-5" data-name="Nội dung">
         <!-- Nhóm trường -->
         <div class="space-y-4" data-name="Nhóm trường">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
