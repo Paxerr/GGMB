@@ -242,7 +242,7 @@ class ResidentPortalController extends Controller
                 ->where('IsDeleted', false)
                 ->where('Status', 'ACTIVE')
                 ->orderBy('VehicleId')
-                ->get(['VehicleId', 'LicensePlate', 'VehicleType', 'CardNumber'])
+                ->get(['VehicleId', 'LicensePlate', 'VehicleType'])
             : collect();
 
         $apartmentInvoices = $apartmentId

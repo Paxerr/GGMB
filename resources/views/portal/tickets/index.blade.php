@@ -234,7 +234,7 @@
                                         default => $veh->VehicleType,
                                     };
                                 @endphp
-                                <option value="{{ $vTypeLabel }} · {{ $veh->LicensePlate }}{{ $veh->CardNumber ? ' (Thẻ ' . $veh->CardNumber . ')' : '' }}">
+                                <option value="{{ $vTypeLabel }} · {{ $veh->LicensePlate }}">
                                     {{ $vTypeLabel }} · {{ $veh->LicensePlate }}
                                 </option>
                             @empty
