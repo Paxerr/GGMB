@@ -140,43 +140,62 @@
         @endif
     </form>
 
-    <!-- Status Summary Pills -->
+    <!-- Status Summary Pills (Grouped for clean overview) -->
     @php
         $ticketsMap = [];
-        $activeStatus = request('status');
         $allTickets = collect($columns)->flatMap(fn ($col) => $col['items'] ?? [])->sortByDesc('id')->values();
-        $displayTickets = $activeStatus
-            ? $allTickets->where('status', $activeStatus)->values()
+        $activeStatusRaw = (string) request('status', '');
+        $activeStatuses = array_values(array_filter(explode(',', $activeStatusRaw)));
+        $displayTickets = !empty($activeStatuses)
+            ? $allTickets->whereIn('status', $activeStatuses)->values()
             : $allTickets;
+
+        $statusGroups = [
+            [
+                'key' => 'WAITING',
+                'label' => 'Chờ xử lý',
+                'dot' => 'bg-amber-500',
+                'count' => $allTickets->where('status', 'WAITING')->count(),
+            ],
+            [
+                'key' => 'ASSIGNED,PROCESSING',
+                'label' => 'Đang xử lý',
+                'dot' => 'bg-blue-600',
+                'count' => $allTickets->whereIn('status', ['ASSIGNED', 'PROCESSING'])->count(),
+            ],
+            [
+                'key' => 'RESOLVED',
+                'label' => 'Chờ nghiệm thu',
+                'dot' => 'bg-emerald-500',
+                'count' => $allTickets->where('status', 'RESOLVED')->count(),
+            ],
+            [
+                'key' => 'CLOSED,CANCELLED',
+                'label' => 'Đã đóng / Hủy',
+                'dot' => 'bg-[#0E4D3C]',
+                'count' => $allTickets->whereIn('status', ['CLOSED', 'CANCELLED'])->count(),
+            ],
+        ];
     @endphp
     <div class="flex flex-wrap items-center gap-2">
         <a
             href="{{ route('tickets.index', request()->except('status')) }}"
-            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[12.5px] font-medium border transition-colors {{ !$activeStatus ? 'bg-[#0E4D3C] text-white border-[#0E4D3C]' : 'bg-white text-[#374151] border-[#E5E7EB] hover:bg-[#F8FAF8]' }}"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[12.5px] font-medium border transition-colors {{ empty($activeStatuses) ? 'bg-[#0E4D3C] text-white border-[#0E4D3C]' : 'bg-white text-[#374151] border-[#E5E7EB] hover:bg-[#F8FAF8]' }}"
         >
             <span>Tất cả</span>
-            <span class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold {{ !$activeStatus ? 'bg-white/20 text-white' : 'bg-[#F3F4F6] text-[#374151]' }}">{{ $allTickets->count() }}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold {{ empty($activeStatuses) ? 'bg-white/20 text-white' : 'bg-[#F3F4F6] text-[#374151]' }}">{{ $allTickets->count() }}</span>
         </a>
-        @foreach ($columns as $statusKey => $col)
+        @foreach ($statusGroups as $group)
             @php
-                $isActive = $activeStatus === $statusKey;
-                $colDotColor = match ($statusKey) {
-                    'WAITING' => 'bg-amber-500',
-                    'ASSIGNED' => 'bg-sky-500',
-                    'PROCESSING' => 'bg-blue-600',
-                    'RESOLVED' => 'bg-emerald-500',
-                    'CLOSED' => 'bg-[#0E4D3C]',
-                    'CANCELLED' => 'bg-rose-500',
-                    default => 'bg-gray-400',
-                };
+                $isActive = $activeStatusRaw === $group['key'];
             @endphp
             <a
-                href="{{ route('tickets.index', array_merge(request()->query(), ['status' => $statusKey])) }}"
+                href="{{ route('tickets.index', array_merge(request()->query(), ['status' => $group['key']])) }}"
                 class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[12.5px] font-medium border transition-colors {{ $isActive ? 'bg-[#0E4D3C] text-white border-[#0E4D3C]' : 'bg-white text-[#374151] border-[#E5E7EB] hover:bg-[#F8FAF8]' }}"
             >
-                <span class="w-2 h-2 rounded-full {{ $isActive ? 'bg-white' : $colDotColor }} shrink-0"></span>
-                <span>{{ $col['title'] }}</span>
-                <span class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold {{ $isActive ? 'bg-white/20 text-white' : 'bg-[#F3F4F6] text-[#374151]' }}">{{ $col['count'] }}</span>
+                <span class="w-2 h-2 rounded-full {{ $isActive ? 'bg-white' : $group['dot'] }} shrink-0"></span>
+                <span>{{ $group['label'] }}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold {{ $isActive ? 'bg-white/20 text-white' : 'bg-[#F3F4F6] text-[#374151]' }}">{{ $group['count'] }}</span>
             </a>
         @endforeach
     </div>
