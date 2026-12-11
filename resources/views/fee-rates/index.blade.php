@@ -71,7 +71,7 @@
     <div class="bg-white border border-[#E5E7EB] rounded-[14px] overflow-x-auto shadow-2xs">
         <!-- Table Header -->
         <div class="bg-[#F2F6F4] border-b border-[#E5E7EB] flex h-[44px] items-center text-[#374151] text-[12px] font-semibold select-none px-4">
-            <div class="w-[120px] min-w-[100px]">Mã phí / Giá</div>
+            <div class="w-[100px] min-w-[85px]">Mã phí</div>
             <div class="w-[190px] min-w-[150px]">Tên phí</div>
             <div class="w-[130px] min-w-[100px]">Đơn vị tính</div>
             <div class="w-[130px] min-w-[100px]">Trạng thái</div>
@@ -84,7 +84,7 @@
         <!-- Table Rows -->
         @forelse ($feeRates as $rate)
             <div class="bg-white border-b border-[#E5E7EB] last:border-b-0 flex h-[54px] items-center text-[#374151] text-[13.5px] hover:bg-[#F9FBFA] transition-colors px-4">
-                <div class="w-[120px] min-w-[100px] font-mono text-[13px] text-[#6B7280]">{{ $rate->id }} / {{ $rate->rate_id }}</div>
+                <div class="w-[100px] min-w-[85px] font-mono text-[13px] text-[#6B7280]">#{{ $rate->id }}</div>
                 <div class="w-[190px] min-w-[150px] font-semibold text-[#111827] pr-2 truncate">{{ $rate->name }}</div>
                 <div class="w-[130px] min-w-[100px] text-[#4B5563]">{{ $rate->unit }}</div>
                 <div class="w-[130px] min-w-[100px]">
