@@ -187,10 +187,41 @@
                 }
             @endphp
             <div id="drawer-meter-title" class="text-[12px] font-semibold uppercase text-[#374151] tracking-wide mb-2">
-                ĐIỆN / NƯỚC{{ $drawerPeriod ? " · {$drawerPeriod}" : '' }}
+                ĐIỆN / NƯỚC{{ $drawerPeriod ? " · Kỳ {$drawerPeriod}" : '' }}
             </div>
-            <div id="drawer-meter-readings" class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] font-semibold">
-                {{ count($drawerMeterParts) > 0 ? implode(' / ', $drawerMeterParts) : 'Chưa có chỉ số điện/nước.' }}
+            <div id="drawer-meter-readings">
+                @if (isset($elec) || isset($water))
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        @if (isset($elec) && $elec)
+                            <div class="p-3 bg-white border border-[#E5E7EB] rounded-[8px]">
+                                <div class="flex items-center justify-between text-[12px] mb-1.5">
+                                    <span class="font-semibold text-[#0E4D3C]">Điện (kWh)</span>
+                                    <span class="font-mono font-bold text-[#0E4D3C]">+{{ (int) $elec->Consumption }} kWh</span>
+                                </div>
+                                <div class="text-[12.5px] text-[#6B7280] font-mono">
+                                    Cũ: <span class="text-[#111827] font-medium">{{ (int) $elec->PreviousReading }}</span>
+                                    · Mới: <span class="text-[#111827] font-medium">{{ (int) $elec->CurrentReading }}</span>
+                                </div>
+                            </div>
+                        @endif
+                        @if (isset($water) && $water)
+                            <div class="p-3 bg-white border border-[#E5E7EB] rounded-[8px]">
+                                <div class="flex items-center justify-between text-[12px] mb-1.5">
+                                    <span class="font-semibold text-sky-700">Nước (m³)</span>
+                                    <span class="font-mono font-bold text-sky-700">+{{ (int) $water->Consumption }} m³</span>
+                                </div>
+                                <div class="text-[12.5px] text-[#6B7280] font-mono">
+                                    Cũ: <span class="text-[#111827] font-medium">{{ (int) $water->PreviousReading }}</span>
+                                    · Mới: <span class="text-[#111827] font-medium">{{ (int) $water->CurrentReading }}</span>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                @else
+                    <div class="p-4 border border-[#E5E7EB] rounded-[8px] bg-white text-center text-[13px] text-[#6B7280]">
+                        Chưa có chỉ số điện/nước.
+                    </div>
+                @endif
             </div>
         </div>
 
