@@ -199,6 +199,8 @@
             .replace(/'/g, '&#039;');
     }
 
+    let currentDetailTicketId = null;
+
     function openTicketDetailDrawer(idOrData) {
         document.documentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
@@ -207,6 +209,7 @@
             document.body.appendChild(drawerEl);
         }
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.ticketsMap?.[idOrData] || {});
+        currentDetailTicketId = data.id || (typeof idOrData !== 'object' ? idOrData : null);
         activeTicketData = data;
 
         const drawer = document.getElementById('ticketDetailDrawer');
