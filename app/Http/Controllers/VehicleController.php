@@ -8,6 +8,7 @@ use App\Http\Requests\Vehicle\StoreVehicleRequest;
 use App\Http\Requests\Vehicle\UpdateVehicleRequest;
 use App\Models\Apartment;
 use App\Models\Vehicle;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -82,7 +83,7 @@ class VehicleController extends Controller
     /**
      * Đăng ký phương tiện mới (SCR-VEH-03).
      */
-    public function store(StoreVehicleRequest $request): RedirectResponse
+    public function store(StoreVehicleRequest $request): RedirectResponse|JsonResponse
     {
         $dto = VehicleDTO::fromStoreRequest($request);
 
@@ -162,7 +163,7 @@ class VehicleController extends Controller
     /**
      * Cập nhật thông tin phương tiện (SCR-VEH-04).
      */
-    public function update(UpdateVehicleRequest $request, int $id): RedirectResponse
+    public function update(UpdateVehicleRequest $request, int $id): RedirectResponse|JsonResponse
     {
         $vehicle = Vehicle::where('IsDeleted', false)->findOrFail($id);
 
@@ -226,7 +227,7 @@ class VehicleController extends Controller
     /**
      * Thực hiện hủy đăng ký phương tiện (Soft delete).
      */
-    public function confirmCancel(int $id, Request $request): RedirectResponse
+    public function confirmCancel(int $id, Request $request): RedirectResponse|JsonResponse
     {
         $vehicle = Vehicle::where('IsDeleted', false)->findOrFail($id);
         $plate = $vehicle->LicensePlate;
