@@ -5,6 +5,24 @@
 ])
 
 @section('content')
+@php
+    $taskId = $task->TicketId ?? ($id ?? 3);
+    $stCode = $task->Status ?? 'PROCESSING';
+    $statusMeta = match ($stCode) {
+        'ASSIGNED' => ['step' => 1, 'label' => 'Đã giao mới', 'stepText' => 'Bước 1 / 3 · Chờ tiếp nhận', 'badge' => 'bg-sky-50 text-sky-700', 'dot' => 'bg-sky-500'],
+        'PROCESSING' => ['step' => 2, 'label' => 'Đang xử lý', 'stepText' => 'Bước 2 / 3 · Đang xử lý hiện trường', 'badge' => 'bg-[#FFF4DB] text-[#8F5316]', 'dot' => 'bg-amber-500'],
+        'RESOLVED', 'CLOSED' => ['step' => 3, 'label' => 'Đã xử lý', 'stepText' => 'Bước 3 / 3 · Hoàn thành báo cáo', 'badge' => 'bg-emerald-50 text-emerald-700', 'dot' => 'bg-emerald-500'],
+        default => ['step' => 1, 'label' => $stCode, 'stepText' => $stCode, 'badge' => 'bg-gray-100 text-gray-600', 'dot' => 'bg-gray-400'],
+    };
+    $creatorName = $task->creator?->FullName ?? 'Cư dân';
+    $aptLabel = $task->apartment ? ('Căn ' . $task->apartment->ApartmentNumber) : 'Khu vực chung';
+    $buildingName = $task->apartment?->floor?->building?->BuildingName ?? 'Tòa A';
+    $assignedTime = $task->assignment?->AssignedAt
+        ? \Carbon\Carbon::parse($task->assignment->AssignedAt)->format('d/m/Y H:i')
+        : ($task->CreatedAt ? \Carbon\Carbon::parse($task->CreatedAt)->format('d/m/Y H:i') : '—');
+    $assignee = $task->assignment?->assignedTo;
+@endphp
+
 <div class="space-y-7">
     <!-- Subtitle & Page Heading -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -12,14 +30,14 @@
             <div class="text-[12.5px] font-semibold text-[#6B7280] mb-1 flex items-center gap-1.5">
                 <a href="{{ route('tech.tasks') }}" class="hover:text-[#0E4D3C] transition-colors">Bàn việc hiện trường</a>
                 <span>/</span>
-                <span class="text-[#111827]">Phiếu #{{ $id ?? 3 }}</span>
+                <span class="text-[#111827]">Phiếu #{{ $taskId }}</span>
             </div>
             <h1 class="text-[26px] font-bold text-[#111827] tracking-tight">
                 Chi tiết công việc
             </h1>
             <span class="sr-only">Chi tiết công việc được giao</span>
             <p class="mt-1 text-[13.5px] text-[#6B7280]">
-                #{{ $id ?? 3 }} · Đèn hành lang tầng 1 không sáng
+                #{{ $taskId }} · {{ $task->Subject }}
             </p>
         </div>
 
@@ -32,15 +50,15 @@
     <div class="bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 shadow-2xs">
         <div class="flex items-center justify-between mb-3">
             <span class="text-[11.5px] font-bold text-[#6B7280] uppercase tracking-wider">Quy trình xử lý kỹ thuật</span>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#FFF4DB] text-[#8F5316]">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                Bước 2 / 3 · Đang xử lý hiện trường
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold {{ $statusMeta['badge'] }}">
+                <span class="w-1.5 h-1.5 rounded-full {{ $statusMeta['dot'] }} animate-pulse"></span>
+                {{ $statusMeta['stepText'] }}
             </span>
         </div>
         <div class="grid grid-cols-3 gap-2">
-            <div class="h-1.5 rounded-full bg-[#0E4D3C]"></div>
-            <div class="h-1.5 rounded-full bg-amber-500"></div>
-            <div class="h-1.5 rounded-full bg-gray-200"></div>
+            <div class="h-1.5 rounded-full {{ $statusMeta['step'] >= 1 ? 'bg-[#0E4D3C]' : 'bg-gray-200' }}"></div>
+            <div class="h-1.5 rounded-full {{ $statusMeta['step'] >= 2 ? 'bg-amber-500' : 'bg-gray-200' }}"></div>
+            <div class="h-1.5 rounded-full {{ $statusMeta['step'] >= 3 ? 'bg-emerald-500' : 'bg-gray-200' }}"></div>
         </div>
     </div>
 
@@ -50,9 +68,9 @@
             <h2 class="text-[17px] font-bold text-[#111827]">
                 Thông tin chi tiết
             </h2>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold bg-[#FFF4DB] text-[#8F5316]">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                Đang xử lý
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold {{ $statusMeta['badge'] }}">
+                <span class="w-1.5 h-1.5 rounded-full {{ $statusMeta['dot'] }}"></span>
+                {{ $statusMeta['label'] }}
             </span>
         </div>
 
@@ -60,12 +78,12 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-5 border-b border-[#F3F4F6]">
             <div class="p-4 sm:p-5 bg-[#F8FAF8] border border-[#E5E7EB]/70 rounded-[12px]">
                 <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">
-                    Vị trí & Người báo
+                    Vị trí &amp; Người báo
                 </div>
                 <div class="text-[14px] font-bold text-[#111827] mt-1">
-                    Lê Chi · Căn 0103
+                    {{ $creatorName }} · {{ $aptLabel }}
                 </div>
-                <div class="text-[12px] text-[#6B7280] mt-0.5">Khu vực: Hành lang tầng 1, Tòa A</div>
+                <div class="text-[12px] text-[#6B7280] mt-0.5">Khu vực: {{ $buildingName }}</div>
             </div>
 
             <div class="p-4 sm:p-5 bg-[#F8FAF8] border border-[#E5E7EB]/70 rounded-[12px]">
@@ -73,9 +91,11 @@
                     Thời gian điều phối
                 </div>
                 <div class="text-[14px] font-bold font-mono text-[#111827] mt-1">
-                    04/02/2026 09:00
+                    {{ $assignedTime }}
                 </div>
-                <div class="text-[12px] text-[#0E4D3C] font-medium mt-0.5">Phụ trách: Vũ Hoàng (tech03)</div>
+                <div class="text-[12px] text-[#0E4D3C] font-medium mt-0.5">
+                    Phụ trách: {{ $assignee ? ($assignee->FullName . ' (' . $assignee->UserName . ')') : 'Chưa phân công' }}
+                </div>
             </div>
         </div>
 
@@ -84,9 +104,7 @@
             <div class="text-[11.5px] font-bold text-[#6B7280] uppercase tracking-wider">
                 Mô tả hiện trạng từ cư dân / BQL
             </div>
-            <div class="p-4 sm:p-5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px] text-[14px] text-[#111827] leading-relaxed">
-                Đèn hành lang tầng 1 không sáng
-            </div>
+            <div class="p-4 sm:p-5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px] text-[14px] text-[#111827] leading-relaxed whitespace-pre-line">{{ $task->Description }}</div>
         </div>
 
         @if (isset($task) && $task->attachments->isNotEmpty())
@@ -121,7 +139,7 @@
         @endif
 
         <!-- Row 3 & 4: Form kết quả & File upload -->
-        <form action="{{ route('tech.tasks.complete', $id ?? 3) }}" method="POST" enctype="multipart/form-data" class="pt-5 border-t border-[#F3F4F6] space-y-5">
+        <form action="{{ route('tech.tasks.complete', $taskId) }}" method="POST" enctype="multipart/form-data" class="pt-5 border-t border-[#F3F4F6] space-y-5">
             @csrf
             <input type="hidden" name="status" value="RESOLVED">
             <div>
