@@ -108,7 +108,7 @@ class NotificationController extends Controller
             'notifications' => $notifications,
             'buildings' => Building::where('IsDeleted', false)->orderBy('BuildingId')->get(),
             'floors' => Floor::with('building')->where('IsDeleted', false)->orderBy('BuildingId')->orderBy('FloorNumber')->get(),
-            'apartments' => Apartment::where('IsDeleted', false)->orderBy('ApartmentNumber')->get(),
+            'apartments' => Apartment::with('floor.building')->where('IsDeleted', false)->orderBy('ApartmentNumber')->get(),
         ]);
     }
 
