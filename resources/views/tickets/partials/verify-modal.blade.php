@@ -1,7 +1,7 @@
 <!-- Modal Popup: Nghiệm thu & đóng phiếu (Bám sát Ảnh 7) -->
 <div
     id="verifyTicketModal"
-    class="fixed inset-0 z-50 overflow-y-auto hidden"
+    class="fixed inset-0 z-[100] overflow-y-auto hidden"
     aria-labelledby="verify-ticket-title"
     role="dialog"
     aria-modal="true"
@@ -136,6 +136,9 @@
     function openVerifyTicketModal(idOrData) {
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.ticketsMap?.[idOrData] || {});
         const modal = document.getElementById('verifyTicketModal');
+        if (modal && modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
         const backdrop = document.getElementById('verifyTicketBackdrop');
         const panel = document.getElementById('verifyTicketPanel');
 

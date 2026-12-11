@@ -1,7 +1,7 @@
 <!-- Modal Popup: Hủy yêu cầu hỗ trợ (Bám sát Ảnh 8) -->
 <div
     id="cancelTicketModal"
-    class="fixed inset-0 z-50 overflow-y-auto hidden"
+    class="fixed inset-0 z-[100] overflow-y-auto hidden"
     aria-labelledby="cancel-ticket-title"
     role="dialog"
     aria-modal="true"
@@ -106,6 +106,9 @@
     function openCancelTicketModal(idOrData) {
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.ticketsMap?.[idOrData] || {});
         const modal = document.getElementById('cancelTicketModal');
+        if (modal && modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
         const backdrop = document.getElementById('cancelTicketBackdrop');
         const panel = document.getElementById('cancelTicketPanel');
 
