@@ -70,6 +70,7 @@
                                 id="create_notif_scope"
                                 name="scope"
                                 required
+                                onchange="syncCreateNotifScope()"
                                 class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                             >
                                 <option value="Tòa nhà" selected>Toàn tòa A · GGMB Residence ▾</option>
@@ -79,6 +80,56 @@
                             </select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
                         </div>
+                    </div>
+
+                    <!-- Chọn tòa nhà (khi scope = Tòa nhà) -->
+                    <div id="create_notif_building_wrap">
+                        <label for="create_notif_building" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Chọn tòa nhà *
+                        </label>
+                        <select
+                            id="create_notif_building"
+                            name="building_id"
+                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                        >
+                            @foreach ($buildings ?? [] as $b)
+                                <option value="{{ $b->BuildingId }}">{{ $b->BuildingName }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <!-- Chọn tầng (khi scope = Tầng) -->
+                    <div id="create_notif_floor_wrap" class="hidden">
+                        <label for="create_notif_floor" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Chọn tầng *
+                        </label>
+                        <select
+                            id="create_notif_floor"
+                            name="floor_id"
+                            disabled
+                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                        >
+                            @foreach ($floors ?? [] as $fl)
+                                <option value="{{ $fl->FloorId }}">Tầng {{ $fl->FloorNumber }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <!-- Chọn căn hộ (khi scope = Căn hộ) -->
+                    <div id="create_notif_apartment_wrap" class="hidden">
+                        <label for="create_notif_apartment" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Chọn căn hộ *
+                        </label>
+                        <select
+                            id="create_notif_apartment"
+                            name="apartment_ids[]"
+                            disabled
+                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                        >
+                            @foreach ($apartments ?? [] as $apt)
+                                <option value="{{ $apt->ApartmentId }}">Căn {{ $apt->ApartmentNumber }}</option>
+                            @endforeach
+                        </select>
                     </div>
 
                     <!-- Nội dung thông báo * -->
@@ -123,7 +174,22 @@
 </div>
 
 <script>
+    function syncCreateNotifScope() {
+        const scope = document.getElementById('create_notif_scope')?.value || 'Tòa nhà';
+        const toggleWrap = (wrapId, selectId, visible) => {
+            const wrap = document.getElementById(wrapId);
+            const sel = document.getElementById(selectId);
+            if (wrap) wrap.classList.toggle('hidden', !visible);
+            if (sel) sel.disabled = !visible;
+        };
+
+        toggleWrap('create_notif_building_wrap', 'create_notif_building', scope === 'Tòa nhà');
+        toggleWrap('create_notif_floor_wrap', 'create_notif_floor', scope === 'Tầng');
+        toggleWrap('create_notif_apartment_wrap', 'create_notif_apartment', scope === 'Căn hộ');
+    }
+
     function openCreateNotificationModal() {
+        syncCreateNotifScope();
         const modal = document.getElementById('createNotificationModal');
         const backdrop = document.getElementById('createNotifBackdrop');
         const panel = document.getElementById('createNotifPanel');
