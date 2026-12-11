@@ -220,10 +220,15 @@ class InvoiceController extends Controller
             $createdInvoice = Invoice::create($dto->toModelArray());
 
             foreach ($dto->items as $item) {
+                $feeRateId = \App\Models\FeeRate::where('FeeTypeId', $item['fee_type_id'])
+                    ->orderByDesc('EffectiveFrom')
+                    ->orderByDesc('FeeRateId')
+                    ->value('FeeRateId');
+
                 InvoiceItem::create([
                     'InvoiceId' => $createdInvoice->InvoiceId,
                     'FeeTypeId' => $item['fee_type_id'],
-                    'FeeRateId' => null,
+                    'FeeRateId' => $feeRateId,
                     'Quantity' => $item['quantity'],
                     'UnitPrice' => $item['unit_price'],
                     'Amount' => $item['amount'],
