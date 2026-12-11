@@ -189,7 +189,7 @@ class PortalTest extends TestCase
         $response = $this->actingAs($this->tech)->get('/tech/utilities');
         $response->assertStatus(200);
         $response->assertSee('Ghi điện nước');
-        $response->assertSee('NHẬP CHỈ SỐ ·');
+        $response->assertSee('Điện (kWh)');
         $response->assertSee('0101');
         $response->assertSee('142');
     }
@@ -213,7 +213,7 @@ class PortalTest extends TestCase
 
         $response = $this->actingAs($this->tech)->get('/tech/utilities?fee_type_id='.$waterFee->FeeTypeId);
         $response->assertStatus(200);
-        $response->assertSee('Ghi Nước');
+        $response->assertSee('Nước (m³)');
         $response->assertSee('m³');
 
         $storeResponse = $this->actingAs($this->tech)->postJson('/tech/utilities', [
