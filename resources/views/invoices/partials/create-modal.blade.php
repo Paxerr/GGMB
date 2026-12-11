@@ -130,11 +130,11 @@
 
                         @php
                             $feeItems = [
-                                ['key' => 'electric', 'name' => 'Điện (kWh)', 'qty' => 'Chọn căn & kỳ', 'price' => 3500],
-                                ['key' => 'water', 'name' => 'Nước (m³)', 'qty' => 'Chọn căn & kỳ', 'price' => 18000],
-                                ['key' => 'management', 'name' => 'Quản lý (m²)', 'qty' => 'Theo diện tích', 'price' => 12000],
-                                ['key' => 'parking', 'name' => 'Gửi xe (xe/tháng)', 'qty' => 'Theo số xe', 'price' => 100000],
-                                ['key' => 'internet', 'name' => 'Internet (tháng)', 'qty' => '1 tháng', 'price' => 200000],
+                                ['key' => 'electric', 'name' => 'Điện (kWh)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['electric'] ?? 3500],
+                                ['key' => 'water', 'name' => 'Nước (m³)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['water'] ?? 18000],
+                                ['key' => 'management', 'name' => 'Quản lý (m²)', 'qty' => 'Theo diện tích', 'price' => $unitPrices['management'] ?? 12000],
+                                ['key' => 'parking', 'name' => 'Gửi xe (xe/tháng)', 'qty' => 'Theo số xe', 'price' => $unitPrices['parking'] ?? 100000],
+                                ['key' => 'internet', 'name' => 'Internet (tháng)', 'qty' => '1 tháng', 'price' => $unitPrices['internet'] ?? 200000],
                             ];
                         @endphp
 
