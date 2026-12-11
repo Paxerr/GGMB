@@ -42,7 +42,7 @@
             </div>
 
             <!-- Drawer Body -->
-            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            <div class="flex-1 overflow-y-auto overscroll-contain p-6 space-y-6">
                 <!-- Section 1: Biểu đồ tiêu thụ theo tháng (01–12/2026) -->
                 <div>
                     <h4 class="text-[12px] font-bold text-[#6B7280] tracking-wider uppercase mb-3">
@@ -126,6 +126,7 @@
     let activeHistoryData = null;
 
     function openHistoryDrawer(idOrData) {
+        document.body.style.overflow = 'hidden';
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.utilitiesMap?.[idOrData] || {});
         activeHistoryData = data;
         const drawer = document.getElementById('historyDrawer');
@@ -159,6 +160,7 @@
     }
 
     function closeHistoryDrawer() {
+        document.body.style.overflow = '';
         const drawer = document.getElementById('historyDrawer');
         const backdrop = document.getElementById('historyDrawerBackdrop');
         const panel = document.getElementById('historyDrawerPanel');
