@@ -116,8 +116,13 @@ class FeeRateController extends Controller
     public function store(StoreFeeTypeRequest $request): RedirectResponse|JsonResponse
     {
         $dto = FeeTypeDTO::fromStoreRequest($request);
+        $modelData = $dto->toModelArray();
 
-        $feeType = FeeType::create($dto->toModelArray());
+        if ($request->input('fee_group') === 'VEHICLE' && ! str_starts_with(strtoupper((string) $modelData['Code']), 'PARKING_')) {
+            $modelData['Code'] = 'PARKING_' . strtoupper((string) $modelData['Code']);
+        }
+
+        $feeType = FeeType::create($modelData);
 
         if ($dto->initialPrice !== null) {
             FeeRate::create([
