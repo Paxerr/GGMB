@@ -132,7 +132,12 @@
 
 <script>
     function openVehicleDetailDrawer(data) {
+        document.documentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
+        const drawerEl = document.getElementById('vehicleDetailDrawer');
+        if (drawerEl && drawerEl.parentElement !== document.body) {
+            document.body.appendChild(drawerEl);
+        }
         window.currentVehicleData = data;
         const drawer = document.getElementById('vehicleDetailDrawer');
         const backdrop = document.getElementById('vehicleDrawerBackdrop');
@@ -175,6 +180,7 @@
     }
 
     function closeVehicleDetailDrawer() {
+        document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
         const drawer = document.getElementById('vehicleDetailDrawer');
         const backdrop = document.getElementById('vehicleDrawerBackdrop');
