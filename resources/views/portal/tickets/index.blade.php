@@ -213,7 +213,7 @@
                 <div id="ticketFields_VEHICLE" class="ticket-type-fields hidden grid-cols-1 sm:grid-cols-2 gap-3.5 p-4 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px]">
                     <div>
                         <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Nghiệp vụ thẻ xe</label>
-                        <select data-extra-label="Nghiệp vụ xe" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
+                        <select id="vehActionSelect" data-extra-label="Nghiệp vụ xe" onchange="syncVehicleSubFields()" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
                             <option value="Đăng ký gửi xe mới">Đăng ký gửi xe mới</option>
                             <option value="Báo mất thẻ từ / Xin cấp lại">Báo mất thẻ / Xin cấp lại</option>
                             <option value="Đổi biển số / Đổi phương tiện">Đổi biển số / Đổi xe</option>
@@ -221,7 +221,28 @@
                             <option value="Phản ánh chỗ đỗ xe hầm">Phản ánh chỗ đỗ xe</option>
                         </select>
                     </div>
-                    <div>
+                    <div id="vehExistingWrap" class="hidden">
+                        <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Chọn xe đang gửi</label>
+                        <select id="vehExistingSelect" data-extra-label="Xe đang gửi" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
+                            @forelse ($apartmentVehicles ?? [] as $veh)
+                                @php
+                                    $vTypeLabel = match ($veh->VehicleType) {
+                                        'CAR' => 'Ô tô',
+                                        'MOTORBIKE' => 'Xe máy',
+                                        'ELECTRIC_BIKE' => 'Xe máy điện',
+                                        'BICYCLE' => 'Xe đạp',
+                                        default => $veh->VehicleType,
+                                    };
+                                @endphp
+                                <option value="{{ $vTypeLabel }} · {{ $veh->LicensePlate }}{{ $veh->CardNumber ? ' (Thẻ ' . $veh->CardNumber . ')' : '' }}">
+                                    {{ $vTypeLabel }} · {{ $veh->LicensePlate }}
+                                </option>
+                            @empty
+                                <option value="">Căn hộ chưa có xe đang gửi</option>
+                            @endforelse
+                        </select>
+                    </div>
+                    <div id="vehTypeWrap">
                         <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Loại phương tiện</label>
                         <select data-extra-label="Loại xe" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
                             <option value="Xe máy">Xe máy</option>
@@ -229,8 +250,8 @@
                             <option value="Xe đạp / Xe điện">Xe đạp / Xe điện</option>
                         </select>
                     </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Biển kiểm soát</label>
+                    <div id="vehPlateWrap" class="sm:col-span-2">
+                        <label id="vehPlateLabel" class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Biển kiểm soát</label>
                         <input type="text" data-extra-label="Biển số xe" placeholder="VD: 30H-888.68" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]" />
                     </div>
                 </div>
@@ -247,10 +268,18 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Kỳ thông báo phí</label>
-                        <input type="text" data-extra-label="Kỳ hóa đơn" placeholder="VD: 02/2026" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]" />
+                        <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Hóa đơn / Kỳ liên quan</label>
+                        <select data-extra-label="Hóa đơn / Kỳ" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
+                            @forelse ($apartmentInvoices ?? [] as $inv)
+                                <option value="#{{ $inv->InvoiceId }} · Kỳ {{ $inv->BillingPeriod }} ({{ number_format((float) $inv->TotalAmount, 0, ',', '.') }} đ)">
+                                    #{{ $inv->InvoiceId }} · Kỳ {{ $inv->BillingPeriod }} · {{ number_format((float) $inv->TotalAmount, 0, ',', '.') }} đ
+                                </option>
+                            @empty
+                                <option value="Chưa có hóa đơn">Chưa có hóa đơn</option>
+                            @endforelse
+                        </select>
                     </div>
-                    <div>
+                    <div class="sm:col-span-2">
                         <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Mã GD / Chỉ số thực tế</label>
                         <input type="text" data-extra-label="Số tham chiếu" placeholder="VD: FT26045... hoặc 142 kWh" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]" />
                     </div>
@@ -466,6 +495,35 @@
             if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+        };
+
+        window.syncVehicleSubFields = function() {
+            const actionEl = document.getElementById('vehActionSelect');
+            const existingWrap = document.getElementById('vehExistingWrap');
+            const typeWrap = document.getElementById('vehTypeWrap');
+            const plateWrap = document.getElementById('vehPlateWrap');
+            const plateLabel = document.getElementById('vehPlateLabel');
+            if (!actionEl || !existingWrap || !typeWrap || !plateWrap) return;
+
+            const action = actionEl.value;
+            const isNew = action === 'Đăng ký gửi xe mới';
+            const isChangePlate = action === 'Đổi biển số / Đổi phương tiện';
+            const isExistingOnly = action === 'Báo mất thẻ từ / Xin cấp lại' || action === 'Hủy đăng ký gửi xe';
+
+            const setVisible = (wrap, visible) => {
+                wrap.classList.toggle('hidden', !visible);
+                wrap.querySelectorAll('input, select').forEach(el => {
+                    el.disabled = !visible;
+                });
+            };
+
+            setVisible(existingWrap, isExistingOnly || isChangePlate);
+            setVisible(typeWrap, isNew);
+            setVisible(plateWrap, isNew || isChangePlate);
+
+            if (plateLabel) {
+                plateLabel.textContent = isChangePlate ? 'Biển kiểm soát mới' : 'Biển kiểm soát';
+            }
         };
 
         document.addEventListener('change', function(e) {
