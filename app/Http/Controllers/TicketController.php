@@ -232,7 +232,7 @@ class TicketController extends Controller
 
         $response = \App\Models\TicketResponse::create([
             'TicketId' => $ticket->TicketId,
-            'UserId' => $userId,
+            'RespondedByUserId' => $userId,
             'Content' => trim($validated['Content']),
             'CreatedAt' => now(),
         ]);
