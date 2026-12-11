@@ -28,7 +28,7 @@ class StoreFeeRateRequest extends FormRequest
     {
         return [
             'UnitPrice' => ['required', 'numeric', 'min:0'],
-            'EffectiveFrom' => ['required', 'date'],
+            'EffectiveFrom' => ['required', 'date', 'after:today'],
             'EffectiveTo' => ['nullable', 'date', 'after_or_equal:EffectiveFrom'],
         ];
     }
@@ -41,6 +41,7 @@ class StoreFeeRateRequest extends FormRequest
         return [
             'UnitPrice.required' => 'Vui lòng nhập đơn giá áp dụng.',
             'EffectiveFrom.required' => 'Vui lòng chọn ngày bắt đầu áp dụng.',
+            'EffectiveFrom.after' => 'Ngày bắt đầu áp dụng phải là ngày trong tương lai.',
             'EffectiveTo.after_or_equal' => 'Ngày kết thúc áp dụng phải lớn hơn hoặc bằng ngày bắt đầu.',
         ];
     }

@@ -89,7 +89,8 @@
                                 type="date"
                                 id="edit_rate_from"
                                 name="EffectiveFrom"
-                                value="2025-01-01"
+                                min="{{ now()->addDay()->format('Y-m-d') }}"
+                                value="{{ now()->addDay()->format('Y-m-d') }}"
                                 required
                                 class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                             />
@@ -102,6 +103,7 @@
                                 type="date"
                                 id="edit_rate_to"
                                 name="EffectiveTo"
+                                min="{{ now()->addDay()->format('Y-m-d') }}"
                                 class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
                             />
                         </div>
