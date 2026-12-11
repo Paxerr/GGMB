@@ -219,6 +219,11 @@
         }
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.ticketsMap?.[idOrData] || {});
         currentDetailTicketId = data.id || (typeof idOrData !== 'object' ? idOrData : null);
+        const isFinalStatus = ['RESOLVED', 'CLOSED', 'CANCELLED'].includes(data.status || '');
+        const drawerCancelBtn = document.getElementById('drawerCancelBtn');
+        const drawerVerifyBtn = document.getElementById('drawerVerifyBtn');
+        if (drawerCancelBtn) drawerCancelBtn.classList.toggle('hidden', isFinalStatus);
+        if (drawerVerifyBtn) drawerVerifyBtn.classList.toggle('hidden', isFinalStatus);
         activeTicketData = data;
 
         const drawer = document.getElementById('ticketDetailDrawer');
@@ -371,27 +376,63 @@
         }, 300);
     }
 
-    function verifyFromDrawer() {
-        const target = (typeof activeTicketData !== 'undefined' && activeTicketData)
-            ? activeTicketData
-            : (window.ticketsMap?.[currentDetailTicketId] || currentDetailTicketId);
-        closeTicketDetailDrawer();
-        if (target && typeof openVerifyTicketModal === 'function') {
-            setTimeout(() => {
-                openVerifyTicketModal(target);
-            }, 250);
+    async function verifyFromDrawer() {
+        if (!currentDetailTicketId) return;
+
+        try {
+            const res = await fetch(`/tickets/${currentDetailTicketId}/verify`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                },
+                body: JSON.stringify({ action: 'close' }),
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Không thể cập nhật trạng thái.');
+            }
+
+            closeTicketDetailDrawer();
+            if (window.showToast) window.showToast(data.message || 'Đã xử lý yêu cầu thành công!');
+            setTimeout(() => window.location.reload(), 400);
+        } catch (err) {
+            if (window.showToast) window.showToast(err.message || 'Có lỗi xảy ra.', 'error');
         }
     }
 
-    function cancelFromDrawer() {
-        const target = (typeof activeTicketData !== 'undefined' && activeTicketData)
-            ? activeTicketData
-            : (window.ticketsMap?.[currentDetailTicketId] || currentDetailTicketId);
-        closeTicketDetailDrawer();
-        if (target && typeof openCancelTicketModal === 'function') {
-            setTimeout(() => {
-                openCancelTicketModal(target);
-            }, 250);
+    async function cancelFromDrawer() {
+        if (!currentDetailTicketId) return;
+
+        const textarea = document.getElementById('ticketReplyTextarea');
+        const reason = textarea ? textarea.value.trim() : '';
+
+        try {
+            const res = await fetch(`/tickets/${currentDetailTicketId}/cancel`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                },
+                body: JSON.stringify({
+                    reason: reason || 'Hủy yêu cầu hỗ trợ',
+                    CancelReason: reason || 'Hủy yêu cầu hỗ trợ',
+                }),
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Không thể hủy yêu cầu.');
+            }
+
+            closeTicketDetailDrawer();
+            if (window.showToast) window.showToast(data.message || 'Đã hủy yêu cầu thành công!');
+            setTimeout(() => window.location.reload(), 400);
+        } catch (err) {
+            if (window.showToast) window.showToast(err.message || 'Có lỗi xảy ra.', 'error');
         }
     }
 
