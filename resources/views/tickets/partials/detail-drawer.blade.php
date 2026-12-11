@@ -172,7 +172,7 @@
                         onclick="verifyFromDrawer()"
                         class="h-[38px] px-5 bg-white border border-[#0E4D3C] hover:bg-[#E4EFE9] text-[#0E4D3C] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
                     >
-                        Nghiệm thu
+                        Đã xử lý
                     </button>
                     <button
                         type="button"
