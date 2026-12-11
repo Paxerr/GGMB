@@ -133,8 +133,22 @@ class InvoiceController extends Controller
             }
         }
 
+        $periods = Invoice::query()
+            ->select('BillingPeriod')
+            ->distinct()
+            ->pluck('BillingPeriod')
+            ->push(now()->format('m/Y'))
+            ->filter()
+            ->unique()
+            ->sortByDesc(function (string $period): string {
+                $parts = explode('/', $period);
+                return count($parts) === 2 ? "{$parts[1]}-{$parts[0]}" : $period;
+            })
+            ->values();
+
         return view('invoices.index', [
             'invoices' => $invoices,
+            'periods' => $periods,
             'apartments' => $apartments,
             'existingPeriodsByApt' => $existingPeriodsByApt,
             'apartmentBillingData' => $apartmentBillingData,
