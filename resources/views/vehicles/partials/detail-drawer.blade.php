@@ -41,7 +41,7 @@
             </div>
 
             <!-- Drawer Body -->
-            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            <div class="flex-1 overflow-y-auto overscroll-contain p-6 space-y-6">
                 <!-- Khối định danh xe -->
                 <div class="bg-[#F8FAF8] border border-[#E5E7EB] p-4 rounded-[10px]">
                     <div class="flex items-center gap-4">
@@ -132,6 +132,7 @@
 
 <script>
     function openVehicleDetailDrawer(data) {
+        document.body.style.overflow = 'hidden';
         window.currentVehicleData = data;
         const drawer = document.getElementById('vehicleDetailDrawer');
         const backdrop = document.getElementById('vehicleDrawerBackdrop');
@@ -174,6 +175,7 @@
     }
 
     function closeVehicleDetailDrawer() {
+        document.body.style.overflow = '';
         const drawer = document.getElementById('vehicleDetailDrawer');
         const backdrop = document.getElementById('vehicleDrawerBackdrop');
         const panel = document.getElementById('vehicleDrawerPanel');

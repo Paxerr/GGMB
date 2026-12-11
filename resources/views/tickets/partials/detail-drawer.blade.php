@@ -42,7 +42,7 @@
             </div>
 
             <!-- Drawer Body (Bám sát Ảnh 3) -->
-            <div class="flex-1 overflow-y-auto p-6 space-y-5">
+            <div class="flex-1 overflow-y-auto overscroll-contain p-6 space-y-5">
                 <!-- Section 1: Người tạo, Thời gian & Phân công (3 cột) -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-4 border-b border-[#E5E7EB] text-[13px]">
                     <div>
@@ -200,6 +200,7 @@
     }
 
     function openTicketDetailDrawer(idOrData) {
+        document.body.style.overflow = 'hidden';
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.ticketsMap?.[idOrData] || {});
         activeTicketData = data;
 
@@ -335,6 +336,7 @@
     }
 
     function closeTicketDetailDrawer() {
+        document.body.style.overflow = '';
         const drawer = document.getElementById('ticketDetailDrawer');
         const backdrop = document.getElementById('ticketDrawerBackdrop');
         const panel = document.getElementById('ticketDrawerPanel');

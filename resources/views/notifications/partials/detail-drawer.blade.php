@@ -39,7 +39,7 @@
             </div>
 
             <!-- Drawer Body -->
-            <div class="flex-1 overflow-y-auto p-6 space-y-5">
+            <div class="flex-1 overflow-y-auto overscroll-contain p-6 space-y-5">
                 <!-- Tiêu đề thông báo -->
                 <div>
                     <h4 class="text-[16px] font-bold text-[#111827] leading-snug" id="notifDrawerTitle">
@@ -129,6 +129,7 @@
     let currentRecipientsFilter = 'all';
 
     function openNotificationDetailDrawer(idOrData) {
+        document.body.style.overflow = 'hidden';
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.notificationsMap?.[idOrData] || {});
         activeNotificationData = data;
 
@@ -171,6 +172,7 @@
     }
 
     function closeNotificationDetailDrawer() {
+        document.body.style.overflow = '';
         const drawer = document.getElementById('notificationDetailDrawer');
         const backdrop = document.getElementById('notifDrawerBackdrop');
         const panel = document.getElementById('notifDrawerPanel');
