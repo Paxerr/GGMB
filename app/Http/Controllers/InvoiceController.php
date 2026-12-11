@@ -177,7 +177,7 @@ class InvoiceController extends Controller
             'electric' => $resolveUnitPrice(['ELECTRIC', 'ELEC'], 3500),
             'water' => $resolveUnitPrice(['WATER'], 18000),
             'management' => $resolveUnitPrice(['MANAGEMENT', 'MGMT'], 12000),
-            'parking' => $resolveUnitPrice(['PARKING', 'MOTORBIKE'], 100000),
+            'parking' => $resolveUnitPrice(['PARKING_MOTO', 'PARKING', 'MOTORBIKE'], 100000),
             'internet' => $resolveUnitPrice(['INTERNET'], 200000),
         ];
 
