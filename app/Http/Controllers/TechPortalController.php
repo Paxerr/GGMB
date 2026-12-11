@@ -125,6 +125,77 @@ class TechPortalController extends Controller
     }
 
     /**
+     * Kỹ thuật gửi tin nhắn trao đổi / phản hồi trong ticket.
+     */
+    public function taskReply(Request $request, string|int $id): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'content' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $tech = $this->getCurrentTech();
+        $ticket = Ticket::where('IsDeleted', false)->findOrFail((int) $id);
+
+        \App\Models\TicketResponse::create([
+            'TicketId' => $ticket->TicketId,
+            'RespondedByUserId' => $tech->UserId,
+            'Content' => trim($validated['content']),
+            'CreatedAt' => now(),
+        ]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Đã gửi phản hồi thành công!',
+            ]);
+        }
+
+        return redirect()->route('tech.tasks.show', $ticket->TicketId)
+            ->with('success', 'Đã gửi phản hồi thành công!');
+    }
+
+    /**
+     * Kỹ thuật hủy ticket khi không thể xử lý / trùng lặp.
+     */
+    public function taskCancel(Request $request, string|int $id): RedirectResponse|JsonResponse
+    {
+        $tech = $this->getCurrentTech();
+        $ticket = Ticket::where('IsDeleted', false)->findOrFail((int) $id);
+
+        if (in_array($ticket->Status, ['RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
+            $msg = 'Không thể hủy yêu cầu đã xử lý hoặc đã hủy.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return back()->with('error', $msg);
+        }
+
+        $ticket->update(['Status' => 'CANCELLED']);
+        $reason = trim((string) $request->input('reason', ''));
+        if ($reason !== '') {
+            \App\Models\TicketResponse::create([
+                'TicketId' => $ticket->TicketId,
+                'RespondedByUserId' => $tech->UserId,
+                'Content' => '[Hủy yêu cầu] ' . $reason,
+                'CreatedAt' => now(),
+            ]);
+        }
+
+        Cache::forget('dashboard_stats');
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Đã hủy yêu cầu #{$ticket->TicketId}.",
+            ]);
+        }
+
+        return redirect()->route('tech.tasks')
+            ->with('success', "Đã hủy yêu cầu #{$ticket->TicketId}.");
+    }
+
+    /**
      * Ghi điện nước hiện trường (SCR-TECH-03).
      */
     public function utilities(Request $request): View
