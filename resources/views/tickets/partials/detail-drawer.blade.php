@@ -169,15 +169,24 @@
                 <div class="flex items-center gap-2">
                     <button
                         type="button"
+                        id="drawerCancelBtn"
+                        onclick="cancelFromDrawer()"
+                        class="h-[38px] px-4 bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
+                    >
+                        Hủy ticket
+                    </button>
+                    <button
+                        type="button"
+                        id="drawerVerifyBtn"
                         onclick="verifyFromDrawer()"
-                        class="h-[38px] px-5 bg-white border border-[#0E4D3C] hover:bg-[#E4EFE9] text-[#0E4D3C] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
+                        class="h-[38px] px-4 bg-white border border-[#0E4D3C] hover:bg-[#E4EFE9] text-[#0E4D3C] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
                     >
                         Đã xử lý
                     </button>
                     <button
                         type="button"
                         onclick="sendDrawerReply()"
-                        class="h-[38px] px-6 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none shadow-sm"
+                        class="h-[38px] px-5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none shadow-sm"
                     >
                         Gửi phản hồi
                     </button>
@@ -363,11 +372,25 @@
     }
 
     function verifyFromDrawer() {
-        const data = activeTicketData;
+        const target = (typeof activeTicketData !== 'undefined' && activeTicketData)
+            ? activeTicketData
+            : (window.ticketsMap?.[currentDetailTicketId] || currentDetailTicketId);
         closeTicketDetailDrawer();
-        if (data && typeof openVerifyTicketModal === 'function') {
+        if (target && typeof openVerifyTicketModal === 'function') {
             setTimeout(() => {
-                openVerifyTicketModal(data);
+                openVerifyTicketModal(target);
+            }, 250);
+        }
+    }
+
+    function cancelFromDrawer() {
+        const target = (typeof activeTicketData !== 'undefined' && activeTicketData)
+            ? activeTicketData
+            : (window.ticketsMap?.[currentDetailTicketId] || currentDetailTicketId);
+        closeTicketDetailDrawer();
+        if (target && typeof openCancelTicketModal === 'function') {
+            setTimeout(() => {
+                openCancelTicketModal(target);
             }, 250);
         }
     }
