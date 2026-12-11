@@ -215,7 +215,7 @@
                                     <!-- Dropdown menu -->
                                     <div
                                         id="cardMenu_{{ $ticket->id }}"
-                                        class="hidden absolute right-0 top-7 z-20 w-44 bg-white border border-[#E5E7EB] rounded-[8px] shadow-lg py-1 text-xs text-[#374151]"
+                                        class="hidden absolute right-0 top-7 z-50 w-44 bg-white border border-[#E5E7EB] rounded-[8px] shadow-lg py-1 text-xs text-[#374151]"
                                     >
                                         <button
                                             type="button"
@@ -385,23 +385,55 @@
         btn.textContent = expanded ? `Xem ${remaining} phiếu còn lại` : 'Thu gọn danh sách';
     }
 
+    function resetAllCardMenuElevation() {
+        document.querySelectorAll('[data-card-menu-elevated="1"]').forEach(el => {
+            el.classList.remove('z-50', 'z-30');
+            el.removeAttribute('data-card-menu-elevated');
+        });
+    }
+
     function toggleCardMenu(id) {
         const menu = document.getElementById(`cardMenu_${id}`);
         if (!menu) return;
+        const willOpen = menu.classList.contains('hidden');
+
         document.querySelectorAll('[id^="cardMenu_"]').forEach(el => {
             if (el.id !== `cardMenu_${id}`) el.classList.add('hidden');
         });
-        menu.classList.toggle('hidden');
+        resetAllCardMenuElevation();
+
+        if (willOpen) {
+            menu.classList.remove('hidden');
+            const card = menu.closest('.ticket-card');
+            if (card) {
+                card.classList.add('relative', 'z-50');
+                card.setAttribute('data-card-menu-elevated', '1');
+            }
+            const col = menu.closest('.ticket-column-body') || menu.closest('[data-column-status]');
+            if (col) {
+                col.classList.add('relative', 'z-30');
+                col.setAttribute('data-card-menu-elevated', '1');
+            }
+            const colWrapper = col ? col.parentElement : null;
+            if (colWrapper) {
+                colWrapper.classList.add('relative', 'z-30');
+                colWrapper.setAttribute('data-card-menu-elevated', '1');
+            }
+        } else {
+            menu.classList.add('hidden');
+        }
     }
 
     function hideCardMenu(id) {
         const menu = document.getElementById(`cardMenu_${id}`);
         if (menu) menu.classList.add('hidden');
+        resetAllCardMenuElevation();
     }
 
     document.addEventListener('click', function(e) {
         if (!e.target.closest('[id^="cardMenu_"]') && !e.target.closest('button[onclick^="toggleCardMenu"]')) {
             document.querySelectorAll('[id^="cardMenu_"]').forEach(el => el.classList.add('hidden'));
+            resetAllCardMenuElevation();
         }
     });
 

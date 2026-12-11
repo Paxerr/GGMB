@@ -1,7 +1,7 @@
 <!-- Modal Popup: Phân công người xử lý (Bám sát Ảnh 6) -->
 <div
     id="assignTicketModal"
-    class="fixed inset-0 z-50 overflow-y-auto hidden"
+    class="fixed inset-0 z-[100] overflow-y-auto hidden"
     aria-labelledby="assign-ticket-title"
     role="dialog"
     aria-modal="true"
@@ -143,11 +143,19 @@
         document.getElementById('assignTicketBoxDate').textContent = `${created} · ${assigneeText}`;
 
         const select = document.getElementById('assign_staff_select');
-        if (select && data.assignee_id) {
-            select.value = String(data.assignee_id);
-            select.dispatchEvent(new Event('change'));
-            const radio = document.querySelector(`input[name="staff_radio"][value="${data.assignee_id}"]`);
-            if (radio) radio.checked = true;
+        if (select) {
+            if (data.assignee_id) {
+                select.value = String(data.assignee_id);
+                select.dispatchEvent(new Event('change'));
+                const radio = document.querySelector(`input[name="staff_radio"][value="${data.assignee_id}"]`);
+                if (radio) radio.checked = true;
+            } else {
+                const firstRadio = document.querySelector('input[name="staff_radio"]');
+                if (firstRadio) {
+                    firstRadio.checked = true;
+                    select.value = firstRadio.value;
+                }
+            }
         }
 
         modal.classList.remove('hidden');
