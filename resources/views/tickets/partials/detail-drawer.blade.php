@@ -200,7 +200,12 @@
     }
 
     function openTicketDetailDrawer(idOrData) {
+        document.documentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
+        const drawerEl = document.getElementById('ticketDetailDrawer');
+        if (drawerEl && drawerEl.parentElement !== document.body) {
+            document.body.appendChild(drawerEl);
+        }
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.ticketsMap?.[idOrData] || {});
         activeTicketData = data;
 
@@ -336,6 +341,7 @@
     }
 
     function closeTicketDetailDrawer() {
+        document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
         const drawer = document.getElementById('ticketDetailDrawer');
         const backdrop = document.getElementById('ticketDrawerBackdrop');

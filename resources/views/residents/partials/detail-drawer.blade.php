@@ -142,7 +142,12 @@
 
 <script>
     function openResidentDetailDrawer(idOrData) {
+        document.documentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
+        const drawerEl = document.getElementById('residentDetailDrawer');
+        if (drawerEl && drawerEl.parentElement !== document.body) {
+            document.body.appendChild(drawerEl);
+        }
         const residentData = (typeof idOrData === 'object' && idOrData !== null)
             ? idOrData
             : (window.residentsMap?.[idOrData] || null);
@@ -189,6 +194,7 @@
     }
 
     function closeResidentDetailDrawer() {
+        document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
         const modal = document.getElementById('residentDetailDrawer');
         if (!modal) return;

@@ -126,7 +126,12 @@
     let activeHistoryData = null;
 
     function openHistoryDrawer(idOrData) {
+        document.documentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
+        const drawerEl = document.getElementById('historyDrawer');
+        if (drawerEl && drawerEl.parentElement !== document.body) {
+            document.body.appendChild(drawerEl);
+        }
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.utilitiesMap?.[idOrData] || {});
         activeHistoryData = data;
         const drawer = document.getElementById('historyDrawer');
@@ -160,6 +165,7 @@
     }
 
     function closeHistoryDrawer() {
+        document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
         const drawer = document.getElementById('historyDrawer');
         const backdrop = document.getElementById('historyDrawerBackdrop');

@@ -129,7 +129,12 @@
     let currentRecipientsFilter = 'all';
 
     function openNotificationDetailDrawer(idOrData) {
+        document.documentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
+        const drawerEl = document.getElementById('notifDetailDrawer');
+        if (drawerEl && drawerEl.parentElement !== document.body) {
+            document.body.appendChild(drawerEl);
+        }
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.notificationsMap?.[idOrData] || {});
         activeNotificationData = data;
 
@@ -172,6 +177,7 @@
     }
 
     function closeNotificationDetailDrawer() {
+        document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
         const drawer = document.getElementById('notificationDetailDrawer');
         const backdrop = document.getElementById('notifDrawerBackdrop');
