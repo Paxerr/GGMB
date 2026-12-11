@@ -73,7 +73,7 @@
                                 onchange="syncCreateNotifScope()"
                                 class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                             >
-                                <option value="Tòa nhà" selected>Toàn tòa A · GGMB Residence ▾</option>
+                                <option value="Tòa nhà" selected>Theo tòa nhà</option>
                                 <option value="Tất cả">Tất cả cư dân toàn khu</option>
                                 <option value="Tầng">Theo tầng cụ thể</option>
                                 <option value="Căn hộ">Theo căn hộ riêng lẻ</option>
