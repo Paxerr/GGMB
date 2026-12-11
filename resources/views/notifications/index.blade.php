@@ -164,6 +164,7 @@
 @include('notifications.partials.detail-drawer')
 @include('notifications.partials.create-modal')
 @include('notifications.partials.edit-modal')
+@include('residents.partials.apartment-picker-modal')
 
 <script>
     window.notificationsMap = @json($notificationsMap ?? []);

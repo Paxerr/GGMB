@@ -123,25 +123,27 @@
 
                     <!-- Chọn căn hộ (khi scope = Căn hộ) -->
                     <div id="create_notif_apartment_wrap" class="hidden">
-                        <label for="create_notif_apartment" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                             Chọn căn hộ *
                         </label>
-                        <select
-                            id="create_notif_apartment"
-                            name="apartment_ids[]"
-                            disabled
-                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
-                        >
-                            @foreach ($apartments ?? [] as $apt)
-                                <option
-                                    value="{{ $apt->ApartmentId }}"
-                                    data-building-id="{{ $apt->floor?->BuildingId }}"
-                                    data-floor-id="{{ $apt->FloorId }}"
-                                >
-                                    Căn {{ $apt->ApartmentNumber }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <input type="hidden" id="create_notif_apartment" name="apartment_ids[]" disabled value="" />
+                        <div class="flex items-center gap-2">
+                            <input
+                                type="text"
+                                id="create_notif_apartment_display"
+                                readonly
+                                placeholder="Chưa chọn căn hộ..."
+                                onclick="openNotifApartmentPicker()"
+                                class="flex-1 h-[40px] px-3 bg-[#F9FBFA] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] cursor-pointer focus:outline-none"
+                            />
+                            <button
+                                type="button"
+                                onclick="openNotifApartmentPicker()"
+                                class="h-[40px] px-3.5 bg-[#E4EFE9] hover:bg-[#D1E7DC] text-[#0E4D3C] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer shrink-0"
+                            >
+                                Chọn căn hộ
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Nội dung thông báo * -->
@@ -186,25 +188,16 @@
 </div>
 
 <script>
-    function filterNotifApartments() {
-        const buildingId = document.getElementById('create_notif_building')?.value || '';
-        const floorId = document.getElementById('create_notif_floor')?.value || '';
-        const aptSelect = document.getElementById('create_notif_apartment');
-        if (!aptSelect) return;
-
-        let firstVisible = null;
-        Array.from(aptSelect.options).forEach(opt => {
-            const matchBuilding = !buildingId || opt.dataset.buildingId === buildingId;
-            const matchFloor = !floorId || opt.dataset.floorId === floorId;
-            const match = matchBuilding && matchFloor;
-            opt.hidden = !match;
-            opt.disabled = !match;
-            if (match && !firstVisible) firstVisible = opt;
+    function openNotifApartmentPicker() {
+        if (typeof window.openApartmentPickerModal !== 'function') return;
+        window.openApartmentPickerModal(function (apt) {
+            const hiddenInput = document.getElementById('create_notif_apartment');
+            const displayInput = document.getElementById('create_notif_apartment_display');
+            if (hiddenInput) hiddenInput.value = apt.id || '';
+            if (displayInput) {
+                displayInput.value = apt.label || (apt.code ? `Căn ${apt.code}` : '');
+            }
         });
-
-        if (aptSelect.selectedOptions[0]?.hidden && firstVisible) {
-            aptSelect.value = firstVisible.value;
-        }
     }
 
     function filterNotifFloorsByBuilding() {
@@ -221,15 +214,9 @@
             if (match && !firstVisible) firstVisible = opt;
         });
 
-        if (floorSelect.selectedOptions[0]?.hidden) {
-            const allFloorOpt = document.getElementById('create_notif_floor_all');
-            if (allFloorOpt && !allFloorOpt.hidden) {
-                floorSelect.value = '';
-            } else if (firstVisible) {
-                floorSelect.value = firstVisible.value;
-            }
+        if (floorSelect.selectedOptions[0]?.hidden && firstVisible) {
+            floorSelect.value = firstVisible.value;
         }
-        filterNotifApartments();
     }
 
     function syncCreateNotifScope() {
@@ -241,8 +228,8 @@
             if (sel) sel.disabled = !visible;
         };
 
-        const showBuilding = scope === 'Tòa nhà' || scope === 'Tầng' || scope === 'Căn hộ';
-        const showFloor = scope === 'Tầng' || scope === 'Căn hộ';
+        const showBuilding = scope === 'Tòa nhà' || scope === 'Tầng';
+        const showFloor = scope === 'Tầng';
         toggleWrap('create_notif_building_wrap', 'create_notif_building', showBuilding);
         toggleWrap('create_notif_floor_wrap', 'create_notif_floor', showFloor);
         toggleWrap('create_notif_apartment_wrap', 'create_notif_apartment', scope === 'Căn hộ');
@@ -250,7 +237,7 @@
         const allOpt = document.getElementById('create_notif_building_all');
         const buildingSel = document.getElementById('create_notif_building');
         if (allOpt && buildingSel) {
-            const allowAll = scope === 'Tầng' || scope === 'Căn hộ';
+            const allowAll = scope === 'Tầng';
             allOpt.hidden = !allowAll;
             allOpt.disabled = !allowAll;
             if (!allowAll && buildingSel.value === '') {
@@ -262,10 +249,9 @@
         const allFloorOpt = document.getElementById('create_notif_floor_all');
         const floorSel = document.getElementById('create_notif_floor');
         if (allFloorOpt && floorSel) {
-            const allowAllFloor = scope === 'Căn hộ';
-            allFloorOpt.hidden = !allowAllFloor;
-            allFloorOpt.disabled = !allowAllFloor;
-            if (!allowAllFloor && floorSel.value === '') {
+            allFloorOpt.hidden = true;
+            allFloorOpt.disabled = true;
+            if (floorSel.value === '') {
                 const firstRealFloor = Array.from(floorSel.options).find(o => o.value !== '' && !o.hidden);
                 if (firstRealFloor) floorSel.value = firstRealFloor.value;
             }
