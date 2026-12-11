@@ -15,7 +15,7 @@
     @endif
 
     <!-- Tiêu đề & Nút tạo -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 !mt-0">
         <div>
             <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
                 Quản lý hóa đơn
