@@ -669,7 +669,7 @@
                     btn.appendChild(chevron);
 
                     const menu = document.createElement('div');
-                    menu.className = 'hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#E5E7EB] rounded-[12px] shadow-[0_14px_32px_-6px_rgba(0,0,0,0.12)] p-1.5 z-50 max-h-[260px] overflow-y-auto custom-select-menu transition-all duration-150 origin-top transform scale-95 opacity-0';
+                    menu.className = 'hidden absolute left-0 min-w-full w-max max-w-[360px] top-full mt-1.5 bg-white border border-[#E5E7EB] rounded-[12px] shadow-[0_14px_32px_-6px_rgba(0,0,0,0.12)] p-1.5 z-50 max-h-[260px] overflow-y-auto custom-select-menu transition-all duration-150 origin-top transform scale-95 opacity-0';
 
                     function renderOptions() {
                         menu.innerHTML = '';
@@ -683,7 +683,7 @@
                                 (isSelected ? 'bg-[#E4EFE9] text-[#0E4D3C] font-semibold' : 'text-[#374151] hover:text-[#0E4D3C] hover:bg-[#F4F7F5] font-medium');
 
                             const textSpan = document.createElement('span');
-                            textSpan.className = 'truncate';
+                            textSpan.className = 'whitespace-nowrap';
                             textSpan.textContent = optText;
                             item.appendChild(textSpan);
 
