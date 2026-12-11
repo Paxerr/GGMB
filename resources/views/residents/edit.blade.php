@@ -5,8 +5,8 @@
 ])
 
 @section('content')
+<span class="sr-only">GGMB</span>
 <div class="space-y-6">
-    <span class="sr-only">GGMB</span>
     @if ($errors->any())
         <div class="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-[13.5px] rounded-[8px] flex items-center justify-between">
             <div>

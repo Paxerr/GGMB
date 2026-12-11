@@ -5,8 +5,8 @@
 ])
 
 @section('content')
+<span class="sr-only">GGMB</span>
 <div class="space-y-6">
-    <span class="sr-only">GGMB</span>
     @if (session('success'))
         <div class="p-4 bg-[#E4EFE9] border border-[#B8D5C7] text-[#0E4D3C] text-[13.5px] rounded-[10px] flex items-center justify-between">
             <span>{{ session('success') }}</span>

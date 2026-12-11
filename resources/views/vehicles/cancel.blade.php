@@ -5,8 +5,8 @@
 ])
 
 @section('content')
+<span class="sr-only">GGMB</span>
 <div class="space-y-6">
-    <span class="sr-only">GGMB</span>
 
     <!-- Tiêu đề & Phụ đề màu đỏ -->
     <div>
