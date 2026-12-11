@@ -113,6 +113,7 @@
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                         >
                             <option value="" id="create_notif_floor_all" class="hidden">Tất cả tầng</option>
+                            <option value="" id="create_notif_floor_empty" class="hidden" disabled>Tòa này chưa có tầng</option>
                             @foreach ($floors ?? [] as $fl)
                                 <option value="{{ $fl->FloorId }}" data-building-id="{{ $fl->BuildingId }}">
                                     Tầng {{ $fl->FloorNumber }}
@@ -208,8 +209,15 @@
             if (match && !firstVisible) firstVisible = opt;
         });
 
-        if (floorSelect.selectedOptions[0]?.hidden && firstVisible) {
-            floorSelect.value = firstVisible.value;
+        if (floorSelect.selectedOptions[0]?.hidden) {
+            floorSelect.value = firstVisible ? firstVisible.value : '';
+        }
+        const emptyOpt = document.getElementById('create_notif_floor_empty');
+        if (emptyOpt) {
+            emptyOpt.hidden = !!firstVisible;
+            if (!firstVisible) {
+                floorSelect.value = '';
+            }
         }
     }
 
