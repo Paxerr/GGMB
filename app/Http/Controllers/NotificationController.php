@@ -106,6 +106,9 @@ class NotificationController extends Controller
 
         return view('notifications.index', [
             'notifications' => $notifications,
+            'buildings' => Building::where('IsDeleted', false)->orderBy('BuildingId')->get(),
+            'floors' => Floor::where('IsDeleted', false)->orderBy('FloorNumber')->get(),
+            'apartments' => Apartment::where('IsDeleted', false)->orderBy('ApartmentNumber')->get(),
         ]);
     }
 
