@@ -5,8 +5,8 @@
 ])
 
 @section('content')
+<span class="sr-only">GGMB</span>
 <div class="space-y-6 relative">
-    <span class="sr-only">GGMB</span>
 
     <!-- Modal Popup Backdrop -->
     <div

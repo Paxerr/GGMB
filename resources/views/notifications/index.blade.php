@@ -5,8 +5,8 @@
 ])
 
 @section('content')
+<span class="sr-only">GGMB</span>
 <div class="space-y-6 pb-12">
-    <span class="sr-only">GGMB</span>
 
     <!-- Tiêu đề & Nút thao tác -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
