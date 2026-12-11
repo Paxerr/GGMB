@@ -381,20 +381,20 @@ class GgmbSeeder extends Seeder
             ['apt' => 2, 'plate' => '30F-567.89', 'type' => 'CAR'],
             ['apt' => 3, 'plate' => '29-G1 456.78', 'type' => 'MOTORBIKE'],
             ['apt' => 4, 'plate' => '51K-999.28', 'type' => 'CAR'],
-            ['apt' => 4, 'plate' => '29-MĐ1 888.88', 'type' => 'ELECTRIC_BIKE'],
+            ['apt' => 4, 'plate' => '29-MĐ1 888.88', 'type' => 'MOTORBIKE'],
             ['apt' => 5, 'plate' => '29-B1 789.01', 'type' => 'MOTORBIKE'],
             ['apt' => 6, 'plate' => '30A-666.88', 'type' => 'CAR'],
             ['apt' => 7, 'plate' => '29-P1 345.67', 'type' => 'MOTORBIKE'],
             ['apt' => 8, 'plate' => '15A-345.67', 'type' => 'CAR'],
             ['apt' => 9, 'plate' => '29-H2 567.89', 'type' => 'MOTORBIKE'],
-            ['apt' => 10, 'plate' => '29-MĐ2 222.33', 'type' => 'ELECTRIC_BIKE'],
+            ['apt' => 10, 'plate' => '29-MĐ2 222.33', 'type' => 'MOTORBIKE'],
             ['apt' => 11, 'plate' => '30E-456.78', 'type' => 'CAR'],
             ['apt' => 12, 'plate' => '29-K1 890.12', 'type' => 'MOTORBIKE'],
             ['apt' => 13, 'plate' => '43A-678.90', 'type' => 'CAR'],
             ['apt' => 14, 'plate' => '29-D1 234.56', 'type' => 'MOTORBIKE'],
             ['apt' => 15, 'plate' => '29-L5 678.90', 'type' => 'MOTORBIKE'],
             ['apt' => 16, 'plate' => '30G-789.01', 'type' => 'CAR'],
-            ['apt' => 17, 'plate' => '29-MĐ3 777.99', 'type' => 'ELECTRIC_BIKE'],
+            ['apt' => 17, 'plate' => '29-MĐ3 777.99', 'type' => 'MOTORBIKE'],
             ['apt' => 18, 'plate' => '29-S1 112.23', 'type' => 'MOTORBIKE'],
             ['apt' => 19, 'plate' => '29-T1 334.45', 'type' => 'MOTORBIKE'],
             ['apt' => 20, 'plate' => '51H-123.45', 'type' => 'CAR'],
@@ -657,7 +657,7 @@ class GgmbSeeder extends Seeder
         ];
 
         $categories = ['ACCOUNT', 'VEHICLE', 'TECHNICAL', 'BILLING', 'COMPLAINT', 'OTHER'];
-        $statuses = ['WAITING', 'ASSIGNED', 'PROCESSING', 'RESOLVED', 'CLOSED', 'CANCELLED'];
+        $statuses = ['WAITING', 'PROCESSING', 'RESOLVED', 'CANCELLED'];
 
         for ($i = 1; $i <= 100; $i++) {
             $userNum = 10 + (($i - 1) % 30);
@@ -679,12 +679,12 @@ class GgmbSeeder extends Seeder
                 $desc = 'Bóng đèn chiếu sáng hành lang trước cửa căn hộ 0103 bị chập chờn rồi tắt ngóm, hành lang rất tối.';
             } elseif ($i === 2) {
                 $cat = 'BILLING';
-                $st = 'ASSIGNED';
+                $st = 'PROCESSING';
                 $subject = 'Đối chiếu tiền điện kỳ 02/2026';
                 $desc = 'Nhờ ban quản lý gửi bảng chi tiết đo chỉ số công tơ điện kỳ 02/2026 để đối chiếu lại.';
             } else {
                 $cat = $categories[($i - 1) % 6];
-                $st = $statuses[($i - 1) % 6];
+                $st = $statuses[($i - 1) % count($statuses)];
                 $list = $subjectMap[$cat];
                 $subject = $list[($i - 1) % count($list)]." (#$i)";
                 $desc = "Cư dân gửi yêu cầu phản ánh #$i liên quan đến $cat. Đề nghị bộ phận chuyên trách kiểm tra hiện trường và phản hồi sớm.";
@@ -692,7 +692,7 @@ class GgmbSeeder extends Seeder
 
             $day = sprintf('%02d', (($i - 1) % 27) + 1);
             $createdAt = "2026-02-$day 08:30:00";
-            $resolvedAt = ($st === 'RESOLVED' || $st === 'CLOSED') ? "2026-02-$day 16:30:00" : null;
+            $resolvedAt = ($st === 'RESOLVED') ? "2026-02-$day 16:30:00" : null;
 
             $tickets[] = [
                 'TicketId' => $i,
