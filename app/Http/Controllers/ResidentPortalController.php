@@ -334,6 +334,40 @@ class ResidentPortalController extends Controller
     }
 
     /**
+     * Cư dân tự hủy yêu cầu hỗ trợ khi chưa xử lý xong.
+     */
+    public function ticketCancel(Request $request, string|int $id): RedirectResponse|JsonResponse
+    {
+        $user = $this->getCurrentResident();
+        $ticket = Ticket::where('TicketId', (int) $id)
+            ->where('CreatedByUserId', $user->UserId)
+            ->where('IsDeleted', false)
+            ->firstOrFail();
+
+        if (in_array($ticket->Status, ['RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
+            $msg = 'Không thể hủy yêu cầu đã xử lý hoặc đã hủy.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return back()->with('error', $msg);
+        }
+
+        $ticket->update(['Status' => 'CANCELLED']);
+        Cache::forget('dashboard_stats');
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Đã hủy yêu cầu #{$ticket->TicketId}.",
+            ]);
+        }
+
+        return redirect()->route('portal.tickets.show', $ticket->TicketId)
+            ->with('success', "Đã hủy yêu cầu #{$ticket->TicketId}.");
+    }
+
+    /**
      * Gửi phản hồi bổ sung cho yêu cầu.
      */
     public function ticketReply(ReplyPortalTicketRequest $request, string|int $id, TicketService $ticketService): RedirectResponse|JsonResponse
