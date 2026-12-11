@@ -57,9 +57,26 @@
             </p>
         </div>
 
-        <a href="{{ route('portal.tickets') }}" class="inline-flex items-center gap-1.5 px-4 py-2 border border-[#E5E7EB] bg-white hover:bg-[#F9FBFA] text-[#374151] hover:text-[#0E4D3C] text-[13px] font-semibold rounded-[10px] transition-colors shrink-0">
-            <span>← Quay lại danh sách</span>
-        </a>
+        <div class="flex items-center gap-2.5 shrink-0">
+            @if (!in_array($ticket->Status ?? '', ['RESOLVED', 'CLOSED', 'CANCELLED'], true))
+                <form
+                    method="POST"
+                    action="{{ route('portal.tickets.cancel', $ticketId) }}"
+                    onsubmit="return confirm('Bạn có chắc chắn muốn hủy yêu cầu hỗ trợ #{{ $ticketId }} không?');"
+                >
+                    @csrf
+                    <button
+                        type="submit"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer"
+                    >
+                        Hủy yêu cầu
+                    </button>
+                </form>
+            @endif
+            <a href="{{ route('portal.tickets') }}" class="inline-flex items-center gap-1.5 px-4 py-2 border border-[#E5E7EB] bg-white hover:bg-[#F9FBFA] text-[#374151] hover:text-[#0E4D3C] text-[13px] font-semibold rounded-[10px] transition-colors shrink-0">
+                <span>← Quay lại danh sách</span>
+            </a>
+        </div>
     </div>
 
     <!-- Modern Segmented Progress Bar -->
