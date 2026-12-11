@@ -129,28 +129,16 @@ class TechPortalController extends Controller
             $utilityFeeTypes = FeeType::where('IsActive', true)->orderBy('FeeTypeId')->get();
         }
 
-        // Xác định loại phí đang chọn (Điện hoặc Nước)
-        $requestedFeeId = $request->query('fee_type_id');
-        $requestedType = strtolower(trim((string) $request->query('type', '')));
+        $elecFeeType = $utilityFeeTypes->first(fn (FeeType $ft) => str_contains(strtolower($ft->Name), 'điện') || str_contains(strtoupper($ft->Code), 'ELEC') || str_contains(strtoupper($ft->Code), 'DIEN'))
+            ?? $utilityFeeTypes->first();
+        $waterFeeType = $utilityFeeTypes->first(fn (FeeType $ft) => str_contains(strtolower($ft->Name), 'nước') || str_contains(strtoupper($ft->Code), 'WATER') || str_contains(strtoupper($ft->Code), 'NUOC'))
+            ?? $utilityFeeTypes->skip(1)->first()
+            ?? $elecFeeType;
 
-        $feeType = null;
-        if ($requestedFeeId) {
-            $feeType = $utilityFeeTypes->firstWhere('FeeTypeId', (int) $requestedFeeId);
-        } elseif (in_array($requestedType, ['water', 'nuoc', 'nước'], true)) {
-            $feeType = $utilityFeeTypes->first(fn (FeeType $ft) => str_contains(strtolower($ft->Name), 'nước') || str_contains(strtoupper($ft->Code), 'WATER'));
-        } elseif (in_array($requestedType, ['electric', 'elec', 'dien', 'điện'], true)) {
-            $feeType = $utilityFeeTypes->first(fn (FeeType $ft) => str_contains(strtolower($ft->Name), 'điện') || str_contains(strtoupper($ft->Code), 'ELEC'));
-        }
+        $elecFeeId = $elecFeeType?->FeeTypeId ?? 1;
+        $waterFeeId = $waterFeeType?->FeeTypeId ?? 2;
 
-        if (! $feeType) {
-            $feeType = $utilityFeeTypes->first(fn (FeeType $ft) => str_contains(strtolower($ft->Name), 'điện') || str_contains(strtoupper($ft->Code), 'ELEC'))
-                ?? $utilityFeeTypes->first();
-        }
-
-        $isWater = $feeType && (str_contains(strtolower($feeType->Name), 'nước') || str_contains(strtoupper($feeType->Code), 'WATER') || str_contains(strtoupper($feeType->Code), 'NUOC'));
-        $unit = $isWater ? 'm³' : 'kWh';
-
-        // Lọc theo Tòa nhà & Tầng (hỗ trợ chọn nhanh hiện trường)
+        // Lọc theo Tòa nhà, Tầng & Trạng thái ghi
         $buildings = Building::where('IsDeleted', false)->orderBy('BuildingId')->get();
         $selectedBuildingId = $request->filled('building_id') ? (int) $request->query('building_id') : null;
         $selectedBuilding = $selectedBuildingId ? $buildings->firstWhere('BuildingId', $selectedBuildingId) : null;
@@ -162,6 +150,7 @@ class TechPortalController extends Controller
         $floors = $floorsQuery->get();
         $selectedFloorId = $request->filled('floor_id') ? (int) $request->query('floor_id') : null;
         $selectedFloor = $selectedFloorId ? $floors->firstWhere('FloorId', $selectedFloorId) : null;
+        $selectedStatus = (string) $request->query('status', 'all');
 
         $previousPeriod = now()->subMonth()->format('m/Y');
         $currentPeriod = $request->filled('period')
@@ -169,11 +158,10 @@ class TechPortalController extends Controller
             : now()->format('m/Y');
 
         $apartmentsQuery = Apartment::where('IsDeleted', false)
-            ->with(['floor.building', 'meterReadings' => function ($q) use ($feeType): void {
-                if ($feeType) {
-                    $q->where('FeeTypeId', $feeType->FeeTypeId);
-                }
-                $q->orderByDesc('BillingPeriod')->orderByDesc('MeterReadingId');
+            ->with(['floor.building', 'meterReadings' => function ($q) use ($elecFeeId, $waterFeeId): void {
+                $q->whereIn('FeeTypeId', [$elecFeeId, $waterFeeId])
+                    ->orderByDesc('BillingPeriod')
+                    ->orderByDesc('MeterReadingId');
             }]);
 
         if ($selectedFloor) {
@@ -186,41 +174,70 @@ class TechPortalController extends Controller
 
         $apartments = $apartmentsQuery->orderBy('ApartmentNumber')->get();
 
-        $defaultPrevFallback = $isWater ? 20.0 : 100.0;
-
-        $apartmentsList = $apartments->map(function (Apartment $apt) use ($currentPeriod, $defaultPrevFallback) {
-            $currentPeriodReading = $apt->meterReadings->firstWhere('BillingPeriod', $currentPeriod);
-            $previousReadingRecord = $apt->meterReadings->first(fn (MeterReading $mr) => $mr->BillingPeriod !== $currentPeriod);
+        $extractReading = function ($readings, int $feeId, string $period, float $fallback): array {
+            $byFee = $readings->where('FeeTypeId', $feeId);
+            $currentPeriodReading = $byFee->firstWhere('BillingPeriod', $period);
+            $previousReadingRecord = $byFee->first(fn (MeterReading $mr) => $mr->BillingPeriod !== $period);
 
             if ($currentPeriodReading) {
-                $prev = (float) $currentPeriodReading->PreviousReading;
-                $currentVal = (float) $currentPeriodReading->CurrentReading;
-            } else {
-                $latest = $previousReadingRecord ?? $apt->meterReadings->first();
-                $prev = $latest ? (float) $latest->CurrentReading : $defaultPrevFallback;
-                $currentVal = null;
+                return [
+                    'prev' => (float) $currentPeriodReading->PreviousReading,
+                    'current' => (float) $currentPeriodReading->CurrentReading,
+                ];
             }
+
+            $latest = $previousReadingRecord ?? $byFee->first();
+            return [
+                'prev' => $latest ? (float) $latest->CurrentReading : $fallback,
+                'current' => null,
+            ];
+        };
+
+        $apartmentsCollection = $apartments->map(function (Apartment $apt) use ($currentPeriod, $elecFeeId, $waterFeeId, $extractReading) {
+            $elec = $extractReading($apt->meterReadings, $elecFeeId, $currentPeriod, 100.0);
+            $water = $extractReading($apt->meterReadings, $waterFeeId, $currentPeriod, 20.0);
+
+            $hasElec = $elec['current'] !== null;
+            $hasWater = $water['current'] !== null;
+            $recordStatus = ($hasElec && $hasWater)
+                ? 'done'
+                : (($hasElec || $hasWater) ? 'partial' : 'none');
 
             return [
                 'id' => $apt->ApartmentId,
                 'code' => $apt->ApartmentNumber,
                 'building_name' => $apt->floor?->building?->BuildingName ?? 'Tòa A',
                 'floor_number' => $apt->floor?->FloorNumber ?? 1,
-                'prev' => $prev,
-                'current' => $currentVal,
+                'elec_prev' => $elec['prev'],
+                'elec_current' => $elec['current'],
+                'water_prev' => $water['prev'],
+                'water_current' => $water['current'],
+                'has_elec' => $hasElec,
+                'has_water' => $hasWater,
+                'status' => $recordStatus,
             ];
-        })->toArray();
+        });
+
+        $filteredApartments = match ($selectedStatus) {
+            'none' => $apartmentsCollection->where('status', 'none'),
+            'partial' => $apartmentsCollection->where('status', 'partial'),
+            'missing_elec' => $apartmentsCollection->where('has_elec', false),
+            'missing_water' => $apartmentsCollection->where('has_water', false),
+            'done' => $apartmentsCollection->where('status', 'done'),
+            default => $apartmentsCollection,
+        };
 
         return view('tech.utilities.index', [
-            'apartments' => $apartmentsList,
-            'utilityFeeTypes' => $utilityFeeTypes,
-            'feeType' => $feeType,
-            'unit' => $unit,
-            'isWater' => $isWater,
+            'apartments' => $filteredApartments->values()->toArray(),
+            'totalApartmentsCount' => $apartmentsCollection->count(),
+            'doneApartmentsCount' => $apartmentsCollection->where('status', 'done')->count(),
+            'elecFeeId' => $elecFeeId,
+            'waterFeeId' => $waterFeeId,
             'buildings' => $buildings,
             'selectedBuilding' => $selectedBuilding,
             'floors' => $floors,
             'selectedFloor' => $selectedFloor,
+            'selectedStatus' => $selectedStatus,
             'previousPeriod' => $previousPeriod,
             'currentPeriod' => $currentPeriod,
         ]);
