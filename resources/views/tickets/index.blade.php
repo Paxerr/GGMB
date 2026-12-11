@@ -277,23 +277,30 @@
                                 {{ $ticket->created_at_short ?? $ticket->created_at }}
                             </td>
                             <td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
-                                <div class="inline-flex items-center justify-end gap-1.5">
+                                <div class="inline-flex items-center justify-end gap-1">
                                     <button
                                         type="button"
                                         onclick="openTicketDetailDrawer({{ $ticket->id }})"
                                         title="Xem chi tiết"
-                                        class="px-2.5 py-1.5 rounded-[8px] border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[12px] font-medium text-[#374151] transition-colors cursor-pointer"
+                                        aria-label="Xem chi tiết"
+                                        class="w-8 h-8 inline-flex items-center justify-center rounded-[8px] border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[#374151] transition-colors cursor-pointer"
                                     >
-                                        Chi tiết
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12s-3.75 6.75-9.75 6.75S2.25 12 2.25 12z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
                                     </button>
                                     @if ($ticket->status === 'WAITING')
                                         <button
                                             type="button"
                                             onclick="openEditTicketModal({{ $ticket->id }})"
                                             title="Chỉnh sửa"
-                                            class="px-2.5 py-1.5 rounded-[8px] border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[12px] font-medium text-[#374151] transition-colors cursor-pointer"
+                                            aria-label="Chỉnh sửa"
+                                            class="w-8 h-8 inline-flex items-center justify-center rounded-[8px] border border-[#E5E7EB] bg-white hover:bg-[#F3F4F6] text-[#374151] transition-colors cursor-pointer"
                                         >
-                                            Sửa
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.1 2.1 0 112.97 2.97L7.5 18.79 3 20l1.21-4.5L16.862 3.487z" />
+                                            </svg>
                                         </button>
                                     @endif
                                     @if (!in_array($ticket->status, ['CLOSED', 'CANCELLED'], true))
@@ -301,19 +308,27 @@
                                             type="button"
                                             onclick="openAssignTicketModal({{ $ticket->id }})"
                                             title="Phân công xử lý"
-                                            class="px-2.5 py-1.5 rounded-[8px] border border-[#B7D7C8] bg-[#E4EFE9] hover:bg-[#D1E7DC] text-[12px] font-semibold text-[#0E4D3C] transition-colors cursor-pointer"
+                                            aria-label="Phân công xử lý"
+                                            class="w-8 h-8 inline-flex items-center justify-center rounded-[8px] border border-[#B7D7C8] bg-[#E4EFE9] hover:bg-[#D1E7DC] text-[#0E4D3C] transition-colors cursor-pointer"
                                         >
-                                            Phân công
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 19v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1" />
+                                                <circle cx="9" cy="7" r="3.5" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 8v6m3-3h-6" />
+                                            </svg>
                                         </button>
                                     @endif
                                     @if ($ticket->status === 'RESOLVED')
                                         <button
                                             type="button"
                                             onclick="openVerifyTicketModal({{ $ticket->id }})"
-                                            title="Nghiệm thu & đóng"
-                                            class="px-2.5 py-1.5 rounded-[8px] bg-[#0E4D3C] hover:bg-[#0A3D2F] text-[12px] font-semibold text-white transition-colors cursor-pointer"
+                                            title="Nghiệm thu &amp; đóng"
+                                            aria-label="Nghiệm thu và đóng"
+                                            class="w-8 h-8 inline-flex items-center justify-center rounded-[8px] bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white transition-colors cursor-pointer"
                                         >
-                                            Nghiệm thu
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                            </svg>
                                         </button>
                                     @endif
                                     @if (!in_array($ticket->status, ['CLOSED', 'CANCELLED'], true))
@@ -321,9 +336,12 @@
                                             type="button"
                                             onclick="openCancelTicketModal({{ $ticket->id }})"
                                             title="Hủy yêu cầu"
-                                            class="px-2.5 py-1.5 rounded-[8px] border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[12px] font-medium text-rose-700 transition-colors cursor-pointer"
+                                            aria-label="Hủy yêu cầu"
+                                            class="w-8 h-8 inline-flex items-center justify-center rounded-[8px] border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
                                         >
-                                            Hủy
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
                                         </button>
                                     @endif
                                 </div>
