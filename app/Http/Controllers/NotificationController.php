@@ -143,7 +143,7 @@ class NotificationController extends Controller
                 'NotificationId' => $notification->NotificationId,
                 'BuildingId' => $dto->buildingId,
                 'FloorId' => $dto->floorId,
-                'ApartmentId' => ! empty($dto->apartmentIds) ? reset($dto->apartmentIds) : null,
+                'ApartmentId' => $dto->apartmentIds[0] ?? null,
                 'IsDeleted' => false,
             ]);
 
