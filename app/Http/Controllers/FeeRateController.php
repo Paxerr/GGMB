@@ -10,6 +10,7 @@ use App\Http\Requests\FeeRate\UpdateFeeTypeRequest;
 use App\Models\FeeRate;
 use App\Models\FeeType;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -112,7 +113,7 @@ class FeeRateController extends Controller
     /**
      * Lưu loại phí mới vào cơ sở dữ liệu.
      */
-    public function store(StoreFeeTypeRequest $request): RedirectResponse
+    public function store(StoreFeeTypeRequest $request): RedirectResponse|JsonResponse
     {
         $dto = FeeTypeDTO::fromStoreRequest($request);
 
@@ -166,7 +167,7 @@ class FeeRateController extends Controller
     /**
      * Cập nhật thông tin loại phí.
      */
-    public function update(int $id, UpdateFeeTypeRequest $request): RedirectResponse
+    public function update(int $id, UpdateFeeTypeRequest $request): RedirectResponse|JsonResponse
     {
         $feeType = FeeType::findOrFail($id);
 
@@ -210,7 +211,7 @@ class FeeRateController extends Controller
     /**
      * Xác nhận ngừng sử dụng loại phí.
      */
-    public function confirmDeactivate(int $id, Request $request): RedirectResponse
+    public function confirmDeactivate(int $id, Request $request): RedirectResponse|JsonResponse
     {
         $feeType = FeeType::findOrFail($id);
         $feeType->update(['IsActive' => false]);
@@ -252,7 +253,7 @@ class FeeRateController extends Controller
     /**
      * Xác nhận kích hoạt lại loại phí.
      */
-    public function confirmActivate(int $id, Request $request): RedirectResponse
+    public function confirmActivate(int $id, Request $request): RedirectResponse|JsonResponse
     {
         $feeType = FeeType::findOrFail($id);
         $feeType->update(['IsActive' => true]);
@@ -286,7 +287,7 @@ class FeeRateController extends Controller
     /**
      * Lưu đơn giá mới cho loại phí.
      */
-    public function storeRate(int $id, StoreFeeRateRequest $request): RedirectResponse
+    public function storeRate(int $id, StoreFeeRateRequest $request): RedirectResponse|JsonResponse
     {
         $feeType = FeeType::findOrFail($id);
 
