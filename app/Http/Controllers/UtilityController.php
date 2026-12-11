@@ -59,7 +59,7 @@ class UtilityController extends Controller
                 'old_num' => (float) $mr->PreviousReading,
                 'new_num' => (float) $mr->CurrentReading,
                 'usage' => (float) $mr->Consumption,
-                'recorder' => $mr->recordedBy ? "{$mr->recordedBy->UserId} · {$mr->recordedBy->UserName}" : 'Hệ thống',
+                'recorder' => $mr->recordedBy ? ($mr->recordedBy->FullName ?: $mr->recordedBy->UserName) : 'Hệ thống',
                 'unit' => $unit,
                 'recorded_at' => $mr->RecordedAt ? $mr->RecordedAt->format('d/m/Y H:i') : '—',
             ];
