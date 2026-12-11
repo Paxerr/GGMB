@@ -109,8 +109,10 @@
                             id="create_notif_floor"
                             name="floor_id"
                             disabled
+                            onchange="filterNotifApartments()"
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                         >
+                            <option value="" id="create_notif_floor_all" class="hidden">Tất cả tầng</option>
                             @foreach ($floors ?? [] as $fl)
                                 <option value="{{ $fl->FloorId }}" data-building-id="{{ $fl->BuildingId }}">
                                     Tầng {{ $fl->FloorNumber }}{{ $fl->building ? ' · ' . $fl->building->BuildingName : '' }}
@@ -131,7 +133,13 @@
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                         >
                             @foreach ($apartments ?? [] as $apt)
-                                <option value="{{ $apt->ApartmentId }}">Căn {{ $apt->ApartmentNumber }}</option>
+                                <option
+                                    value="{{ $apt->ApartmentId }}"
+                                    data-building-id="{{ $apt->floor?->BuildingId }}"
+                                    data-floor-id="{{ $apt->FloorId }}"
+                                >
+                                    Căn {{ $apt->ApartmentNumber }}{{ $apt->floor ? ' · Tầng ' . $apt->floor->FloorNumber : '' }}{{ $apt->floor?->building ? ' · ' . $apt->floor->building->BuildingName : '' }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -178,6 +186,27 @@
 </div>
 
 <script>
+    function filterNotifApartments() {
+        const buildingId = document.getElementById('create_notif_building')?.value || '';
+        const floorId = document.getElementById('create_notif_floor')?.value || '';
+        const aptSelect = document.getElementById('create_notif_apartment');
+        if (!aptSelect) return;
+
+        let firstVisible = null;
+        Array.from(aptSelect.options).forEach(opt => {
+            const matchBuilding = !buildingId || opt.dataset.buildingId === buildingId;
+            const matchFloor = !floorId || opt.dataset.floorId === floorId;
+            const match = matchBuilding && matchFloor;
+            opt.hidden = !match;
+            opt.disabled = !match;
+            if (match && !firstVisible) firstVisible = opt;
+        });
+
+        if (aptSelect.selectedOptions[0]?.hidden && firstVisible) {
+            aptSelect.value = firstVisible.value;
+        }
+    }
+
     function filterNotifFloorsByBuilding() {
         const buildingId = document.getElementById('create_notif_building')?.value || '';
         const floorSelect = document.getElementById('create_notif_floor');
@@ -185,15 +214,22 @@
 
         let firstVisible = null;
         Array.from(floorSelect.options).forEach(opt => {
+            if (opt.value === '') return;
             const match = !buildingId || opt.dataset.buildingId === buildingId;
             opt.hidden = !match;
             opt.disabled = !match;
             if (match && !firstVisible) firstVisible = opt;
         });
 
-        if (floorSelect.selectedOptions[0]?.hidden && firstVisible) {
-            floorSelect.value = firstVisible.value;
+        if (floorSelect.selectedOptions[0]?.hidden) {
+            const allFloorOpt = document.getElementById('create_notif_floor_all');
+            if (allFloorOpt && !allFloorOpt.hidden) {
+                floorSelect.value = '';
+            } else if (firstVisible) {
+                floorSelect.value = firstVisible.value;
+            }
         }
+        filterNotifApartments();
     }
 
     function syncCreateNotifScope() {
@@ -205,15 +241,16 @@
             if (sel) sel.disabled = !visible;
         };
 
-        const showBuilding = scope === 'Tòa nhà' || scope === 'Tầng';
+        const showBuilding = scope === 'Tòa nhà' || scope === 'Tầng' || scope === 'Căn hộ';
+        const showFloor = scope === 'Tầng' || scope === 'Căn hộ';
         toggleWrap('create_notif_building_wrap', 'create_notif_building', showBuilding);
-        toggleWrap('create_notif_floor_wrap', 'create_notif_floor', scope === 'Tầng');
+        toggleWrap('create_notif_floor_wrap', 'create_notif_floor', showFloor);
         toggleWrap('create_notif_apartment_wrap', 'create_notif_apartment', scope === 'Căn hộ');
 
         const allOpt = document.getElementById('create_notif_building_all');
         const buildingSel = document.getElementById('create_notif_building');
         if (allOpt && buildingSel) {
-            const allowAll = scope === 'Tầng';
+            const allowAll = scope === 'Tầng' || scope === 'Căn hộ';
             allOpt.hidden = !allowAll;
             allOpt.disabled = !allowAll;
             if (!allowAll && buildingSel.value === '') {
@@ -221,7 +258,20 @@
                 if (firstReal) buildingSel.value = firstReal.value;
             }
         }
-        if (scope === 'Tầng') {
+
+        const allFloorOpt = document.getElementById('create_notif_floor_all');
+        const floorSel = document.getElementById('create_notif_floor');
+        if (allFloorOpt && floorSel) {
+            const allowAllFloor = scope === 'Căn hộ';
+            allFloorOpt.hidden = !allowAllFloor;
+            allFloorOpt.disabled = !allowAllFloor;
+            if (!allowAllFloor && floorSel.value === '') {
+                const firstRealFloor = Array.from(floorSel.options).find(o => o.value !== '' && !o.hidden);
+                if (firstRealFloor) floorSel.value = firstRealFloor.value;
+            }
+        }
+
+        if (showFloor) {
             filterNotifFloorsByBuilding();
         }
     }
