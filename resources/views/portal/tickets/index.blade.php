@@ -181,7 +181,7 @@
 
                 <!-- Bước 3: Trường chuyên biệt theo từng loại yêu cầu -->
                 <!-- 1. TECHNICAL -->
-                <div id="ticketFields_TECHNICAL" class="ticket-type-fields grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px]">
+                <div id="ticketFields_TECHNICAL" class="ticket-type-fields grid grid-cols-1 sm:grid-cols-2 gap-3.5 p-4 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px]">
                     <div>
                         <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Hạng mục kỹ thuật</label>
                         <select data-extra-label="Hạng mục" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
@@ -200,7 +200,7 @@
                             <option value="Hành lang / Thang máy / Sảnh">Hành lang / Thang máy / Sảnh</option>
                         </select>
                     </div>
-                    <div>
+                    <div class="sm:col-span-2">
                         <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Mức độ ưu tiên</label>
                         <select data-extra-label="Mức độ" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
                             <option value="Bình thường (xử lý trong giờ hành chính)">Bình thường</option>
@@ -210,7 +210,7 @@
                 </div>
 
                 <!-- 2. VEHICLE -->
-                <div id="ticketFields_VEHICLE" class="ticket-type-fields hidden grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px]">
+                <div id="ticketFields_VEHICLE" class="ticket-type-fields hidden grid-cols-1 sm:grid-cols-2 gap-3.5 p-4 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px]">
                     <div>
                         <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Nghiệp vụ thẻ xe</label>
                         <select data-extra-label="Nghiệp vụ xe" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
@@ -229,14 +229,14 @@
                             <option value="Xe đạp / Xe điện">Xe đạp / Xe điện</option>
                         </select>
                     </div>
-                    <div>
+                    <div class="sm:col-span-2">
                         <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Biển kiểm soát</label>
                         <input type="text" data-extra-label="Biển số xe" placeholder="VD: 30H-888.68" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]" />
                     </div>
                 </div>
 
                 <!-- 3. BILLING -->
-                <div id="ticketFields_BILLING" class="ticket-type-fields hidden grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px]">
+                <div id="ticketFields_BILLING" class="ticket-type-fields hidden grid-cols-1 sm:grid-cols-2 gap-3.5 p-4 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px]">
                     <div>
                         <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Vấn đề cần tra soát</label>
                         <select data-extra-label="Vấn đề hóa đơn" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
@@ -274,7 +274,7 @@
                 </div>
 
                 <!-- 5. COMPLAINT -->
-                <div id="ticketFields_COMPLAINT" class="ticket-type-fields hidden grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px]">
+                <div id="ticketFields_COMPLAINT" class="ticket-type-fields hidden grid-cols-1 sm:grid-cols-2 gap-3.5 p-4 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[12px]">
                     <div>
                         <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Nhóm phản ánh</label>
                         <select data-extra-label="Nhóm phản ánh" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
