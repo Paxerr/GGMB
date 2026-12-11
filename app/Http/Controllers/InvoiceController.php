@@ -146,9 +146,45 @@ class InvoiceController extends Controller
             })
             ->values();
 
+        $today = now()->toDateString();
+        $resolveUnitPrice = function (array $codes, float $fallback) use ($today): float {
+            $feeType = \App\Models\FeeType::whereIn('Code', $codes)->first();
+            if (! $feeType) {
+                return $fallback;
+            }
+            $activeRate = \App\Models\FeeRate::where('FeeTypeId', $feeType->FeeTypeId)
+                ->where('EffectiveFrom', '<=', $today)
+                ->where(function ($q) use ($today): void {
+                    $q->whereNull('EffectiveTo')->orWhere('EffectiveTo', '>=', $today);
+                })
+                ->orderByDesc('EffectiveFrom')
+                ->orderByDesc('FeeRateId')
+                ->value('UnitPrice');
+
+            if ($activeRate !== null) {
+                return (float) $activeRate;
+            }
+
+            $latestRate = \App\Models\FeeRate::where('FeeTypeId', $feeType->FeeTypeId)
+                ->orderByDesc('EffectiveFrom')
+                ->orderByDesc('FeeRateId')
+                ->value('UnitPrice');
+
+            return $latestRate !== null ? (float) $latestRate : $fallback;
+        };
+
+        $unitPrices = [
+            'electric' => $resolveUnitPrice(['ELECTRIC', 'ELEC'], 3500),
+            'water' => $resolveUnitPrice(['WATER'], 18000),
+            'management' => $resolveUnitPrice(['MANAGEMENT', 'MGMT'], 12000),
+            'parking' => $resolveUnitPrice(['PARKING', 'MOTORBIKE'], 100000),
+            'internet' => $resolveUnitPrice(['INTERNET'], 200000),
+        ];
+
         return view('invoices.index', [
             'invoices' => $invoices,
             'periods' => $periods,
+            'unitPrices' => $unitPrices,
             'apartments' => $apartments,
             'existingPeriodsByApt' => $existingPeriodsByApt,
             'apartmentBillingData' => $apartmentBillingData,
