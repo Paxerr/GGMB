@@ -241,7 +241,6 @@ class ResidentPortalController extends Controller
         $apartmentVehicles = $apartmentId
             ? \App\Models\Vehicle::where('ApartmentId', $apartmentId)
                 ->where('IsDeleted', false)
-                ->where('Status', 'ACTIVE')
                 ->orderBy('VehicleId')
                 ->get(['VehicleId', 'LicensePlate', 'VehicleType'])
             : collect();
