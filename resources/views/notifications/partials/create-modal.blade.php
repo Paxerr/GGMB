@@ -115,7 +115,7 @@
                             <option value="" id="create_notif_floor_all" class="hidden">Tất cả tầng</option>
                             @foreach ($floors ?? [] as $fl)
                                 <option value="{{ $fl->FloorId }}" data-building-id="{{ $fl->BuildingId }}">
-                                    Tầng {{ $fl->FloorNumber }}{{ $fl->building ? ' · ' . $fl->building->BuildingName : '' }}
+                                    Tầng {{ $fl->FloorNumber }}
                                 </option>
                             @endforeach
                         </select>
@@ -138,7 +138,7 @@
                                     data-building-id="{{ $apt->floor?->BuildingId }}"
                                     data-floor-id="{{ $apt->FloorId }}"
                                 >
-                                    Căn {{ $apt->ApartmentNumber }}{{ $apt->floor ? ' · Tầng ' . $apt->floor->FloorNumber : '' }}{{ $apt->floor?->building ? ' · ' . $apt->floor->building->BuildingName : '' }}
+                                    Căn {{ $apt->ApartmentNumber }}
                                 </option>
                             @endforeach
                         </select>
