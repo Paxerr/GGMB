@@ -9,7 +9,7 @@
     $statusBadgeMap = [
         'ASSIGNED' => ['label' => 'Đã giao mới', 'bg' => 'bg-sky-50 text-sky-700', 'dot' => 'bg-sky-500'],
         'PROCESSING' => ['label' => 'Đang xử lý', 'bg' => 'bg-[#FFF4DB] text-[#8F5316]', 'dot' => 'bg-amber-500'],
-        'RESOLVED' => ['label' => 'Chờ nghiệm thu', 'bg' => 'bg-emerald-50 text-emerald-700', 'dot' => 'bg-emerald-500'],
+        'RESOLVED' => ['label' => 'Đã xử lý', 'bg' => 'bg-emerald-50 text-emerald-700', 'dot' => 'bg-emerald-500'],
         'CLOSED' => ['label' => 'Đã hoàn tất', 'bg' => 'bg-gray-100 text-gray-600', 'dot' => 'bg-gray-400'],
     ];
 
@@ -85,7 +85,7 @@
         <div class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
             <div class="flex items-center justify-between">
                 <span class="text-[12px] font-bold text-[#6B7280] uppercase tracking-wider">
-                    Chờ nghiệm thu / Hoàn tất
+                    Đã xử lý / Hoàn tất
                 </span>
                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
             </div>
