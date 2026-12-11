@@ -189,15 +189,9 @@
 
 <script>
     function openNotifApartmentPicker() {
-        if (typeof window.openApartmentPickerModal !== 'function') return;
-        window.openApartmentPickerModal(function (apt) {
-            const hiddenInput = document.getElementById('create_notif_apartment');
-            const displayInput = document.getElementById('create_notif_apartment_display');
-            if (hiddenInput) hiddenInput.value = apt.id || '';
-            if (displayInput) {
-                displayInput.value = apt.label || (apt.code ? `Căn ${apt.code}` : '');
-            }
-        });
+        if (typeof window.openApartmentPickerModal === 'function') {
+            window.openApartmentPickerModal('create_notif_apartment', 'create_notif_apartment_display');
+        }
     }
 
     function filterNotifFloorsByBuilding() {
