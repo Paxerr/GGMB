@@ -213,14 +213,7 @@
         const body = document.getElementById('recipientsTableBody');
         if (!body) return;
 
-        const recipients = activeNotificationData?.recipients || [
-            { stt: 1, name: 'Nguyễn An', read: false, read_label: 'Chưa đọc' },
-            { stt: 2, name: 'Trần Bình', read: false, read_label: 'Chưa đọc' },
-            { stt: 3, name: 'Lê Chi', read: true, read_label: 'Đã đọc' },
-            { stt: 4, name: 'Phạm Dũng', read: false, read_label: 'Chưa đọc' },
-            { stt: 5, name: 'Hoàng Giang', read: false, read_label: 'Chưa đọc' },
-            { stt: 6, name: 'Vũ Hà', read: true, read_label: 'Đã đọc' },
-        ];
+        const recipients = Array.isArray(activeNotificationData?.recipients) ? activeNotificationData.recipients : [];
 
         let filtered = recipients;
         if (currentRecipientsFilter === 'read') {
