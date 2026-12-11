@@ -73,9 +73,23 @@ class UtilityController extends Controller
             ['path' => LengthAwarePaginator::resolveCurrentPath(), 'query' => $request->query()]
         );
 
+        $periods = MeterReading::query()
+            ->select('BillingPeriod')
+            ->distinct()
+            ->pluck('BillingPeriod')
+            ->push(now()->format('m/Y'))
+            ->filter()
+            ->unique()
+            ->sortByDesc(function (string $period): string {
+                $parts = explode('/', $period);
+                return count($parts) === 2 ? "{$parts[1]}-{$parts[0]}" : $period;
+            })
+            ->values();
+
         return view('utilities.index', [
             'readings' => $readings,
             'apartments' => $apartments,
+            'periods' => $periods,
         ]);
     }
 
