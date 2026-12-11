@@ -14,6 +14,7 @@ use App\Models\NotificationRecipient;
 use App\Models\NotificationTarget;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -127,7 +128,7 @@ class NotificationController extends Controller
     /**
      * Lưu thông báo mới và tự động gửi tới cư dân mục tiêu.
      */
-    public function store(StoreNotificationRequest $request): RedirectResponse
+    public function store(StoreNotificationRequest $request): RedirectResponse|JsonResponse
     {
         $dto = NotificationDTO::fromStoreRequest($request, auth()->id() ?? 1);
 
@@ -192,7 +193,7 @@ class NotificationController extends Controller
     /**
      * Cập nhật thông báo.
      */
-    public function update(int $id, UpdateNotificationRequest $request): RedirectResponse
+    public function update(int $id, UpdateNotificationRequest $request): RedirectResponse|JsonResponse
     {
         $notification = Notification::where('IsDeleted', false)->findOrFail($id);
 

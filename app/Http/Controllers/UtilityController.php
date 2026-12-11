@@ -8,6 +8,7 @@ use App\Http\Requests\Utility\CorrectMeterReadingRequest;
 use App\Http\Requests\Utility\StoreFirstTimeReadingRequest;
 use App\Models\Apartment;
 use App\Models\MeterReading;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -96,7 +97,7 @@ class UtilityController extends Controller
     /**
      * Lưu đính chính chỉ số (SCR-MTR-04).
      */
-    public function correct(CorrectMeterReadingRequest $request): RedirectResponse
+    public function correct(CorrectMeterReadingRequest $request): RedirectResponse|JsonResponse
     {
         $id = (int) $request->validated('MeterReadingId');
         $meterReading = MeterReading::findOrFail($id);
@@ -131,7 +132,7 @@ class UtilityController extends Controller
     /**
      * Lưu nhập chỉ số lần đầu (SCR-MTR-05).
      */
-    public function firstTime(StoreFirstTimeReadingRequest $request): RedirectResponse
+    public function firstTime(StoreFirstTimeReadingRequest $request): RedirectResponse|JsonResponse
     {
         $aptId = (int) $request->validated('ApartmentId');
         $feeTypeId = (int) $request->validated('FeeTypeId');
