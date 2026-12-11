@@ -128,11 +128,40 @@
             <div class="text-[12px] font-semibold uppercase text-[#374151] tracking-wide mb-2">
                 XE THUỘC CĂN HỘ · Vehicle
             </div>
-            <div id="drawer-vehicles-list" class="p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827]">
+            @php
+                $drawerVehicleTypes = \App\Models\FeeType::parkingTypes();
+            @endphp
+            <div id="drawer-vehicles-list" class="border border-[#E5E7EB] rounded-[8px] overflow-hidden bg-white">
                 @if (isset($selectedApartment) && $selectedApartment->vehicles->isNotEmpty())
-                    {{ $selectedApartment->vehicles->map(fn($v) => "{$v->LicensePlate} / {$v->VehicleType}")->join(' · ') }}
+                    <div class="bg-[#F8FAF8] border-b border-[#E5E7EB] flex h-[38px] items-center text-[12px] font-semibold text-[#6B7280]">
+                        <div class="w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center">Biển số</div>
+                        <div class="flex-1 px-3 h-full flex items-center">Loại phương tiện</div>
+                    </div>
+                    @foreach ($selectedApartment->vehicles as $veh)
+                        @php
+                            $vehLabel = $drawerVehicleTypes[$veh->VehicleType ?? ''] ?? match ($veh->VehicleType ?? '') {
+                                'CAR' => 'Ô tô',
+                                'MOTORBIKE' => 'Xe máy',
+                                'ELECTRIC_BIKE' => 'Xe máy điện',
+                                'BICYCLE' => 'Xe đạp',
+                                default => $veh->VehicleType ?? '—',
+                            };
+                        @endphp
+                        <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[42px] items-center text-[13px] text-[#374151]">
+                            <div class="w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-mono font-semibold text-[#111827]">
+                                {{ $veh->LicensePlate }}
+                            </div>
+                            <div class="flex-1 px-3 h-full flex items-center">
+                                <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] bg-[#E4EFE9] text-[#0E4D3C]">
+                                    {{ $vehLabel }}
+                                </span>
+                            </div>
+                        </div>
+                    @endforeach
                 @else
-                    Không có phương tiện đăng ký
+                    <div class="p-4 text-center text-[13px] text-[#6B7280]">
+                        Không có phương tiện đăng ký
+                    </div>
                 @endif
             </div>
         </div>
