@@ -90,8 +90,10 @@
                         <select
                             id="create_notif_building"
                             name="building_id"
+                            onchange="filterNotifFloorsByBuilding()"
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                         >
+                            <option value="" id="create_notif_building_all" class="hidden">Tất cả tòa nhà</option>
                             @foreach ($buildings ?? [] as $b)
                                 <option value="{{ $b->BuildingId }}">{{ $b->BuildingName }}</option>
                             @endforeach
@@ -110,7 +112,9 @@
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                         >
                             @foreach ($floors ?? [] as $fl)
-                                <option value="{{ $fl->FloorId }}">Tầng {{ $fl->FloorNumber }}</option>
+                                <option value="{{ $fl->FloorId }}" data-building-id="{{ $fl->BuildingId }}">
+                                    Tầng {{ $fl->FloorNumber }}{{ $fl->building ? ' · ' . $fl->building->BuildingName : '' }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -174,6 +178,24 @@
 </div>
 
 <script>
+    function filterNotifFloorsByBuilding() {
+        const buildingId = document.getElementById('create_notif_building')?.value || '';
+        const floorSelect = document.getElementById('create_notif_floor');
+        if (!floorSelect) return;
+
+        let firstVisible = null;
+        Array.from(floorSelect.options).forEach(opt => {
+            const match = !buildingId || opt.dataset.buildingId === buildingId;
+            opt.hidden = !match;
+            opt.disabled = !match;
+            if (match && !firstVisible) firstVisible = opt;
+        });
+
+        if (floorSelect.selectedOptions[0]?.hidden && firstVisible) {
+            floorSelect.value = firstVisible.value;
+        }
+    }
+
     function syncCreateNotifScope() {
         const scope = document.getElementById('create_notif_scope')?.value || 'Tòa nhà';
         const toggleWrap = (wrapId, selectId, visible) => {
@@ -183,9 +205,25 @@
             if (sel) sel.disabled = !visible;
         };
 
-        toggleWrap('create_notif_building_wrap', 'create_notif_building', scope === 'Tòa nhà');
+        const showBuilding = scope === 'Tòa nhà' || scope === 'Tầng';
+        toggleWrap('create_notif_building_wrap', 'create_notif_building', showBuilding);
         toggleWrap('create_notif_floor_wrap', 'create_notif_floor', scope === 'Tầng');
         toggleWrap('create_notif_apartment_wrap', 'create_notif_apartment', scope === 'Căn hộ');
+
+        const allOpt = document.getElementById('create_notif_building_all');
+        const buildingSel = document.getElementById('create_notif_building');
+        if (allOpt && buildingSel) {
+            const allowAll = scope === 'Tầng';
+            allOpt.hidden = !allowAll;
+            allOpt.disabled = !allowAll;
+            if (!allowAll && buildingSel.value === '') {
+                const firstReal = Array.from(buildingSel.options).find(o => o.value !== '');
+                if (firstReal) buildingSel.value = firstReal.value;
+            }
+        }
+        if (scope === 'Tầng') {
+            filterNotifFloorsByBuilding();
+        }
     }
 
     function openCreateNotificationModal() {
