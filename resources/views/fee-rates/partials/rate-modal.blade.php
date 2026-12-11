@@ -41,28 +41,6 @@
                 </p>
             </div>
 
-            <!-- Two Tabs: Thêm mới / › Sửa hiện hành -->
-            <div class="px-6 pt-4 pb-1">
-                <div class="flex border border-[#E5E7EB] rounded-[8px] overflow-hidden p-1 bg-[#F8FAF8]">
-                    <button
-                        type="button"
-                        onclick="switchRateTab('create')"
-                        id="rateTabCreate"
-                        class="flex-1 h-[36px] flex items-center justify-center text-[13px] font-medium text-[#6B7280] hover:text-[#111827] rounded-[6px] transition-colors cursor-pointer"
-                    >
-                        Thêm mới
-                    </button>
-                    <button
-                        type="button"
-                        onclick="switchRateTab('edit')"
-                        id="rateTabEdit"
-                        class="flex-1 h-[36px] flex items-center justify-center text-[13px] font-semibold bg-[#0E4D3C] text-white rounded-[6px] transition-colors cursor-pointer"
-                    >
-                        › Sửa hiện hành
-                    </button>
-                </div>
-            </div>
-
             <!-- Modal Form -->
             <form id="editRateForm" method="POST" action="">
                 @csrf
