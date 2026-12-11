@@ -153,6 +153,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/tasks', [TechPortalController::class, 'tasks'])->name('tasks');
         Route::get('/tasks/{id}', [TechPortalController::class, 'taskShow'])->name('tasks.show');
         Route::post('/tasks/{id}/complete', [TechPortalController::class, 'taskComplete'])->name('tasks.complete');
+        Route::post('/tasks/{id}/reply', [TechPortalController::class, 'taskReply'])->name('tasks.reply');
+        Route::post('/tasks/{id}/cancel', [TechPortalController::class, 'taskCancel'])->name('tasks.cancel');
         Route::get('/utilities', [TechPortalController::class, 'utilities'])->name('utilities');
         Route::post('/utilities', [TechPortalController::class, 'utilitiesStore'])->name('utilities.store');
     });

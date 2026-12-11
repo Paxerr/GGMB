@@ -138,6 +138,64 @@
             </div>
         @endif
 
+        <!-- Lịch sử trao đổi & Chat -->
+        <div class="pt-5 border-t border-[#F3F4F6] space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="text-[12px] font-bold text-[#6B7280] uppercase tracking-wider">
+                    Trao đổi &amp; Phản hồi ({{ $task->responses->count() }})
+                </div>
+            </div>
+
+            <div class="space-y-2.5 max-h-[280px] overflow-y-auto pr-1">
+                @forelse ($task->responses as $resp)
+                    @php
+                        $respUser = $resp->respondedBy;
+                        $respRole = match ($respUser?->Role ?? '') {
+                            'MANAGER' => 'Ban quản lý',
+                            'SUPPORT' => 'Hỗ trợ cư dân',
+                            'TECHNICIAN' => 'Kỹ thuật',
+                            'RESIDENT' => 'Cư dân',
+                            default => 'Hệ thống',
+                        };
+                        $isTechMsg = ($respUser?->Role ?? '') === 'TECHNICIAN';
+                    @endphp
+                    <div class="p-3.5 rounded-[12px] border {{ $isTechMsg ? 'bg-[#E4EFE9]/40 border-[#B7D7C8]' : 'bg-[#F8FAF8] border-[#E5E7EB]' }}">
+                        <div class="flex items-center justify-between gap-2 text-[12px] mb-1">
+                            <span class="font-semibold text-[#111827]">
+                                {{ $respUser?->FullName ?? 'Người dùng' }}
+                                <span class="font-normal text-[#6B7280]">· {{ $respRole }}</span>
+                            </span>
+                            <span class="text-[#9CA3AF]">
+                                {{ $resp->CreatedAt ? \Carbon\Carbon::parse($resp->CreatedAt)->format('d/m/Y H:i') : '' }}
+                            </span>
+                        </div>
+                        <div class="text-[13.5px] text-[#374151] whitespace-pre-line">{{ $resp->Content }}</div>
+                    </div>
+                @empty
+                    <div class="p-4 rounded-[12px] bg-[#F8FAF8] border border-[#E5E7EB] text-[13px] text-[#6B7280]">
+                        Chưa có tin nhắn trao đổi nào.
+                    </div>
+                @endforelse
+            </div>
+
+            <form action="{{ route('tech.tasks.reply', $taskId) }}" method="POST" class="flex flex-col sm:flex-row gap-2.5">
+                @csrf
+                <input
+                    type="text"
+                    name="content"
+                    required
+                    placeholder="Nhập tin nhắn trao đổi với cư dân / BQL..."
+                    class="flex-1 h-[40px] px-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none"
+                />
+                <button
+                    type="submit"
+                    class="h-[40px] px-5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer shrink-0"
+                >
+                    Gửi tin nhắn
+                </button>
+            </form>
+        </div>
+
         <!-- Row 3 & 4: Form kết quả & File upload -->
         <form action="{{ route('tech.tasks.complete', $taskId) }}" method="POST" enctype="multipart/form-data" class="pt-5 border-t border-[#F3F4F6] space-y-5">
             @csrf
@@ -166,15 +224,33 @@
             </div>
 
             <!-- Action buttons -->
-            <div class="flex items-center gap-3 pt-4 border-t border-[#F3F4F6]">
-                <a href="{{ route('tech.tasks') }}" class="px-5 py-2.5 border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FBFA] text-[13px] font-semibold rounded-[10px] transition-colors">
-                    Về bàn việc
-                </a>
-                <button type="submit" class="px-6 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[10px] shadow-xs transition-all cursor-pointer">
-                    Gửi kết quả
-                </button>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#F3F4F6]">
+                <div class="flex items-center gap-3">
+                    <a href="{{ route('tech.tasks') }}" class="px-5 py-2.5 border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FBFA] text-[13px] font-semibold rounded-[10px] transition-colors">
+                        Về bàn việc
+                    </a>
+                    <button type="submit" class="px-6 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[10px] shadow-xs transition-all cursor-pointer">
+                        Gửi kết quả (Đã xử lý)
+                    </button>
+                </div>
+                @if (!in_array($task->Status ?? '', ['RESOLVED', 'CLOSED', 'CANCELLED'], true))
+                    <button
+                        type="button"
+                        onclick="if (confirm('Bạn có chắc chắn muốn hủy yêu cầu #{{ $taskId }} không?')) { document.getElementById('techCancelTaskForm').submit(); }"
+                        class="px-5 py-2.5 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px] font-semibold rounded-[10px] transition-colors cursor-pointer"
+                    >
+                        Hủy ticket
+                    </button>
+                @endif
             </div>
         </form>
+
+        @if (!in_array($task->Status ?? '', ['RESOLVED', 'CLOSED', 'CANCELLED'], true))
+            <form id="techCancelTaskForm" action="{{ route('tech.tasks.cancel', $taskId) }}" method="POST" class="hidden">
+                @csrf
+                <input type="hidden" name="reason" value="Kỹ thuật hủy yêu cầu">
+            </form>
+        @endif
     </div>
 </div>
 @endsection
