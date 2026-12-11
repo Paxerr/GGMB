@@ -253,6 +253,8 @@ class ResidentPortalController extends Controller
                 ->get(['InvoiceId', 'BillingPeriod', 'TotalAmount', 'Status'])
             : collect();
 
+        $vehicleTypes = \App\Models\FeeType::parkingTypes();
+
         return view('portal.tickets.index', [
             'user' => $user,
             'apartment' => $activeResidency?->apartment,
@@ -260,6 +262,7 @@ class ResidentPortalController extends Controller
             'myTickets' => $myTickets,
             'apartmentVehicles' => $apartmentVehicles,
             'apartmentInvoices' => $apartmentInvoices,
+            'vehicleTypes' => $vehicleTypes,
         ]);
     }
 

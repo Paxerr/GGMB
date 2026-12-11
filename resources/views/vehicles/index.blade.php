@@ -70,10 +70,9 @@
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả loại xe</option>
-                        <option value="MOTORBIKE" {{ request('vehicle_type') === 'MOTORBIKE' ? 'selected' : '' }}>Xe máy</option>
-                        <option value="CAR" {{ request('vehicle_type') === 'CAR' ? 'selected' : '' }}>Ô tô</option>
-                        <option value="ELECTRIC_BIKE" {{ request('vehicle_type') === 'ELECTRIC_BIKE' ? 'selected' : '' }}>Xe máy điện</option>
-                        <option value="BICYCLE" {{ request('vehicle_type') === 'BICYCLE' ? 'selected' : '' }}>Xe đạp</option>
+                        @foreach ($vehicleTypes ?? ['MOTORBIKE' => 'Xe máy', 'CAR' => 'Ô tô'] as $vKey => $vLabel)
+                            <option value="{{ $vKey }}" {{ request('vehicle_type') === $vKey ? 'selected' : '' }}>{{ $vLabel }}</option>
+                        @endforeach
                     </select>
                 </div>
             </div>
