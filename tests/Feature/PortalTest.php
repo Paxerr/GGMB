@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Apartment;
+use App\Models\ApartmentResident;
 use App\Models\FeeType;
 use App\Models\Notification;
 use App\Models\NotificationRecipient;
@@ -9,6 +11,7 @@ use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketResponse;
 use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -446,5 +449,48 @@ class PortalTest extends TestCase
         // Cư dân khác không thuộc danh sách nhận -> 403
         $this->actingAs($otherResident)->get("/portal/notifications/{$notification->NotificationId}")
             ->assertStatus(403);
+    }
+
+    public function test_resident_portal_displays_all_apartments_floors_and_vehicles_for_multi_apartment_resident(): void
+    {
+        // Gán thêm căn hộ thứ 2 (thuộc Tòa B, khác tầng) và đăng ký xe riêng cho căn thứ 2
+        $secondApartment = Apartment::with('floor.building')
+            ->whereHas('floor', fn ($q) => $q->where('BuildingId', 2))
+            ->firstOrFail();
+
+        ApartmentResident::create([
+            'ApartmentId' => $secondApartment->ApartmentId,
+            'UserId' => $this->resident->UserId,
+            'StartDate' => now()->toDateString(),
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        Vehicle::create([
+            'ApartmentId' => $secondApartment->ApartmentId,
+            'LicensePlate' => '51K-777.88',
+            'VehicleType' => 'CAR',
+            'IsDeleted' => false,
+        ]);
+
+        $secondBuilding = $secondApartment->floor->building->BuildingName;
+        $secondFloor = $secondApartment->floor->FloorNumber;
+
+        // Trang chủ Cổng cư dân hiển thị tòa, tầng, số căn và xe của cả căn 1 lẫn căn 2
+        $dashboardRes = $this->actingAs($this->resident)->get('/portal');
+        $dashboardRes->assertStatus(200);
+        $dashboardRes->assertSee('0101');
+        $dashboardRes->assertSee($secondApartment->ApartmentNumber);
+        $dashboardRes->assertSee($secondBuilding);
+        $dashboardRes->assertSee("Tầng {$secondFloor}");
+        $dashboardRes->assertSee('51K-777.88');
+
+        // Trang Hồ sơ cá nhân hiển thị đầy đủ tòa, tầng, số căn và xe của cả 2 căn
+        $profileRes = $this->actingAs($this->resident)->get('/portal/profile');
+        $profileRes->assertStatus(200);
+        $profileRes->assertSee('Căn 0101');
+        $profileRes->assertSee("Tầng {$secondFloor} · Căn {$secondApartment->ApartmentNumber}");
+        $profileRes->assertSee($secondBuilding);
+        $profileRes->assertSee('51K-777.88');
     }
 }

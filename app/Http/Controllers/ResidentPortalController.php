@@ -65,7 +65,7 @@ class ResidentPortalController extends Controller
             ?? $activeResidencies->first();
 
         $apartment = $activeResidency?->apartment;
-        $activeApartmentIds = $activeResidencies->pluck('ApartmentId')->filter()->unique()->values();
+        $activeApartmentIds = $apartments->pluck('ApartmentId')->filter()->unique()->values();
 
         $unpaidInvoices = $activeApartmentIds->isNotEmpty()
             ? Invoice::whereIn('ApartmentId', $activeApartmentIds)
@@ -91,17 +91,21 @@ class ResidentPortalController extends Controller
             ->take(5)
             ->get();
 
-        $vehicles = $apartment
-            ? Vehicle::where('ApartmentId', $apartment->ApartmentId)
+        $vehicles = $activeApartmentIds->isNotEmpty()
+            ? Vehicle::with('apartment:ApartmentId,ApartmentNumber')
+                ->whereIn('ApartmentId', $activeApartmentIds)
                 ->where('IsDeleted', false)
+                ->orderBy('ApartmentId')
+                ->orderBy('VehicleId')
                 ->get()
             : collect([]);
 
-        $members = $apartment
-            ? ApartmentResident::with('user')
-                ->where('ApartmentId', $apartment->ApartmentId)
+        $members = $activeApartmentIds->isNotEmpty()
+            ? ApartmentResident::with(['user', 'apartment:ApartmentId,ApartmentNumber'])
+                ->whereIn('ApartmentId', $activeApartmentIds)
                 ->where('Status', 'ACTIVE')
                 ->where('IsDeleted', false)
+                ->orderBy('ApartmentId')
                 ->get()
             : collect([]);
 
@@ -154,6 +158,7 @@ class ResidentPortalController extends Controller
             'user' => $user,
             'apartment' => $apartment,
             'apartments' => $apartments,
+            'activeResidencies' => $activeResidencies,
             'unpaidTotal' => $unpaidTotal,
             'unpaidInvoices' => $unpaidInvoices,
             'openTicketsCount' => $openTickets->count(),
@@ -529,21 +534,39 @@ class ResidentPortalController extends Controller
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::with([
+        $activeResidencies = ApartmentResident::with([
             'apartment.floor.building',
-            'apartment.vehicles' => fn ($q) => $q->where('IsDeleted', false),
+            'apartment.vehicles' => fn ($q) => $q->where('IsDeleted', false)->orderBy('VehicleId'),
             'apartment.residents' => fn ($q) => $q->where('Status', 'ACTIVE')->where('IsDeleted', false),
         ])
             ->where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
             ->where('IsDeleted', false)
-            ->first();
+            ->orderBy('ApartmentId')
+            ->get()
+            ->filter(fn (ApartmentResident $res) => $res->apartment !== null)
+            ->values();
+
+        $apartments = $activeResidencies->pluck('apartment')->filter()->values();
+        $activeApartmentIds = $apartments->pluck('ApartmentId')->filter()->unique()->values();
+        $activeResidency = $activeResidencies->first();
+
+        $vehicles = $activeApartmentIds->isNotEmpty()
+            ? Vehicle::with('apartment:ApartmentId,ApartmentNumber')
+                ->whereIn('ApartmentId', $activeApartmentIds)
+                ->where('IsDeleted', false)
+                ->orderBy('ApartmentId')
+                ->orderBy('VehicleId')
+                ->get()
+            : collect([]);
 
         return view('portal.profile', [
             'user' => $user,
             'activeResidency' => $activeResidency,
+            'activeResidencies' => $activeResidencies,
             'apartment' => $activeResidency?->apartment,
-            'vehicles' => $activeResidency?->apartment?->vehicles ?? collect([]),
+            'apartments' => $apartments,
+            'vehicles' => $vehicles,
         ]);
     }
 

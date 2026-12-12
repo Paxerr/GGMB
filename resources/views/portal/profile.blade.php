@@ -6,16 +6,13 @@
 
 @section('content')
 @php
-    $aptNum = $apartment?->ApartmentNumber ?? '—';
-    $buildingName = $apartment?->floor?->building?->BuildingName ?? 'Chưa gán tòa';
-    $floorNum = $apartment?->floor?->FloorNumber ?? '—';
+    $residenciesList = isset($activeResidencies) && $activeResidencies->isNotEmpty()
+        ? $activeResidencies
+        : (isset($activeResidency) && $activeResidency?->apartment ? collect([$activeResidency]) : collect([]));
     $nameParts = preg_split('/\s+/u', trim((string) $user->FullName), -1, PREG_SPLIT_NO_EMPTY);
     $initials = count($nameParts) > 1
         ? mb_strtoupper(mb_substr($nameParts[0], 0, 1).mb_substr($nameParts[count($nameParts) - 1], 0, 1))
         : mb_strtoupper(mb_substr((string) $user->FullName, 0, 2));
-    $startDate = isset($activeResidency) && $activeResidency?->StartDate
-        ? \Carbon\Carbon::parse($activeResidency->StartDate)->format('d/m/Y')
-        : '—';
 @endphp
 
 <div class="space-y-8 sm:space-y-10">
@@ -100,21 +97,40 @@
 
             <!-- Cư trú hiện tại -->
             <div class="p-5 rounded-[12px] bg-[#F8FAF8] border border-[#E5E7EB]/60">
-                <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">
-                    Cư trú hiện tại
-                </div>
-                <div class="text-[13.5px] text-[#111827] mt-1.5 space-y-1.5">
-                    @if ($apartment)
-                        <div class="font-bold text-[#0E4D3C]">{{ $buildingName }} · Tầng {{ $floorNum }} · Căn {{ $aptNum }}</div>
-                        <div class="text-[12px] text-[#6B7280]">Từ {{ $startDate }} · Đang cư trú</div>
-                        @if ($vehicles->isNotEmpty())
-                            <div class="text-[12px] text-[#374151]">
-                                Xe: {{ $vehicles->pluck('LicensePlate')->join(', ') }}
-                            </div>
-                        @endif
-                    @else
-                        <div class="font-medium text-[#6B7280]">Chưa gán căn hộ</div>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="text-[11.5px] font-semibold text-[#6B7280] uppercase tracking-wider">
+                        Cư trú hiện tại
+                    </div>
+                    @if ($residenciesList->count() > 1)
+                        <span class="px-2 py-0.5 rounded-full bg-[#E4EFE9] text-[#0E4D3C] text-[10.5px] font-bold">
+                            {{ $residenciesList->count() }} căn
+                        </span>
                     @endif
+                </div>
+                <div class="text-[13.5px] text-[#111827] mt-2 space-y-3">
+                    @forelse ($residenciesList as $resItem)
+                        @php
+                            $resApt = $resItem->apartment;
+                            $resBuilding = $resApt?->floor?->building?->BuildingName ?? 'Chưa gán tòa';
+                            $resFloor = $resApt?->floor?->FloorNumber ?? '—';
+                            $resAptNum = $resApt?->ApartmentNumber ?? '—';
+                            $resStart = $resItem->StartDate
+                                ? \Carbon\Carbon::parse($resItem->StartDate)->format('d/m/Y')
+                                : '—';
+                            $resVehicles = $resApt?->vehicles ?? collect([]);
+                        @endphp
+                        <div class="{{ !$loop->first ? 'pt-3 border-t border-[#E5E7EB]/80' : '' }} space-y-1">
+                            <div class="font-bold text-[#0E4D3C]">{{ $resBuilding }} · Tầng {{ $resFloor }} · Căn {{ $resAptNum }}</div>
+                            <div class="text-[12px] text-[#6B7280]">Từ {{ $resStart }} · Đang cư trú</div>
+                            @if ($resVehicles->isNotEmpty())
+                                <div class="text-[12px] text-[#374151]">
+                                    Xe: <span class="font-mono font-medium">{{ $resVehicles->pluck('LicensePlate')->join(', ') }}</span>
+                                </div>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="font-medium text-[#6B7280]">Chưa gán căn hộ</div>
+                    @endforelse
                 </div>
             </div>
         </div>
