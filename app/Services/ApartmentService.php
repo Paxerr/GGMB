@@ -79,7 +79,14 @@ class ApartmentService
         }
 
         if (! empty($filters['status'])) {
-            $query->where('Status', (string) $filters['status']);
+            $status = strtoupper(trim((string) $filters['status']));
+            if (in_array($status, ['VACANT', 'AVAILABLE'], true)) {
+                $query->whereIn('Status', ['VACANT', 'AVAILABLE']);
+            } elseif (in_array($status, ['SUSPENDED', 'INACTIVE'], true)) {
+                $query->whereIn('Status', ['SUSPENDED', 'INACTIVE']);
+            } else {
+                $query->where('Status', $status);
+            }
         }
 
         if (! empty($filters['keyword'])) {
@@ -96,7 +103,7 @@ class ApartmentService
     /**
      * Tìm căn hộ kèm các quan hệ cần thiết để mở Drawer hoặc Modal.
      *
-     * @param  array<int, string>  $relations
+     * @param  array<int|string, mixed>  $relations
      */
     public function findWithRelations(?int $apartmentId, array $relations): ?Apartment
     {
@@ -114,6 +121,10 @@ class ApartmentService
      */
     public function createApartment(ApartmentDTO $dto): Apartment
     {
+        if ($dto->status === 'OCCUPIED') {
+            throw new BusinessException('Căn hộ mới tạo chưa có cư dân đang cư trú, không thể đặt trạng thái Đang ở.');
+        }
+
         $trashed = Apartment::onlyTrashed()
             ->where('FloorId', $dto->floorId)
             ->where('ApartmentNumber', $dto->apartmentNumber)
@@ -157,10 +168,17 @@ class ApartmentService
                 }
             }
 
-            $this->ensureCanLeaveOccupiedStatus($apartment, $dto->status);
-            $this->ensureCanEnterOccupiedStatus($apartment, $dto->status);
+            $targetStatus = $dto->status;
+            if ($addResidentUserId && in_array($targetStatus, ['VACANT', 'AVAILABLE'], true)) {
+                $targetStatus = 'OCCUPIED';
+            }
 
-            $apartment->update($dto->toModelArray());
+            $this->ensureCanLeaveOccupiedStatus($apartment, $targetStatus);
+            $this->ensureCanEnterOccupiedStatus($apartment, $targetStatus);
+
+            $data = $dto->toModelArray();
+            $data['Status'] = $targetStatus;
+            $apartment->update($data);
             Cache::forget('dashboard_stats');
 
             return $apartment;
@@ -182,7 +200,10 @@ class ApartmentService
                         'EndDate' => now()->toDateString(),
                     ]);
 
-                \App\Models\Vehicle::where('ApartmentId', $apartment->ApartmentId)->delete();
+                $apartment->vehicles()
+                    ->where('IsDeleted', false)
+                    ->get()
+                    ->each(fn (Vehicle $vehicle) => $vehicle->delete());
 
                 $this->ensureCanLeaveOccupiedStatus($apartment, $newStatus);
                 $apartment->update(['Status' => $newStatus]);
@@ -210,12 +231,23 @@ class ApartmentService
 
         $residentName = $resident->user?->FullName ?? "Cư dân #{$resident->UserId}";
 
-        DB::transaction(function () use ($resident): void {
+        DB::transaction(function () use ($apartment, $resident): void {
             $resident->update([
                 'Status' => 'INACTIVE',
                 'EndDate' => now()->toDateString(),
             ]);
             $resident->delete();
+
+            if ($apartment->Status === 'OCCUPIED') {
+                $hasRemainingActiveResidents = $apartment->residents()
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->exists();
+
+                if (! $hasRemainingActiveResidents) {
+                    $apartment->update(['Status' => 'VACANT']);
+                }
+            }
         });
 
         Cache::forget('dashboard_stats');
@@ -290,5 +322,21 @@ class ApartmentService
         if (! $hasActiveResidents) {
             throw new BusinessException("Căn hộ {$apartment->ApartmentNumber} chưa có cư dân đang cư trú, không thể chuyển sang trạng thái Đang ở.");
         }
+    }
+
+    /**
+     * Chuyển kỳ chỉ số MM/YYYY (hoặc YYYY-MM) sang khóa số YYYYMM để tìm kỳ mới nhất chính xác.
+     */
+    public static function billingPeriodSortKey(?string $period): int
+    {
+        $raw = trim((string) $period);
+        if (preg_match('/^(\d{1,2})\/(\d{4})$/', $raw, $m) === 1) {
+            return ((int) $m[2] * 100) + (int) $m[1];
+        }
+        if (preg_match('/^(\d{4})-(\d{1,2})$/', $raw, $m) === 1) {
+            return ((int) $m[1] * 100) + (int) $m[2];
+        }
+
+        return 0;
     }
 }

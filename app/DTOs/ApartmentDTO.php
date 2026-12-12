@@ -26,14 +26,18 @@ readonly class ApartmentDTO
         );
     }
 
-    public static function fromUpdateRequest(UpdateApartmentRequest $request, int $existingFloorId): self
+    public static function fromUpdateRequest(UpdateApartmentRequest $request, int $existingFloorId, ?float $existingArea = null): self
     {
+        $area = $request->has('Area')
+            ? ($request->filled('Area') ? (float) $request->validated('Area') : null)
+            : $existingArea;
+
         return new self(
             floorId: $existingFloorId,
             apartmentNumber: trim((string) $request->validated('ApartmentNumber')),
             status: (string) $request->validated('Status'),
             description: $request->filled('Description') ? trim((string) $request->validated('Description')) : null,
-            area: $request->filled('Area') ? (float) $request->validated('Area') : null,
+            area: $area,
         );
     }
 

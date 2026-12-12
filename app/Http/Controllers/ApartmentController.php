@@ -38,12 +38,22 @@ class ApartmentController extends Controller
 
         $selectedApartment = $this->apartmentService->findWithRelations(
             $request->filled('selected_id') ? (int) $request->query('selected_id') : null,
-            ['floor.building', 'residents.user', 'vehicles', 'meterReadings.feeType', 'invoices']
+            [
+                'floor.building',
+                'residents' => fn ($q) => $q->where('IsDeleted', false)->with('user'),
+                'vehicles' => fn ($q) => $q->where('IsDeleted', false),
+                'meterReadings.feeType',
+                'invoices',
+            ]
         );
 
         $editApartment = $this->apartmentService->findWithRelations(
             $request->filled('edit_id') ? (int) $request->query('edit_id') : null,
-            ['floor.building', 'residents.user', 'vehicles']
+            [
+                'floor.building',
+                'residents' => fn ($q) => $q->where('IsDeleted', false)->with('user'),
+                'vehicles' => fn ($q) => $q->where('IsDeleted', false),
+            ]
         );
 
         $statusApartment = $this->apartmentService->findWithRelations(
@@ -120,8 +130,8 @@ class ApartmentController extends Controller
     {
         $apartment->loadMissing([
             'floor.building',
-            'residents.user',
-            'vehicles',
+            'residents' => fn ($q) => $q->where('IsDeleted', false)->with('user'),
+            'vehicles' => fn ($q) => $q->where('IsDeleted', false),
         ]);
 
         return view('apartments.edit', [
@@ -140,7 +150,11 @@ class ApartmentController extends Controller
 
         $apartment = $this->apartmentService->updateApartment(
             $apartment,
-            ApartmentDTO::fromUpdateRequest($request, $apartment->FloorId),
+            ApartmentDTO::fromUpdateRequest(
+                $request,
+                $apartment->FloorId,
+                $apartment->Area !== null ? (float) $apartment->Area : null
+            ),
             $addResidentUserId
         );
         $message = "Đã cập nhật căn hộ {$apartment->ApartmentNumber} thành công.";

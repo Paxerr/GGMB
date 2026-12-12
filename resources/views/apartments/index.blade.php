@@ -244,6 +244,7 @@
         foreach ($apt->residents as $res) {
             $residentsList[] = [
                 'id' => $res->ApartmentResidentId,
+                'userId' => $res->UserId,
                 'name' => $res->user->FullName ?? '—',
                 'startDate' => $res->StartDate ? \Carbon\Carbon::parse($res->StartDate)->format('d/m/Y') : '—',
                 'status' => $res->Status ?? 'ACTIVE',
@@ -261,23 +262,33 @@
             ];
         }
 
-        $meterParts = [];
         $meterPeriod = '—';
+        $electricMeter = null;
+        $waterMeter = null;
         if ($apt->meterReadings->isNotEmpty()) {
-            $latestPeriod = $apt->meterReadings->sortByDesc('BillingPeriod')->first()?->BillingPeriod;
+            $latestPeriod = $apt->meterReadings
+                ->sortByDesc(fn ($m) => \App\Services\ApartmentService::billingPeriodSortKey($m->BillingPeriod))
+                ->first()?->BillingPeriod;
             $meterPeriod = $latestPeriod ?? '—';
             $periodReadings = $latestPeriod ? $apt->meterReadings->where('BillingPeriod', $latestPeriod) : $apt->meterReadings;
 
             $elec = $periodReadings->first(fn ($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'điện'));
             $water = $periodReadings->first(fn ($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'nước'));
             if ($elec) {
-                $meterParts[] = 'Điện: '.(int) $elec->PreviousReading.' → '.(int) $elec->CurrentReading.' = '.(int) $elec->Consumption;
+                $electricMeter = [
+                    'prev' => (int) $elec->PreviousReading,
+                    'curr' => (int) $elec->CurrentReading,
+                    'consumption' => (int) $elec->Consumption,
+                ];
             }
             if ($water) {
-                $meterParts[] = 'Nước: '.(int) $water->PreviousReading.' → '.(int) $water->CurrentReading.' = '.(int) $water->Consumption;
+                $waterMeter = [
+                    'prev' => (int) $water->PreviousReading,
+                    'curr' => (int) $water->CurrentReading,
+                    'consumption' => (int) $water->Consumption,
+                ];
             }
         }
-        $meterSummary = count($meterParts) > 0 ? implode(' / ', $meterParts) : 'Chưa có chỉ số điện/nước.';
 
         $unpaid = $apt->invoices->whereIn('Status', ['UNPAID', 'OVERDUE']);
         if ($unpaid->isNotEmpty()) {
@@ -302,7 +313,8 @@
             'residents' => $residentsList,
             'vehicles' => $vehiclesList,
             'meterPeriod' => $meterPeriod,
-            'meterSummary' => $meterSummary,
+            'electricMeter' => $electricMeter,
+            'waterMeter' => $waterMeter,
             'debtNote' => $debtNote,
             'hasDebt' => $unpaid->isNotEmpty(),
             'auditInfo' => 'CreatedAt: '.($apt->CreatedAt ?? '—').' · UpdatedAt: '.($apt->UpdatedAt ?? '—').' · IsDeleted: '.(! empty($apt->IsDeleted) ? 'TRUE' : 'FALSE'),
@@ -312,6 +324,15 @@
 
 <script>
     window.apartmentsMap = @json($apartmentsJson);
+
+    function escapeAptDrawerHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     function openApartmentDrawer(apartmentId) {
         const data = window.apartmentsMap ? window.apartmentsMap[apartmentId] : null;
@@ -333,10 +354,10 @@
             resContainer.innerHTML = data.residents.map(r => `
                 <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[44px] items-center text-[13px] text-[#374151]">
                     <div class="w-[260px] min-w-[260px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827]">
-                        ${r.name || '—'}
+                        ${escapeAptDrawerHtml(r.name || '—')}
                     </div>
                     <div class="w-[190px] min-w-[190px] px-3 border-r border-[#E5E7EB] h-full flex items-center text-[#6B7280]">
-                        ${r.startDate || '—'}
+                        ${escapeAptDrawerHtml(r.startDate || '—')}
                     </div>
                     <div class="flex-1 px-3 h-full flex items-center">
                         <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] ${r.status === 'ACTIVE' ? 'bg-[#E4EFE9] text-[#0E4D3C]' : 'bg-gray-100 text-[#6B7280]'}">

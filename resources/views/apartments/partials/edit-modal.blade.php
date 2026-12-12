@@ -177,6 +177,7 @@
                         <select
                             id="editModalAddResident"
                             name="AddResidentUserId"
+                            onchange="if (this.value) { const st = document.getElementById('editModalStatus'); if (st && st.value === 'VACANT') { st.value = 'OCCUPIED'; } }"
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
                         >
                             <option value="">— Không thêm cư dân mới —</option>
@@ -187,7 +188,7 @@
                             @endforeach
                         </select>
                         <p class="mt-1 text-[11.5px] text-[#6B7280]">
-                            Có thể chọn cư dân và chuyển trạng thái sang <strong>Đang ở (OCCUPIED)</strong> cùng lúc.
+                            Khi chọn thêm cư dân cho căn hộ trống, trạng thái sẽ tự động chuyển sang <strong>Đang ở (OCCUPIED)</strong>.
                         </p>
                     </div>
                 </div>
@@ -286,13 +287,22 @@
 </div>
 
 <script>
+    function escapeEditAptHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function openEditApartmentModal(apartmentId) {
         const data = window.apartmentsMap ? window.apartmentsMap[apartmentId] : null;
         if (!data) return;
 
         const form = document.getElementById('editApartmentForm');
         if (form) {
-            form.action = `/apartments/${apartmentId}`;
+            form.setAttribute('action', `/apartments/${apartmentId}`);
         }
 
         const title = document.getElementById('editModalApartmentTitle');
@@ -304,11 +314,35 @@
         const aptInput = document.getElementById('editModalApartmentNumber');
         if (aptInput) aptInput.value = data.ApartmentNumber;
 
+        const areaInput = document.getElementById('editModalArea');
+        if (areaInput) {
+            areaInput.value = (data.Area !== null && data.Area !== undefined && data.Area !== '') ? data.Area : '';
+        }
+
+        const normalizedStatus = data.Status === 'AVAILABLE'
+            ? 'VACANT'
+            : (data.Status === 'INACTIVE' ? 'SUSPENDED' : data.Status);
         const statusSelect = document.getElementById('editModalStatus');
-        if (statusSelect) statusSelect.value = data.Status;
+        if (statusSelect) statusSelect.value = normalizedStatus;
 
         const descTextarea = document.getElementById('editModalDescription');
         if (descTextarea) descTextarea.value = data.Description || '';
+
+        const activeUserIds = new Set(
+            (data.residents || [])
+                .filter(r => r.status === 'ACTIVE' && r.userId)
+                .map(r => String(r.userId))
+        );
+        const addResidentSelect = document.getElementById('editModalAddResident');
+        if (addResidentSelect) {
+            addResidentSelect.value = '';
+            Array.from(addResidentSelect.options).forEach(opt => {
+                if (!opt.value) return;
+                const exists = activeUserIds.has(String(opt.value));
+                opt.hidden = exists;
+                opt.disabled = exists;
+            });
+        }
 
         const resList = document.getElementById('editModalResidentsList');
         if (resList) {
@@ -316,18 +350,18 @@
                 resList.innerHTML = data.residents.map(r => `
                     <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
                         <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
-                            ${r.name || '—'}
+                            ${escapeEditAptHtml(r.name || '—')}
                         </div>
                         <div class="w-[150px] min-w-[150px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                            ${r.startDate || '—'}
+                            ${escapeEditAptHtml(r.startDate || '—')}
                         </div>
                         <div class="w-[130px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
                             <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[4px] ${r.status === 'ACTIVE' ? 'bg-[#e6f5ec] text-[#16734b]' : 'bg-gray-100 text-[#52697c]'}">
-                                ${r.status || 'ACTIVE'}
+                                ${escapeEditAptHtml(r.status || 'ACTIVE')}
                             </span>
                         </div>
                         <div class="flex-1 px-3 h-full flex items-center">
-                            <button type="button" onclick="removeApartmentResident(${apartmentId}, ${r.id}, this)" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
+                            <button type="button" onclick="removeApartmentResident(${apartmentId}, ${Number(r.id)}, this)" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
                                 Khai trừ
                             </button>
                         </div>
@@ -348,16 +382,16 @@
                 vehList.innerHTML = data.vehicles.map(v => `
                     <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
                         <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
-                            ${v.plate}
+                            ${escapeEditAptHtml(v.plate)}
                         </div>
                         <div class="w-[150px] min-w-[150px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                            ${v.createdAt || '—'}
+                            ${escapeEditAptHtml(v.createdAt || '—')}
                         </div>
                         <div class="w-[130px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                            ${v.typeLabel || v.type}
+                            ${escapeEditAptHtml(v.typeLabel || v.type)}
                         </div>
                         <div class="flex-1 px-3 h-full flex items-center">
-                            <button type="button" onclick="removeApartmentVehicle(${apartmentId}, ${v.id}, this)" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
+                            <button type="button" onclick="removeApartmentVehicle(${apartmentId}, ${Number(v.id)}, this)" class="text-xs text-[#c53030] hover:underline font-semibold cursor-pointer">
                                 Khai trừ
                             </button>
                         </div>
