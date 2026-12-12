@@ -57,6 +57,8 @@ class ResidentPortalController extends Controller
             ->where('IsDeleted', false)
             ->get();
 
+        $apartments = $activeResidencies->pluck('apartment')->filter()->values();
+
         $requestedAptId = $request->filled('apartment_id') ? (int) $request->query('apartment_id') : null;
         $activeResidency = ($requestedAptId ? $activeResidencies->firstWhere('ApartmentId', $requestedAptId) : null)
             ?? $activeResidencies->first();
@@ -139,6 +141,7 @@ class ResidentPortalController extends Controller
         return view('portal.dashboard', [
             'user' => $user,
             'apartment' => $apartment,
+            'apartments' => $apartments,
             'unpaidTotal' => $unpaidTotal,
             'unpaidInvoices' => $unpaidInvoices,
             'openTicketsCount' => $openTickets->count(),
