@@ -58,6 +58,25 @@ class PortalTest extends TestCase
         $response->assertSee('Yêu cầu hỗ trợ');
         $response->assertSee('Danh sách yêu cầu của tôi');
         $response->assertSee('Gửi yêu cầu mới');
+
+        $assignedTicket = Ticket::create([
+            'CreatedByUserId' => $this->resident->UserId,
+            'ApartmentId' => 1,
+            'Subject' => 'Phiếu đã giao đang xử lý',
+            'Description' => 'Kiểm tra gom nhóm ASSIGNED vào PROCESSING.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'ASSIGNED',
+            'CreatedAt' => now(),
+            'IsDeleted' => false,
+        ]);
+
+        $this->actingAs($this->resident)->get('/portal/tickets?status=WAITING')
+            ->assertStatus(200)
+            ->assertDontSee($assignedTicket->Subject);
+
+        $this->actingAs($this->resident)->get('/portal/tickets?status=PROCESSING')
+            ->assertStatus(200)
+            ->assertSee($assignedTicket->Subject);
     }
 
     public function test_resident_portal_ticket_store(): void

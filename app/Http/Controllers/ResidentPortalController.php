@@ -8,6 +8,7 @@ use App\Http\Requests\Portal\ReplyPortalTicketRequest;
 use App\Http\Requests\Portal\StorePortalTicketRequest;
 use App\Http\Requests\Portal\UpdatePortalProfileRequest;
 use App\Models\ApartmentResident;
+use App\Models\FeeType;
 use App\Models\Invoice;
 use App\Models\MeterReading;
 use App\Models\NotificationRecipient;
@@ -296,8 +297,8 @@ class ResidentPortalController extends Controller
         }
 
         if ($filterStatus !== '' && in_array($filterStatus, ['WAITING', 'ASSIGNED', 'PROCESSING', 'RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
-            if ($filterStatus === 'WAITING') {
-                $myTicketsQuery->whereIn('Status', ['WAITING', 'ASSIGNED']);
+            if ($filterStatus === 'PROCESSING') {
+                $myTicketsQuery->whereIn('Status', ['ASSIGNED', 'PROCESSING']);
             } elseif ($filterStatus === 'RESOLVED') {
                 $myTicketsQuery->whereIn('Status', ['RESOLVED', 'CLOSED']);
             } else {
@@ -310,7 +311,7 @@ class ResidentPortalController extends Controller
         $apartmentId = $activeResidency?->ApartmentId;
 
         $apartmentVehicles = $activeApartmentIds->isNotEmpty()
-            ? \App\Models\Vehicle::whereIn('ApartmentId', $activeApartmentIds)
+            ? Vehicle::whereIn('ApartmentId', $activeApartmentIds)
                 ->where('IsDeleted', false)
                 ->orderBy('VehicleId')
                 ->get(['VehicleId', 'ApartmentId', 'LicensePlate', 'VehicleType'])
@@ -324,7 +325,7 @@ class ResidentPortalController extends Controller
                 ->get(['InvoiceId', 'ApartmentId', 'BillingPeriod', 'TotalAmount', 'Status'])
             : collect();
 
-        $vehicleTypes = \App\Models\FeeType::parkingTypes();
+        $vehicleTypes = FeeType::parkingTypes();
 
         return view('portal.tickets.index', [
             'user' => $user,
