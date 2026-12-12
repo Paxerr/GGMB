@@ -253,8 +253,13 @@ class ResidentPortalController extends Controller
         $activeResidency = $activeResidencies->first();
 
         $myTickets = Ticket::with(['assignment.assignedTo', 'responses', 'apartment'])
-            ->where('CreatedByUserId', $user->UserId)
             ->where('IsDeleted', false)
+            ->where(function ($q) use ($user, $activeApartmentIds): void {
+                $q->where('CreatedByUserId', $user->UserId);
+                if ($activeApartmentIds->isNotEmpty()) {
+                    $q->orWhereIn('ApartmentId', $activeApartmentIds);
+                }
+            })
             ->orderByDesc('TicketId')
             ->get();
 
