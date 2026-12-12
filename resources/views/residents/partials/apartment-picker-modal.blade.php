@@ -240,15 +240,22 @@
             inputEl.dispatchEvent(new Event('change', { bubbles: true }));
         }
         if (displayEl) {
-            const text = labels.length > 0 ? labels.join(', ') : defaultLabel;
+            const shortLabels = labels.map(l => l.split('·')[0].trim());
+            const text = shortLabels.length > 0 ? shortLabels.join(', ') : defaultLabel;
             if (displayEl.tagName === 'INPUT' || displayEl.tagName === 'TEXTAREA') {
                 displayEl.value = text;
+            } else if (shortLabels.length > 0) {
+                displayEl.innerHTML = shortLabels
+                    .map(code => `<span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-[#E4EFE9] text-[#0E4D3C] mr-1 mb-1">${code}</span>`)
+                    .join('');
+                displayEl.classList.remove('truncate');
+                displayEl.classList.add('flex', 'flex-wrap', 'items-center', 'py-1');
             } else {
-                displayEl.textContent = text;
+                displayEl.textContent = defaultLabel;
             }
-            displayEl.classList.toggle('text-[#9CA3AF]', labels.length === 0);
-            displayEl.classList.toggle('text-[#111827]', labels.length > 0);
-            displayEl.classList.toggle('font-semibold', labels.length > 0);
+            displayEl.classList.toggle('text-[#9CA3AF]', shortLabels.length === 0);
+            displayEl.classList.toggle('text-[#111827]', shortLabels.length > 0);
+            displayEl.classList.toggle('font-semibold', shortLabels.length > 0);
         }
         window.closeApartmentPickerModal();
     };
