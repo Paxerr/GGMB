@@ -162,10 +162,6 @@
         document.getElementById('drawerApartment').textContent = residentData.apartmentNumber && residentData.apartmentNumber !== '—'
             ? `Căn ${residentData.apartmentNumber}`
             : 'Chưa gán căn hộ';
-        document.getElementById('drawerLocation').textContent =
-            (residentData.buildingName && residentData.buildingName !== '—')
-                ? `${residentData.buildingName} · Tầng ${residentData.floorNumber || '—'}`
-                : '—';
         document.getElementById('drawerStartDate').textContent = residentData.startDate || '—';
         document.getElementById('drawerEndDate').textContent = residentData.endDate || 'Chưa kết thúc';
 
