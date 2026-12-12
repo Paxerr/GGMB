@@ -499,17 +499,10 @@
 
         document.querySelectorAll('[data-invoice-tab]').forEach(tab => {
             const tabId = Number(tab.getAttribute('data-invoice-tab'));
-            const oldDot = tab.querySelector('[data-active-dot]');
-            if (oldDot) oldDot.remove();
-
             if (tabId === Number(id)) {
-                tab.className = 'px-4 py-2 rounded-[10px] border border-[#0E4D3C] bg-[#E4EFE9] text-[#0E4D3C] font-bold text-[13px] shadow-2xs transition-all cursor-pointer flex items-center gap-2';
-                const dot = document.createElement('span');
-                dot.className = 'w-1.5 h-1.5 rounded-full bg-[#0E4D3C]';
-                dot.setAttribute('data-active-dot', '');
-                tab.appendChild(dot);
+                tab.className = 'cursor-pointer transition-colors bg-[#E4EFE9]/60 font-semibold';
             } else {
-                tab.className = 'px-4 py-2 rounded-[10px] border border-transparent bg-white text-[#6B7280] hover:text-[#111827] hover:border-[#E5E7EB] font-medium text-[13px] transition-all cursor-pointer flex items-center gap-2';
+                tab.className = 'cursor-pointer transition-colors hover:bg-[#F9FAFB]';
             }
         });
     }
