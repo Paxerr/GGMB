@@ -170,7 +170,10 @@
         const listEl = document.getElementById('statusResidentLeaveApartmentsList');
         if (!listEl) return;
 
-        const aptIds = Array.isArray(residentData.apartmentIds) ? residentData.apartmentIds : [];
+        const rawIds = residentData.apartmentIds ?? residentData.apartmentId ?? '';
+        const aptIds = Array.isArray(rawIds)
+            ? rawIds.map(v => Number(v)).filter(Boolean)
+            : String(rawIds).split(',').map(s => Number(s.trim())).filter(Boolean);
         const aptNums = String(residentData.apartmentNumber || '')
             .split(',')
             .map(s => s.trim())
