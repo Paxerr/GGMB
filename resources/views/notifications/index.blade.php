@@ -99,7 +99,7 @@
                     {{ $notif->title }}
                 </div>
                 <div class="w-[140px] min-w-[110px]">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
+                    <span title="{{ $notif->scope_detail ?? '' }}" class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
                         {{ $notif->scope }}
                     </span>
                 </div>
@@ -156,7 +156,7 @@
             Hiển thị {{ count($notifications) }} thông báo
         </div>
 
-        @include('layouts.partials.pagination')
+        @include('layouts.partials.pagination', ['paginator' => $notifications])
     </div>
 </div>
 

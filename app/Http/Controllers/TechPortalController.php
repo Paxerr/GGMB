@@ -45,18 +45,24 @@ class TechPortalController extends Controller
     public function tasks(): View
     {
         $tech = $this->getCurrentTech();
+        $statusFilter = strtoupper(trim((string) request('status', '')));
 
-        $query = Ticket::whereHas('assignment', function ($q) use ($tech): void {
+        $baseQuery = Ticket::whereHas('assignment', function ($q) use ($tech): void {
             $q->where('AssignedToUserId', $tech->UserId);
         })
             ->with(['creator', 'apartment.floor.building', 'assignment.assignedTo'])
             ->where('IsDeleted', false);
 
-        $tasks = $query->orderByDesc('TicketId')->get();
+        $allTasks = (clone $baseQuery)->get();
+        $processingCount = $allTasks->where('Status', 'PROCESSING')->count();
+        $assignedCount = $allTasks->where('Status', 'ASSIGNED')->count();
+        $resolvedCount = $allTasks->whereIn('Status', ['RESOLVED', 'CLOSED'])->count();
 
-        $processingCount = $tasks->where('Status', 'PROCESSING')->count();
-        $assignedCount = $tasks->where('Status', 'ASSIGNED')->count();
-        $resolvedCount = $tasks->whereIn('Status', ['RESOLVED', 'CLOSED'])->count();
+        if ($statusFilter !== '' && in_array($statusFilter, ['WAITING', 'ASSIGNED', 'PROCESSING', 'RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
+            $baseQuery->where('Status', $statusFilter);
+        }
+
+        $tasks = $baseQuery->orderByDesc('TicketId')->get();
 
         return view('tech.tasks.index', [
             'tasks' => $tasks,
@@ -72,9 +78,14 @@ class TechPortalController extends Controller
      */
     public function taskShow(string|int $id): View
     {
+        $tech = $this->getCurrentTech();
         $task = Ticket::with(['creator', 'apartment.floor.building', 'assignment.assignedTo', 'responses.respondedBy', 'attachments'])
             ->where('IsDeleted', false)
             ->findOrFail((int) $id);
+
+        if ($tech->Role === 'TECHNICIAN' && (int) ($task->assignment?->AssignedToUserId ?? 0) !== (int) $tech->UserId) {
+            abort(403);
+        }
 
         return view('tech.tasks.show', [
             'id' => $id,
@@ -89,6 +100,17 @@ class TechPortalController extends Controller
     {
         $tech = $this->getCurrentTech();
         $ticket = Ticket::where('IsDeleted', false)->findOrFail((int) $id);
+
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể cập nhật kết quả cho phiếu đã đóng hoặc đã hủy.',
+                ], 422);
+            }
+
+            return back()->with('error', 'Không thể cập nhật kết quả cho phiếu đã đóng hoặc đã hủy.');
+        }
 
         $dto = TechTaskDTO::fromRequest($request, $ticket->TicketId, $tech->UserId);
 
