@@ -37,6 +37,53 @@
             || request()->filled('creator_id')
             || request()->filled('assignee_id')
             || request()->filled('apartment_id');
+
+        $ticketsMap = [];
+        $allTickets = collect($columns)->flatMap(fn ($col) => $col['items'] ?? [])->sortByDesc('id')->values();
+        $activeStatusRaw = strtoupper(trim((string) request('status', '')));
+        $activeStatuses = array_values(array_filter(array_map('trim', explode(',', $activeStatusRaw))));
+        $displayTickets = !empty($activeStatuses)
+            ? $allTickets->whereIn('status', $activeStatuses)->values()
+            : $allTickets;
+
+        $statusGroups = [
+            [
+                'key' => 'WAITING',
+                'statuses' => ['WAITING'],
+                'label' => 'Chờ xử lý',
+                'dot' => 'bg-amber-500',
+                'count' => $allTickets->where('status', 'WAITING')->count(),
+            ],
+            [
+                'key' => 'ASSIGNED,PROCESSING',
+                'statuses' => ['ASSIGNED', 'PROCESSING'],
+                'label' => 'Đang xử lý',
+                'dot' => 'bg-blue-600',
+                'count' => $allTickets->whereIn('status', ['ASSIGNED', 'PROCESSING'])->count(),
+            ],
+            [
+                'key' => 'RESOLVED,CLOSED',
+                'statuses' => ['RESOLVED', 'CLOSED'],
+                'label' => 'Đã xử lý',
+                'dot' => 'bg-emerald-500',
+                'count' => $allTickets->whereIn('status', ['RESOLVED', 'CLOSED'])->count(),
+            ],
+            [
+                'key' => 'CANCELLED',
+                'statuses' => ['CANCELLED'],
+                'label' => 'Đã hủy',
+                'dot' => 'bg-rose-500',
+                'count' => $allTickets->where('status', 'CANCELLED')->count(),
+            ],
+        ];
+
+        $selectedStatusGroupKey = '';
+        foreach ($statusGroups as $group) {
+            if ($activeStatusRaw === $group['key'] || (!empty($activeStatuses) && count(array_diff($activeStatuses, $group['statuses'])) === 0)) {
+                $selectedStatusGroupKey = $group['key'];
+                break;
+            }
+        }
     @endphp
     <form method="GET" action="{{ route('tickets.index') }}" class="bg-white border border-[#E5E7EB] rounded-[14px] p-4 flex flex-wrap items-center gap-3 shadow-none">
         <!-- Từ khóa -->
@@ -123,8 +170,8 @@
             <div class="relative">
                 <select id="filterStatus" name="status" class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
                     <option value="">Tất cả trạng thái</option>
-                    @foreach ($columns as $statusKey => $col)
-                        <option value="{{ $statusKey }}" {{ request('status') === $statusKey ? 'selected' : '' }}>{{ $col['title'] }} ({{ $col['count'] }})</option>
+                    @foreach ($statusGroups as $group)
+                        <option value="{{ $group['key'] }}" {{ $selectedStatusGroupKey === $group['key'] ? 'selected' : '' }}>{{ $group['label'] }} ({{ $group['count'] }})</option>
                     @endforeach
                 </select>
             </div>
@@ -141,42 +188,6 @@
     </form>
 
     <!-- Status Summary Pills (Grouped for clean overview) -->
-    @php
-        $ticketsMap = [];
-        $allTickets = collect($columns)->flatMap(fn ($col) => $col['items'] ?? [])->sortByDesc('id')->values();
-        $activeStatusRaw = (string) request('status', '');
-        $activeStatuses = array_values(array_filter(explode(',', $activeStatusRaw)));
-        $displayTickets = !empty($activeStatuses)
-            ? $allTickets->whereIn('status', $activeStatuses)->values()
-            : $allTickets;
-
-        $statusGroups = [
-            [
-                'key' => 'WAITING',
-                'label' => 'Chờ xử lý',
-                'dot' => 'bg-amber-500',
-                'count' => $allTickets->where('status', 'WAITING')->count(),
-            ],
-            [
-                'key' => 'ASSIGNED,PROCESSING',
-                'label' => 'Đang xử lý',
-                'dot' => 'bg-blue-600',
-                'count' => $allTickets->whereIn('status', ['ASSIGNED', 'PROCESSING'])->count(),
-            ],
-            [
-                'key' => 'RESOLVED,CLOSED',
-                'label' => 'Đã xử lý',
-                'dot' => 'bg-emerald-500',
-                'count' => $allTickets->whereIn('status', ['RESOLVED', 'CLOSED'])->count(),
-            ],
-            [
-                'key' => 'CANCELLED',
-                'label' => 'Đã hủy',
-                'dot' => 'bg-rose-500',
-                'count' => $allTickets->where('status', 'CANCELLED')->count(),
-            ],
-        ];
-    @endphp
     <div class="flex flex-wrap items-center gap-2">
         <a
             href="{{ route('tickets.index', request()->except('status')) }}"
@@ -187,7 +198,7 @@
         </a>
         @foreach ($statusGroups as $group)
             @php
-                $isActive = $activeStatusRaw === $group['key'];
+                $isActive = $selectedStatusGroupKey === $group['key'];
             @endphp
             <a
                 href="{{ route('tickets.index', array_merge(request()->query(), ['status' => $group['key']])) }}"

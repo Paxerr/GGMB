@@ -123,6 +123,7 @@ class DashboardTest extends TestCase
         Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'PROCESSING', 'IsDeleted' => false]);
         Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'RESOLVED', 'ResolvedAt' => now(), 'IsDeleted' => false]);
         Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'CLOSED', 'ResolvedAt' => now(), 'IsDeleted' => false]);
+        Ticket::factory()->create(['ApartmentId' => $apt->ApartmentId, 'Status' => 'CANCELLED', 'IsDeleted' => false]);
 
         $response = $this->get('/dashboard?refresh=1');
 
@@ -132,9 +133,12 @@ class DashboardTest extends TestCase
         $response->assertSee('1 hóa đơn quá hạn · 500.000 đ');
         $response->assertSee('Tổng công nợ · 2 hóa đơn chưa thanh toán');
         $response->assertSee('1 xe máy · 0 ô tô · 1 khác');
-        $response->assertSee('3 yêu cầu chưa hoàn tất');
-        $response->assertSee('Chờ nghiệm thu');
-        $response->assertSee('Hoàn tất trong tháng này: 1');
+        $response->assertSee('2 yêu cầu chưa hoàn tất');
+        $response->assertSee('Chờ xử lý');
+        $response->assertSee('Đang xử lý');
+        $response->assertSee('Đã xử lý');
+        $response->assertSee('Đã hủy');
+        $response->assertSee('Hoàn tất trong tháng này: 2');
         $response->assertSeeInOrder(['Kỳ 12/2025', 'Kỳ 01/2026', 'Kỳ 02/2026', 'Kỳ 03/2026']);
         $response->assertSee('Kỳ thanh toán gần nhất: <strong class="text-[#111827] font-mono">03/2026</strong>', false);
         $response->assertDontSee('6.880.000 đ');
