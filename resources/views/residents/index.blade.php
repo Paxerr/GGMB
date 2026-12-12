@@ -148,7 +148,7 @@
             <div class="w-[80px] min-w-[75px]">
                 UserId
             </div>
-            <div class="flex-1 min-w-[170px]">
+            <div class="w-[190px] min-w-[170px] pr-3">
                 Họ tên
             </div>
             <div class="w-[170px] min-w-[155px]">
@@ -157,7 +157,7 @@
             <div class="w-[150px] min-w-[135px]">
                 Điện thoại
             </div>
-            <div class="w-[110px] min-w-[95px]">
+            <div class="flex-1 min-w-[180px] pr-3">
                 Căn hộ
             </div>
             <div class="w-[150px] min-w-[135px]">
@@ -214,14 +214,14 @@
                 $residentsMap[$resident->UserId] = $jsData;
             @endphp
             <div
-                class="bg-white border-b last:border-b-0 border-[#e5e7eb] flex h-[54px] items-center text-[#374151] text-[13.5px] hover:bg-[#f9fbfa] transition-colors cursor-pointer px-4 group min-w-[820px]"
+                class="bg-white border-b last:border-b-0 border-[#e5e7eb] flex min-h-[54px] py-2.5 items-center text-[#374151] text-[13.5px] hover:bg-[#f9fbfa] transition-colors cursor-pointer px-4 group min-w-[820px]"
                 onclick="if(!event.target.closest('a') && !event.target.closest('button')) openResidentDetailDrawer({{ $resident->UserId }})"
             >
                 <div class="w-[80px] min-w-[75px] font-mono text-[13px] text-[#6b7280]">
                     #{{ $resident->UserId }}
                 </div>
 
-                <div class="flex-1 min-w-[170px] pr-3 font-semibold text-[#111827] group-hover:text-[#0e4d3c] transition-colors truncate">
+                <div class="w-[190px] min-w-[170px] pr-3 font-semibold text-[#111827] group-hover:text-[#0e4d3c] transition-colors truncate">
                     {{ $resident->FullName }}
                 </div>
 
@@ -233,8 +233,18 @@
                     {{ $resident->Phone ?? '—' }}
                 </div>
 
-                <div class="w-[110px] min-w-[95px] font-mono font-semibold text-[#111827]">
-                    {{ $apartmentNum }}
+                <div class="flex-1 min-w-[180px] pr-3 font-mono font-semibold text-[#111827]">
+                    @if ($isResidentActive && $activeApartmentsList->isNotEmpty())
+                        <div class="flex flex-wrap gap-1">
+                            @foreach ($activeApartmentsList as $aptCode)
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[12px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
+                                    {{ $aptCode }}
+                                </span>
+                            @endforeach
+                        </div>
+                    @else
+                        {{ $apartmentNum }}
+                    @endif
                 </div>
 
                 <div class="w-[150px] min-w-[135px]">
