@@ -350,8 +350,9 @@
         document.getElementById('drawer-apartment-desc').textContent = data.Description || '—';
 
         const resContainer = document.getElementById('drawer-residents-list');
-        if (data.residents && data.residents.length > 0) {
-            resContainer.innerHTML = data.residents.map(r => `
+        const activeResidents = (data.residents || []).filter(r => r.status === 'ACTIVE');
+        if (activeResidents.length > 0) {
+            resContainer.innerHTML = activeResidents.map(r => `
                 <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[44px] items-center text-[13px] text-[#374151]">
                     <div class="w-[260px] min-w-[260px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827]">
                         ${escapeAptDrawerHtml(r.name || '—')}
