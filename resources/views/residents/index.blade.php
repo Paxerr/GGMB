@@ -177,13 +177,19 @@
                 $residencies = $resident->apartmentResidents instanceof \Illuminate\Support\Collection
                     ? $resident->apartmentResidents->where('IsDeleted', false)
                     : collect([]);
-                $activeResidency = $residencies->firstWhere('Status', 'ACTIVE');
+                $activeResidencies = $residencies->where('Status', 'ACTIVE')->values();
+                $activeResidency = $activeResidencies->first();
                 $displayResidency = $activeResidency ?? $residencies->sortByDesc('ApartmentResidentId')->first();
 
                 $isResidentActive = ($resident->residence_status ?? ($activeResidency?->Status ?? ($resident->Status ?? 'INACTIVE'))) === 'ACTIVE';
-                $apartmentNum = $isResidentActive
-                    ? ($resident->apartment_number ?? ($activeResidency?->apartment?->ApartmentNumber ?? '—'))
-                    : '—';
+                $activeApartmentsList = $activeResidencies
+                    ->map(fn ($r) => $r->apartment?->ApartmentNumber)
+                    ->filter()
+                    ->unique()
+                    ->values();
+                $apartmentNum = $isResidentActive && $activeApartmentsList->isNotEmpty()
+                    ? $activeApartmentsList->implode(', ')
+                    : ($isResidentActive ? ($resident->apartment_number ?? ($activeResidency?->apartment?->ApartmentNumber ?? '—')) : '—');
                 $startDate = $resident->StartDate
                     ?? ($displayResidency?->StartDate ? \Carbon\Carbon::parse($displayResidency->StartDate)->format('d/m/Y') : '—');
                 $endDate = $displayResidency?->EndDate
