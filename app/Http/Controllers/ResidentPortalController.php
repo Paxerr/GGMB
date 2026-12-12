@@ -198,13 +198,13 @@ class ResidentPortalController extends Controller
     public function confirmInvoicePayment(Request $request, string|int $id): RedirectResponse|JsonResponse
     {
         $user = $this->getCurrentResident();
-        $activeResidency = ApartmentResident::where('UserId', $user->UserId)
+        $activeApartmentIds = ApartmentResident::where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
             ->where('IsDeleted', false)
-            ->first();
+            ->pluck('ApartmentId');
 
         $invoice = Invoice::where('InvoiceId', (int) $id)
-            ->where('ApartmentId', $activeResidency?->ApartmentId ?? 0)
+            ->whereIn('ApartmentId', $activeApartmentIds)
             ->firstOrFail();
 
         if ($invoice->Status === 'PAID') {
