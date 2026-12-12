@@ -104,6 +104,16 @@
                     </div>
                 </div>
 
+                <!-- Chọn các căn hộ muốn rời đi khi chuyển sang Đã rời đi -->
+                <div id="statusResidentLeaveApartmentsWrap" class="hidden">
+                    <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        Chọn căn hộ muốn rời đi <span class="text-rose-600">*</span>
+                    </label>
+                    <div id="statusResidentLeaveApartmentsList" class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] max-h-[140px] overflow-y-auto">
+                    </div>
+                    <p class="mt-1 text-[11.5px] text-[#6B7280]">Bỏ chọn căn hộ nếu cư dân vẫn tiếp tục ở lại căn đó.</p>
+                </div>
+
                 <!-- Chú thích nghiệp vụ -->
                 <div class="p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] text-[13px] text-[#6B7280] rounded-[8px]">
                     <span class="font-semibold text-[#374151]">Quy tắc vận hành:</span> Cập nhật quan hệ cư trú của cư dân đối với căn hộ. Khi cư dân chuyển đi (INACTIVE), hệ thống sẽ cập nhật ngày kết thúc cư trú và hủy các phân quyền quản lý liên quan đến căn hộ.
@@ -149,15 +159,52 @@
         
         // Default expected status to the opposite or matching
         expectedSelect.value = isCurrentlyActive ? 'INACTIVE' : 'ACTIVE';
+        renderLeaveApartmentsList(residentData);
         toggleStatusApartmentField();
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
     }
 
+    function renderLeaveApartmentsList(residentData) {
+        const listEl = document.getElementById('statusResidentLeaveApartmentsList');
+        if (!listEl) return;
+
+        const aptIds = Array.isArray(residentData.apartmentIds) ? residentData.apartmentIds : [];
+        const aptNums = String(residentData.apartmentNumber || '')
+            .split(',')
+            .map(s => s.trim())
+            .filter(s => s && s !== '—');
+
+        if (aptIds.length === 0) {
+            listEl.innerHTML = '<div class="col-span-full text-[12.5px] text-[#6B7280]">Không có căn hộ đang cư trú.</div>';
+            return;
+        }
+
+        listEl.innerHTML = aptIds.map((id, idx) => {
+            const label = aptNums[idx] ? ('Căn ' + aptNums[idx]) : ('Căn #' + id);
+            return `
+                <label class="flex items-center gap-2 px-2.5 py-1.5 bg-white border border-[#E5E7EB] rounded-[6px] text-[12.5px] font-medium text-[#111827] cursor-pointer hover:border-[#0E4D3C]">
+                    <input type="checkbox" name="leave_apartment_ids[]" value="${id}" checked class="rounded border-gray-300 text-[#0E4D3C] focus:ring-[#0E4D3C]">
+                    <span class="truncate">${label}</span>
+                </label>
+            `;
+        }).join('');
+    }
+
     function toggleStatusApartmentField() {
         const expectedSelect = document.getElementById('statusResidentExpectedStatus');
         const wrap = document.getElementById('statusResidentApartmentWrap');
+        const leaveWrap = document.getElementById('statusResidentLeaveApartmentsWrap');
+        const leaveList = document.getElementById('statusResidentLeaveApartmentsList');
+        if (wrap) {
+            wrap.classList.toggle('hidden', expectedSelect.value !== 'ACTIVE');
+        }
+        if (leaveWrap) {
+            const hasCheckboxes = leaveList && leaveList.querySelectorAll('input[type="checkbox"]').length > 0;
+            leaveWrap.classList.toggle('hidden', expectedSelect.value !== 'INACTIVE' || !hasCheckboxes);
+        }
+    }
         const input = document.getElementById('statusResidentApartmentId');
         const display = document.getElementById('statusResidentApartmentDisplay');
         if (!expectedSelect || !wrap || !input) return;

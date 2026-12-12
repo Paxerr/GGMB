@@ -43,6 +43,8 @@ class UpdateResidentStatusRequest extends FormRequest
             'apartment_ids' => ['exclude_unless:Status,ACTIVE', 'required_if:Status,ACTIVE', 'array', 'min:1'],
             'apartment_ids.*' => ['integer', 'exists:Apartment,ApartmentId'],
             'apartment_id' => ['nullable', 'integer', 'exists:Apartment,ApartmentId'],
+            'leave_apartment_ids' => ['nullable', 'array'],
+            'leave_apartment_ids.*' => ['integer', 'exists:Apartment,ApartmentId'],
         ];
     }
 
