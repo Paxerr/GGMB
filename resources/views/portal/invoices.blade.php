@@ -141,14 +141,6 @@
                 @endif
             </div>
         </div>
-
-        @if($unpaidCount > 0)
-            <div class="flex items-center gap-3">
-                <button type="button" onclick="openPaymentModal()" class="px-5 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white font-semibold text-[13px] rounded-[10px] shadow-xs transition-colors cursor-pointer">
-                    Thanh toán ngay
-                </button>
-            </div>
-        @endif
     </div>
 
     @if($invoices->isEmpty())
