@@ -15,6 +15,7 @@ use App\Models\NotificationRecipient;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\InvoiceService;
 use App\Services\NotificationService;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
@@ -215,7 +216,7 @@ class ResidentPortalController extends Controller
     /**
      * Cư dân xác nhận đã thanh toán hóa đơn -> chuyển sang Chờ đối soát (PENDING_RECONCILIATION).
      */
-    public function confirmInvoicePayment(Request $request, string|int $id): RedirectResponse|JsonResponse
+    public function confirmInvoicePayment(Request $request, string|int $id, InvoiceService $invoiceService): RedirectResponse|JsonResponse
     {
         $user = $this->getCurrentResident();
         $activeApartmentIds = ApartmentResident::where('UserId', $user->UserId)
@@ -236,8 +237,7 @@ class ResidentPortalController extends Controller
             return back()->with('error', $msg);
         }
 
-        $invoice->update(['Status' => 'RECONCILING']);
-        Cache::forget('dashboard_stats');
+        $invoiceService->markResidentTransferPending($invoice);
 
         $message = "Đã gửi yêu cầu đối soát cho hóa đơn #{$invoice->InvoiceId}! Ban quản lý sẽ kiểm tra và xác nhận trong 24h.";
 

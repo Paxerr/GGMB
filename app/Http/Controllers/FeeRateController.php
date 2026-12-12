@@ -7,66 +7,27 @@ use App\DTOs\FeeTypeDTO;
 use App\Http\Requests\FeeRate\StoreFeeRateRequest;
 use App\Http\Requests\FeeRate\StoreFeeTypeRequest;
 use App\Http\Requests\FeeRate\UpdateFeeTypeRequest;
-use App\Models\FeeRate;
 use App\Models\FeeType;
-use Carbon\Carbon;
+use App\Services\FeeRateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class FeeRateController extends Controller
 {
+    public function __construct(
+        private readonly FeeRateService $feeRateService
+    ) {}
+
     /**
      * Cấu hình biểu phí (SCR-FEE-01).
      */
     public function index(Request $request): View
     {
-        $query = FeeType::with(['rates' => function ($q): void {
-            $q->orderByDesc('EffectiveFrom')->orderByDesc('FeeRateId');
-        }])->orderBy('FeeTypeId');
-
-        if ($request->filled('status') && $request->input('status') !== 'ALL') {
-            $isActive = $request->input('status') === 'ACTIVE';
-            $query->where('IsActive', $isActive);
-        }
-
-        if ($request->filled('keyword')) {
-            $kw = trim((string) $request->input('keyword'));
-            $query->where(function ($q) use ($kw): void {
-                $q->where('Name', 'like', "%{$kw}%")
-                    ->orWhere('Code', 'like', "%{$kw}%");
-            });
-        }
-
-        $feeTypes = $query->get();
-
-        $feeRates = $feeTypes->map(function (FeeType $ft) {
-            $latestRate = $ft->rates->first();
-
-            $unit = match (strtoupper($ft->Code)) {
-                'ELEC', 'DIEN' => 'kWh',
-                'WATER', 'NUOC' => 'm³',
-                'MGMT', 'QL' => 'm²/tháng',
-                'PARK', 'XE' => 'xe/tháng',
-                default => 'tháng',
-            };
-
-            return (object) [
-                'id' => $ft->FeeTypeId,
-                'rate_id' => $latestRate?->FeeRateId ?? $ft->FeeTypeId,
-                'unit' => $unit,
-                'name' => $ft->Name,
-                'code' => $ft->Code,
-                'description' => $ft->Description ?? 'Biểu phí dịch vụ',
-                'status' => $ft->IsActive ? 'ACTIVE' : 'INACTIVE',
-                'status_label' => $ft->IsActive ? 'Áp dụng' : 'Tạm dừng',
-                'price' => $latestRate?->UnitPrice ?? 0,
-                'effective_from' => $latestRate?->EffectiveFrom ? Carbon::parse($latestRate->EffectiveFrom)->format('d/m/Y') : '01/01/2025',
-                'effective_to' => $latestRate?->EffectiveTo ? Carbon::parse($latestRate->EffectiveTo)->format('d/m/Y') : null,
-            ];
-        });
+        $feeRates = $this->feeRateService->getFilteredFeeRates(
+            $request->only(['status', 'keyword'])
+        );
 
         return view('fee-rates.index', [
             'feeRates' => $feeRates,
@@ -78,27 +39,8 @@ class FeeRateController extends Controller
      */
     public function show(int $id): View
     {
-        $feeType = FeeType::with(['rates' => function ($q): void {
-            $q->orderByDesc('EffectiveFrom')->orderByDesc('FeeRateId');
-        }])->findOrFail($id);
-
-        $latestRate = $feeType->rates->first();
-
-        $feeRate = (object) [
-            'id' => $feeType->FeeTypeId,
-            'name' => $feeType->Name,
-            'code' => $feeType->Code,
-            'description' => $feeType->Description ?? '',
-            'status' => $feeType->IsActive ? 'ACTIVE' : 'INACTIVE',
-            'status_label' => $feeType->IsActive ? 'Đang sử dụng' : 'Đã ngừng sử dụng',
-            'price' => $latestRate?->UnitPrice ?? 0,
-            'effective_from' => $latestRate?->EffectiveFrom ? Carbon::parse($latestRate->EffectiveFrom)->format('d/m/Y') : '01/01/2025',
-            'effective_to' => $latestRate?->EffectiveTo ? Carbon::parse($latestRate->EffectiveTo)->format('d/m/Y') : null,
-            'history' => $feeType->rates,
-        ];
-
         return view('fee-rates.show', [
-            'feeRate' => $feeRate,
+            'feeRate' => $this->feeRateService->getFeeTypeDetail($id),
         ]);
     }
 
@@ -116,25 +58,7 @@ class FeeRateController extends Controller
     public function store(StoreFeeTypeRequest $request): RedirectResponse|JsonResponse
     {
         $dto = FeeTypeDTO::fromStoreRequest($request);
-        $modelData = $dto->toModelArray();
-
-        if ($request->input('fee_group') === 'VEHICLE' && ! str_starts_with(strtoupper((string) $modelData['Code']), 'PARKING_')) {
-            $modelData['Code'] = 'PARKING_' . strtoupper((string) $modelData['Code']);
-        }
-
-        $feeType = FeeType::create($modelData);
-
-        if ($dto->initialPrice !== null) {
-            FeeRate::create([
-                'FeeTypeId' => $feeType->FeeTypeId,
-                'UnitPrice' => $dto->initialPrice,
-                'EffectiveFrom' => now()->toDateString(),
-                'EffectiveTo' => null,
-                'CreatedAt' => now(),
-            ]);
-        }
-
-        Cache::forget('cache_lookup_fee_types');
+        $feeType = $this->feeRateService->createFeeType($dto, $request->input('fee_group'));
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -153,19 +77,8 @@ class FeeRateController extends Controller
      */
     public function edit(int $id): View
     {
-        $feeType = FeeType::findOrFail($id);
-
-        $feeRate = (object) [
-            'id' => $feeType->FeeTypeId,
-            'name' => $feeType->Name,
-            'code' => $feeType->Code,
-            'description' => $feeType->Description ?? '',
-            'status' => $feeType->IsActive ? 'ACTIVE' : 'INACTIVE',
-            'status_label' => $feeType->IsActive ? 'Đang sử dụng' : 'Đã ngừng',
-        ];
-
         return view('fee-rates.edit', [
-            'feeRate' => $feeRate,
+            'feeRate' => $this->feeRateService->getFeeTypeSummary($id),
         ]);
     }
 
@@ -175,11 +88,8 @@ class FeeRateController extends Controller
     public function update(int $id, UpdateFeeTypeRequest $request): RedirectResponse|JsonResponse
     {
         $feeType = FeeType::findOrFail($id);
-
         $dto = FeeTypeDTO::fromUpdateRequest($request, $feeType->Code);
-        $feeType->update($dto->toModelArray());
-
-        Cache::forget('cache_lookup_fee_types');
+        $this->feeRateService->updateFeeType($feeType, $dto);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -198,18 +108,8 @@ class FeeRateController extends Controller
      */
     public function deactivate(int $id): View
     {
-        $feeType = FeeType::findOrFail($id);
-
-        $feeRate = (object) [
-            'id' => $feeType->FeeTypeId,
-            'name' => $feeType->Name,
-            'code' => $feeType->Code,
-            'status' => $feeType->IsActive ? 'ACTIVE' : 'INACTIVE',
-            'status_label' => $feeType->IsActive ? 'Đang sử dụng' : 'Đã ngừng',
-        ];
-
         return view('fee-rates.deactivate', [
-            'feeRate' => $feeRate,
+            'feeRate' => $this->feeRateService->getFeeTypeSummary($id),
         ]);
     }
 
@@ -219,9 +119,7 @@ class FeeRateController extends Controller
     public function confirmDeactivate(int $id, Request $request): RedirectResponse|JsonResponse
     {
         $feeType = FeeType::findOrFail($id);
-        $feeType->update(['IsActive' => false]);
-
-        Cache::forget('cache_lookup_fee_types');
+        $this->feeRateService->setActiveStatus($feeType, false);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -240,18 +138,8 @@ class FeeRateController extends Controller
      */
     public function activate(int $id): View
     {
-        $feeType = FeeType::findOrFail($id);
-
-        $feeRate = (object) [
-            'id' => $feeType->FeeTypeId,
-            'name' => $feeType->Name,
-            'code' => $feeType->Code,
-            'status' => $feeType->IsActive ? 'ACTIVE' : 'INACTIVE',
-            'status_label' => $feeType->IsActive ? 'Đang sử dụng' : 'Đã ngừng',
-        ];
-
         return view('fee-rates.activate', [
-            'feeRate' => $feeRate,
+            'feeRate' => $this->feeRateService->getFeeTypeSummary($id),
         ]);
     }
 
@@ -261,9 +149,7 @@ class FeeRateController extends Controller
     public function confirmActivate(int $id, Request $request): RedirectResponse|JsonResponse
     {
         $feeType = FeeType::findOrFail($id);
-        $feeType->update(['IsActive' => true]);
-
-        Cache::forget('cache_lookup_fee_types');
+        $this->feeRateService->setActiveStatus($feeType, true);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -282,10 +168,8 @@ class FeeRateController extends Controller
      */
     public function createRate(int $id): View
     {
-        $feeType = FeeType::findOrFail($id);
-
         return view('fee-rates.rates-create', [
-            'feeType' => $feeType,
+            'feeType' => FeeType::findOrFail($id),
         ]);
     }
 
@@ -295,11 +179,8 @@ class FeeRateController extends Controller
     public function storeRate(int $id, StoreFeeRateRequest $request): RedirectResponse|JsonResponse
     {
         $feeType = FeeType::findOrFail($id);
-
         $dto = FeeRateDTO::fromStoreRequest($request, $feeType->FeeTypeId);
-        $rate = FeeRate::create($dto->toModelArray());
-
-        Cache::forget('cache_lookup_fee_types');
+        $rate = $this->feeRateService->addRate($dto);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
