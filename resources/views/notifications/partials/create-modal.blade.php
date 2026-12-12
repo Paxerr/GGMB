@@ -109,7 +109,6 @@
                             id="create_notif_floor"
                             name="floor_id"
                             disabled
-                            onchange="filterNotifApartments()"
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                         >
                             <option value="" id="create_notif_floor_all" class="hidden">Tất cả tầng</option>
