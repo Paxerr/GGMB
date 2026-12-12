@@ -81,14 +81,9 @@
         </div>
     </div>
 
-    <!-- Image Card (ảnh anh.png - có overlay tinh tế hiển thị tòa nhà) -->
+    <!-- Image Card (ảnh anh.png) -->
     <div class="sidebar-full-only my-3 rounded-[12px] overflow-hidden border border-[#E5E7EB] shadow-2xs shrink-0 relative group">
         <img src="{{ asset('images/anh.png') }}" alt="GGMB Residence" class="w-full h-[108px] object-cover transition-transform duration-500 group-hover:scale-105" />
-        <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent flex flex-col justify-end p-2.5">
-            <div class="text-[12px] font-bold text-white leading-tight">GGMB Residence</div>
-            <div class="text-[10.5px] text-white/85 font-medium">Tòa A · 5 tầng · 40 căn hộ</div>
-        </div>
-        <span class="sr-only">GGMB Residence Tòa A · 5 tầng · 40 căn hộ</span>
     </div>
 
     <!-- VẬN HÀNH Section Label / Divider -->
