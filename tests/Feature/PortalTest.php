@@ -168,4 +168,53 @@ class PortalTest extends TestCase
             ->assertSee('Kiểm tra nước 0102')
             ->assertDontSee('Sửa đèn 0101');
     }
+
+    public function test_tech_portal_enforces_assignment_scope_and_blocks_closed_task_completion(): void
+    {
+        [, , $apt1, , $resident] = $this->seedMultiApartmentResident();
+        $tech1 = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $tech2 = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+
+        $myTicket = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'ApartmentId' => $apt1->ApartmentId,
+            'Subject' => 'Kiểm tra công tơ điện',
+            'Description' => 'Kiểm tra chỉ số.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'ASSIGNED',
+            'IsDeleted' => false,
+        ]);
+        \App\Models\TicketAssignment::create([
+            'TicketId' => $myTicket->TicketId,
+            'AssignedToUserId' => $tech1->UserId,
+            'AssignedAt' => now(),
+        ]);
+
+        $otherTicket = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'ApartmentId' => $apt1->ApartmentId,
+            'Subject' => 'Phiếu của kỹ thuật khác',
+            'Description' => 'Không được xem.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'ASSIGNED',
+            'IsDeleted' => false,
+        ]);
+        \App\Models\TicketAssignment::create([
+            'TicketId' => $otherTicket->TicketId,
+            'AssignedToUserId' => $tech2->UserId,
+            'AssignedAt' => now(),
+        ]);
+
+        // Tech1 can view own task, gets 403 on tech2's task
+        $this->actingAs($tech1)->get("/tech/tasks/{$myTicket->TicketId}")->assertStatus(200);
+        $this->actingAs($tech1)->get("/tech/tasks/{$otherTicket->TicketId}")->assertStatus(403);
+
+        // Closed task cannot be updated by tech -> 422
+        $myTicket->update(['Status' => 'CLOSED', 'ResolvedAt' => now()]);
+        $this->actingAs($tech1)->postJson("/tech/tasks/{$myTicket->TicketId}/complete", [
+            'status' => 'RESOLVED',
+            'content' => 'Thử cập nhật phiếu đã đóng',
+        ])->assertStatus(422);
+    }
 }
+

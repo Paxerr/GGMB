@@ -145,7 +145,7 @@ php artisan test --compact tests/Feature/ViDuFeatureTest.php
 
 ---
 
-## 4. Chi tiết từng file test hiện có trong dự án (8 files · 38 tests · 147 assertions)
+## 4. Chi tiết từng file test hiện có trong dự án (9 files · 41 tests · 164 assertions)
 
 ### 4.1. `tests/Unit/TicketServiceTest.php`
 - **Test cái gì:** Logic thuần trong `App\Services\TicketService` (không đụng DB).
@@ -219,6 +219,14 @@ php artisan test --compact tests/Feature/ViDuFeatureTest.php
      - Mở `GET /portal/notifications` thấy thông báo tầng (`Tầng 1`) và thông báo riêng căn (`Căn 0101`).
   3. `test_resident_portal_tickets_shows_all_active_apartment_tickets_and_supports_filters`:
      - Cư dân ở 2 căn thấy cả ticket của `0101` lẫn ticket của `0102` (kể cả do bạn cùng phòng tạo), và lọc `?apartment_id=...` chỉ hiển thị đúng ticket của căn được chọn.
+  4. `test_tech_portal_enforces_assignment_scope_and_blocks_closed_task_completion`:
+     - Kỹ thuật viên xem được phiếu giao cho mình (`200`), bị chặn `403` khi mở phiếu của kỹ thuật viên khác, và bị chặn `422` khi cập nhật phiếu đã `CLOSED`.
+
+### 4.9. `tests/Feature/VehicleAndFeeRateTest.php`
+- **Test cái gì:** Đăng ký/hủy phương tiện và quản lý biểu phí.
+- **Các hàm test:**
+  1. `test_manager_can_register_update_and_cancel_vehicle`: Đăng ký xe mới gắn với căn hộ (`POST /vehicles`), sau đó hủy đăng ký xe (`POST /vehicles/{id}/cancel`), kiểm tra `IsDeleted = true`.
+  2. `test_manager_can_create_fee_type_and_toggle_active_status`: Tạo loại phí mới kèm đơn giá (`POST /fee-rates`), tắt kích hoạt (`deactivate` -> `IsActive = false`) và bật lại (`activate` -> `IsActive = true`).
 
 ---
 
