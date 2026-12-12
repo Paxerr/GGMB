@@ -197,16 +197,14 @@
         const wrap = document.getElementById('statusResidentApartmentWrap');
         const leaveWrap = document.getElementById('statusResidentLeaveApartmentsWrap');
         const leaveList = document.getElementById('statusResidentLeaveApartmentsList');
-        if (wrap) {
-            wrap.classList.toggle('hidden', expectedSelect.value !== 'ACTIVE');
-        }
-        if (leaveWrap) {
+        const input = document.getElementById('statusResidentApartmentId');
+        const display = document.getElementById('statusResidentApartmentDisplay');
+
+        if (leaveWrap && expectedSelect) {
             const hasCheckboxes = leaveList && leaveList.querySelectorAll('input[type="checkbox"]').length > 0;
             leaveWrap.classList.toggle('hidden', expectedSelect.value !== 'INACTIVE' || !hasCheckboxes);
         }
-    }
-        const input = document.getElementById('statusResidentApartmentId');
-        const display = document.getElementById('statusResidentApartmentDisplay');
+
         if (!expectedSelect || !wrap || !input) return;
 
         if (expectedSelect.value === 'ACTIVE') {
