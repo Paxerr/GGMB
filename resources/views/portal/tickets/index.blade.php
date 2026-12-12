@@ -83,7 +83,7 @@
                             {{ $ticket->Subject }}
                         </h3>
                         <p class="text-[12px] text-[#6B7280] mt-1.5">
-                            Căn {{ $apartment?->ApartmentNumber ?? '—' }} · {{ $catLabel }}
+                            Căn {{ $tk->apartment?->ApartmentNumber ?? $apartment?->ApartmentNumber ?? '—' }} · {{ $catLabel }}
                         </p>
                     </div>
                     <div class="mt-5 pt-3.5 border-t border-[#E5E7EB]/70 flex items-center justify-between text-[11.5px] text-[#6B7280]">
