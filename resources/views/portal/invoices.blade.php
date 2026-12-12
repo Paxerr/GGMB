@@ -89,10 +89,28 @@
             </p>
         </div>
 
-        <button type="button" onclick="openPaymentModal()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[10px] shadow-xs transition-colors cursor-pointer shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-            <span>Hướng dẫn thanh toán</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            @if (($apartments ?? collect())->count() > 1)
+                <form method="GET" action="{{ route('portal.invoices') }}">
+                    <select
+                        name="apartment_id"
+                        onchange="this.form.submit()"
+                        class="h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[10px] text-[13px] font-medium text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                    >
+                        <option value="">Tất cả căn hộ ({{ $apartments->count() }})</option>
+                        @foreach ($apartments as $aptOpt)
+                            <option value="{{ $aptOpt->ApartmentId }}" {{ (int) ($selectedApartmentId ?? 0) === (int) $aptOpt->ApartmentId ? 'selected' : '' }}>
+                                Căn {{ $aptOpt->ApartmentNumber }}
+                            </option>
+                        @endforeach
+                    </select>
+                </form>
+            @endif
+            <button type="button" onclick="openPaymentModal()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[10px] shadow-xs transition-colors cursor-pointer shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <span>Hướng dẫn thanh toán</span>
+            </button>
+        </div>
     </div>
 
     <!-- Outstanding Balance Card -->
