@@ -60,6 +60,57 @@
         </button>
     </div>
 
+    <!-- Filter Bar -->
+    <form method="GET" action="{{ route('portal.tickets') }}" class="bg-white border border-[#E5E7EB] rounded-[14px] p-3.5 shadow-2xs flex flex-wrap items-center gap-3">
+        <div class="flex-1 min-w-[200px]">
+            <input
+                type="text"
+                name="q"
+                value="{{ request('q') }}"
+                placeholder="Tìm theo mã phiếu (#93) hoặc tiêu đề..."
+                class="w-full h-[38px] px-3.5 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[9px] text-[13px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#0E4D3C]"
+            />
+        </div>
+        @if(isset($apartments) && $apartments->count() > 1)
+        <div class="w-full sm:w-auto min-w-[150px]">
+            <select name="apartment_id" onchange="this.form.submit()" class="w-full h-[38px] px-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[9px] text-[13px] text-[#374151] focus:outline-none focus:border-[#0E4D3C]">
+                <option value="">Tất cả căn hộ</option>
+                @foreach($apartments as $apt)
+                    <option value="{{ $apt->ApartmentId }}" {{ (int) request('apartment_id') === (int) $apt->ApartmentId ? 'selected' : '' }}>
+                        Căn {{ $apt->ApartmentNumber }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        @endif
+        <div class="w-full sm:w-auto min-w-[175px]">
+            <select name="category" onchange="this.form.submit()" class="w-full h-[38px] px-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[9px] text-[13px] text-[#374151] focus:outline-none focus:border-[#0E4D3C]">
+                <option value="">Tất cả nhóm</option>
+                <option value="TECHNICAL" {{ strtoupper((string) request('category')) === 'TECHNICAL' ? 'selected' : '' }}>Kỹ thuật & Sửa chữa</option>
+                <option value="BILLING" {{ strtoupper((string) request('category')) === 'BILLING' ? 'selected' : '' }}>Hóa đơn & Phí</option>
+                <option value="PARKING" {{ strtoupper((string) request('category')) === 'PARKING' ? 'selected' : '' }}>Phương tiện & Thẻ xe</option>
+                <option value="ACCOUNT" {{ strtoupper((string) request('category')) === 'ACCOUNT' ? 'selected' : '' }}>Tài khoản & Hồ sơ</option>
+            </select>
+        </div>
+        <div class="w-full sm:w-auto min-w-[155px]">
+            <select name="status" onchange="this.form.submit()" class="w-full h-[38px] px-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[9px] text-[13px] text-[#374151] focus:outline-none focus:border-[#0E4D3C]">
+                <option value="">Tất cả trạng thái</option>
+                <option value="WAITING" {{ strtoupper((string) request('status')) === 'WAITING' ? 'selected' : '' }}>Chờ xử lý</option>
+                <option value="PROCESSING" {{ strtoupper((string) request('status')) === 'PROCESSING' ? 'selected' : '' }}>Đang xử lý</option>
+                <option value="RESOLVED" {{ strtoupper((string) request('status')) === 'RESOLVED' ? 'selected' : '' }}>Đã xử lý</option>
+                <option value="CANCELLED" {{ strtoupper((string) request('status')) === 'CANCELLED' ? 'selected' : '' }}>Đã hủy</option>
+            </select>
+        </div>
+        <button type="submit" class="h-[38px] px-4 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[9px] transition-colors cursor-pointer">
+            Lọc
+        </button>
+        @if(request()->filled('q') || request()->filled('apartment_id') || request()->filled('category') || request()->filled('status'))
+            <a href="{{ route('portal.tickets') }}" class="h-[38px] px-3.5 inline-flex items-center justify-center border border-[#E5E7EB] hover:bg-[#F3F4F6] text-[#374151] text-[13px] font-medium rounded-[9px] transition-colors">
+                Đặt lại
+            </a>
+        @endif
+    </form>
+
     <!-- Danh sách yêu cầu đã gửi -->
     <div class="bg-white border border-[#E5E7EB] rounded-[16px] p-6 shadow-2xs">
         <div class="flex items-center justify-between mb-5">

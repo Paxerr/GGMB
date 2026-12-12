@@ -249,7 +249,7 @@ class ResidentPortalController extends Controller
     /**
      * Gửi yêu cầu hỗ trợ Cổng cư dân (SCR-PORTAL-03).
      */
-    public function tickets(): View
+    public function tickets(Request $request): View
     {
         $user = $this->getCurrentResident();
 
@@ -263,16 +263,49 @@ class ResidentPortalController extends Controller
         $activeApartmentIds = $apartments->pluck('ApartmentId')->filter()->unique()->values();
         $activeResidency = $activeResidencies->first();
 
-        $myTickets = Ticket::with(['assignment.assignedTo', 'responses', 'apartment'])
+        $myTicketsQuery = Ticket::with(['assignment.assignedTo', 'responses', 'apartment'])
             ->where('IsDeleted', false)
             ->where(function ($q) use ($user, $activeApartmentIds): void {
                 $q->where('CreatedByUserId', $user->UserId);
                 if ($activeApartmentIds->isNotEmpty()) {
                     $q->orWhereIn('ApartmentId', $activeApartmentIds);
                 }
-            })
-            ->orderByDesc('TicketId')
-            ->get();
+            });
+
+        $filterQ = trim((string) $request->query('q', ''));
+        $filterAptId = $request->filled('apartment_id') ? (int) $request->query('apartment_id') : null;
+        $filterCategory = strtoupper(trim((string) $request->query('category', '')));
+        $filterStatus = strtoupper(trim((string) $request->query('status', '')));
+
+        if ($filterQ !== '') {
+            $cleanId = ltrim($filterQ, '#');
+            $myTicketsQuery->where(function ($q) use ($filterQ, $cleanId): void {
+                $q->where('Subject', 'like', "%{$filterQ}%");
+                if (is_numeric($cleanId)) {
+                    $q->orWhere('TicketId', (int) $cleanId);
+                }
+            });
+        }
+
+        if ($filterAptId && $activeApartmentIds->contains($filterAptId)) {
+            $myTicketsQuery->where('ApartmentId', $filterAptId);
+        }
+
+        if ($filterCategory !== '' && in_array($filterCategory, ['TECHNICAL', 'BILLING', 'PARKING', 'ACCOUNT'], true)) {
+            $myTicketsQuery->where('Category', $filterCategory);
+        }
+
+        if ($filterStatus !== '' && in_array($filterStatus, ['WAITING', 'ASSIGNED', 'PROCESSING', 'RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
+            if ($filterStatus === 'WAITING') {
+                $myTicketsQuery->whereIn('Status', ['WAITING', 'ASSIGNED']);
+            } elseif ($filterStatus === 'RESOLVED') {
+                $myTicketsQuery->whereIn('Status', ['RESOLVED', 'CLOSED']);
+            } else {
+                $myTicketsQuery->where('Status', $filterStatus);
+            }
+        }
+
+        $myTickets = $myTicketsQuery->orderByDesc('TicketId')->get();
 
         $apartmentId = $activeResidency?->ApartmentId;
 
