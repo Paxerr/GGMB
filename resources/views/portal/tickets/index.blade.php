@@ -125,6 +125,25 @@
             <input type="hidden" name="description" id="modal_ticket_description" value="" />
 
             <div class="p-6 space-y-4 max-h-[calc(100vh-220px)] overflow-y-auto">
+                @if(isset($apartments) && $apartments->count() > 1)
+                <div>
+                    <label for="modal_ticket_apartment" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        Căn hộ liên quan <span class="text-rose-600">*</span>
+                    </label>
+                    <select
+                        id="modal_ticket_apartment"
+                        name="apartment_id"
+                        required
+                        class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
+                    >
+                        @foreach($apartments as $apt)
+                            <option value="{{ $apt->ApartmentId }}" {{ (int) ($apartmentId ?? 0) === (int) $apt->ApartmentId ? 'selected' : '' }}>
+                                Căn {{ $apt->ApartmentNumber }}{{ $apt->floor?->building?->BuildingName ? ' · ' . $apt->floor->building->BuildingName : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                @endif
                 <!-- Bước 1: Chọn loại yêu cầu -->
                 <div>
                     <label for="modal_ticket_category" class="block text-[12px] font-semibold text-[#374151] mb-1.5">

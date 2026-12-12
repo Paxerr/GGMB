@@ -242,13 +242,17 @@ class ResidentPortalController extends Controller
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::with('apartment.floor.building')
+        $activeResidencies = ApartmentResident::with('apartment.floor.building')
             ->where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
             ->where('IsDeleted', false)
-            ->first();
+            ->get();
 
-        $myTickets = Ticket::with(['assignment.assignedTo', 'responses'])
+        $apartments = $activeResidencies->pluck('apartment')->filter()->values();
+        $activeApartmentIds = $apartments->pluck('ApartmentId')->filter()->unique()->values();
+        $activeResidency = $activeResidencies->first();
+
+        $myTickets = Ticket::with(['assignment.assignedTo', 'responses', 'apartment'])
             ->where('CreatedByUserId', $user->UserId)
             ->where('IsDeleted', false)
             ->orderByDesc('TicketId')
@@ -256,19 +260,19 @@ class ResidentPortalController extends Controller
 
         $apartmentId = $activeResidency?->ApartmentId;
 
-        $apartmentVehicles = $apartmentId
-            ? \App\Models\Vehicle::where('ApartmentId', $apartmentId)
+        $apartmentVehicles = $activeApartmentIds->isNotEmpty()
+            ? \App\Models\Vehicle::whereIn('ApartmentId', $activeApartmentIds)
                 ->where('IsDeleted', false)
                 ->orderBy('VehicleId')
-                ->get(['VehicleId', 'LicensePlate', 'VehicleType'])
+                ->get(['VehicleId', 'ApartmentId', 'LicensePlate', 'VehicleType'])
             : collect();
 
-        $apartmentInvoices = $apartmentId
-            ? Invoice::where('ApartmentId', $apartmentId)
+        $apartmentInvoices = $activeApartmentIds->isNotEmpty()
+            ? Invoice::whereIn('ApartmentId', $activeApartmentIds)
                 ->where('Status', '!=', 'CANCELLED')
                 ->orderByDesc('InvoiceId')
-                ->limit(12)
-                ->get(['InvoiceId', 'BillingPeriod', 'TotalAmount', 'Status'])
+                ->limit(24)
+                ->get(['InvoiceId', 'ApartmentId', 'BillingPeriod', 'TotalAmount', 'Status'])
             : collect();
 
         $vehicleTypes = \App\Models\FeeType::parkingTypes();
@@ -276,6 +280,7 @@ class ResidentPortalController extends Controller
         return view('portal.tickets.index', [
             'user' => $user,
             'apartment' => $activeResidency?->apartment,
+            'apartments' => $apartments,
             'apartmentId' => $apartmentId,
             'myTickets' => $myTickets,
             'apartmentVehicles' => $apartmentVehicles,
