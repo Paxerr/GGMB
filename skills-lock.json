@@ -1,0 +1,509 @@
+{
+  "skills": {
+    "actions-and-services": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "1a77cbbe4805d706d28992428ccc9570554ccc1d88fc7fffe12963471e302ca7",
+      "skillPath": "skills/actions-and-services/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "ai-sdk": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "4f7d56b9e5a8ed534396dd61a349eddafd064d5494eb7c8b0d31886c95c606dc",
+      "skillPath": "skills/ai-sdk/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "api-resources-and-pagination": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "470b96e13bbea54d68efa95fdc4c540eb82d34735e54c7a87c2d43b62b2c2651",
+      "skillPath": "skills/api-resources-and-pagination/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "api-surface-evolution": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "bffe79d0a45632599f1566141f7c7ed7c2fff7399a646dbdf33845bedebf7cc2",
+      "skillPath": "skills/api-surface-evolution/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "architecture": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "f74f666146e124a9f51fe2a0a721e6e169066b80b8729c8caa719a7c89549c59",
+      "skillPath": "skills/architecture/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "blade-components-and-layouts": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "542a0e44520b1e050dc44be42d331aaa4089d38e218454e80fa3079b098b536a",
+      "skillPath": "skills/blade-components-and-layouts/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "brainstorming": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "b6c709756ce490f4a1192756990a0462c818be8b549c08c7b050decde5cb3106",
+      "skillPath": "skills/brainstorming/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "code-review-requests": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "7ad223c2ca8a5b00b0cf8609423abea0fa9a93124784e9259c20236d73056f06",
+      "skillPath": "skills/code-review-requests/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "complexity-guardrails": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "f27406ef42b8c517cab9312666f2952650becca1352a7cad177ca3ba3c06362e",
+      "skillPath": "skills/complexity-guardrails/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "config-env-storage": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "5fdf29f11727b8f07364bb4f0ef1c3885ae82dfc235931d07d02892da7b60f3c",
+      "skillPath": "skills/config-env-storage/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "constants-and-configuration": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "ac374f8fb7e1da2a50c1e85cde14db9ce17698683350a2abb41a1c32f44eb797",
+      "skillPath": "skills/constants-and-configuration/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "controller-cleanup": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "4cafcb524b178c71f5d749aa5eb99318c655004f8cb6e6e8444d4af67fcfdb55",
+      "skillPath": "skills/controller-cleanup/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "controller-tests": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "e70154c1c3f40de483948a1bae37c49efa8d9e8906e38edc53ed3002c1bfcdf7",
+      "skillPath": "skills/controller-tests/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "custom-helpers": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "74c4a4328058afc7ea2f75f07175c4cae0cd9d3c71ba55ec8063245a540de1b6",
+      "skillPath": "skills/custom-helpers/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "daily-workflow": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "0c63a0551e3128b7076a9b08fa63f4254bccb365b773713c1260a5a07a111030",
+      "skillPath": "skills/daily-workflow/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "data-chunking-large-datasets": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "691d9112ae81b17b438ba24c7afb06ef0a623626a21aaaf425f8df45c534e42e",
+      "skillPath": "skills/data-chunking-large-datasets/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "database-transactions": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "8f9a4259b32b076a727afdaee71d11c8c67d8f3e47d40917115b943bac3721dd",
+      "skillPath": "skills/database-transactions/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "debugging-prompts": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "d7171c14ea8e1c3302faec55e889dbf9e306862a8db07ecb3e823d5afaeb1b1a",
+      "skillPath": "skills/debugging-prompts/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "dependencies-trim-packages": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "4efee8b9ac5361edf38302561ed96b8a0d33c47028a603651ebf63c6b9fac441",
+      "skillPath": "skills/dependencies-trim-packages/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "documentation-best-practices": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "fc0db97484fa61ddaebb125f5cce46ae6bd3b3e7d6a1d6cb002005eccb54a3b3",
+      "skillPath": "skills/documentation-best-practices/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "e2e-playwright": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "ec7bf061d7d0835ad878484fd14397d43b7d1d302bddbf5603bc1d50d345120f",
+      "skillPath": "skills/e2e-playwright/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "effective-context": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "fd7b3ee0556bca7dad613f7aebd714e9bdf842d63da1283aedae20875885cbd3",
+      "skillPath": "skills/effective-context/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "eloquent-patterns": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "60e639cb21760e99a9a662070d803eb759048e8817723c18a409ac8ede1bed1c",
+      "skillPath": "skills/eloquent-patterns/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "eloquent-relationships": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "63fe475600f67ac96a54ae13745e5d8082fe47df6a63e0a4623f9a565bfee134",
+      "skillPath": "skills/eloquent-relationships/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "exception-handling-and-logging": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "4d57d47346b926600eb5b7cece04830800fe080624399ac2c334ac09d48c7337",
+      "skillPath": "skills/exception-handling-and-logging/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "executing-plans": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "372897f0b5561616e1188c74507e473922cb7ea31d6fc89a209c1fc36cf506d3",
+      "skillPath": "skills/executing-plans/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "extract-laravel-standards": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "7bfe6830e5042e710b299c043dc60f9c3faa93aae575991242b284d7114eed3c",
+      "skillPath": "skills/extract-laravel-standards/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "filesystem-uploads": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "ed605569d12df323a5630c5aa43ea9fc3cd361372e9c5e24f972ce25b6857efd",
+      "skillPath": "skills/filesystem-uploads/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "form-requests": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "0c1c35961182d1e5f8eac40a2fd22663569a282bb52fb5cd3a64a21b311586e5",
+      "skillPath": "skills/form-requests/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "horizon-metrics-and-dashboards": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "379e4a4f24320558e1e71a5e9b3df28d1bd490a073ad462f3c783b2080dfd3dd",
+      "skillPath": "skills/horizon-metrics-and-dashboards/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "http-client-resilience": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "ffc122d2a2e865a4fc52cb15bb949cb8c8022aeb1351b6000f3b3319ae2c59ea",
+      "skillPath": "skills/http-client-resilience/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "integrate-whatsapp-baileys-laravel": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "88bc08ddec87376b42952cc4052d690b960e5c1234f2923d8005808b86adcbf1",
+      "skillPath": "skills/integrate-whatsapp-baileys-laravel/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "interfaces-and-di": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "ca04aed7b345db464bf11888dcbf3b87052e9183b886b8b9fce7674b30a25ab6",
+      "skillPath": "skills/interfaces-and-di/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "internationalization-and-translation": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "7949e43af3fad7cd0a6c023898afa6e31c388cc2bfdc22b0651a116110fb0f6a",
+      "skillPath": "skills/internationalization-and-translation/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "iterating-on-code": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "1348e4f354098f48ef2b82b8ba8c0d679159705199d11edc24441d7209aa823f",
+      "skillPath": "skills/iterating-on-code/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "laravel-11-12-app-guidelines": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "848baa03d7855f7a01da5539640056278304acc38bb32fb95542cd857435dc24",
+      "skillPath": "skills/laravel-11-12-app-guidelines/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "laravel-database-optimization": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "837c02ccb571b49947fa9c8cc1a172cf56d3dfeba41b4454a9d107ac6a852e37",
+      "skillPath": "skills/laravel-database-optimization/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "laravel-prompting-patterns": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "e72dfa5b2622d5e8dc979fe600a1e8e182636cf713037586bc3c37c4883fac49",
+      "skillPath": "skills/laravel-prompting-patterns/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "laravel-specialist": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "d0906bf6b957ff926875d15fd0b1ccf7467621c8bcd2c9ab4e57d655973c0a1d",
+      "skillPath": "skills/laravel-specialist/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "least-code": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "58faa0c792e8f53cdf7582c4c067c949e26905e7f33e75e705101e7acc1e1104",
+      "skillPath": "skills/least-code/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "livewire-development": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "c29e8f37023d2f63fc019c7d95cb7fb7c430c1b19ea1077560a4fe694b421aaf",
+      "skillPath": "skills/livewire-development/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "memory-management": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "e620f17c98167f5dc5bfa1c332c50d84e5f12871f9c92d73105291d6766e2ee3",
+      "skillPath": "skills/memory-management/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "migrations-and-factories": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "c5f7c10bea97a11b1734daffcb1e3f8a79f307d59d08653884a4f2568d97954d",
+      "skillPath": "skills/migrations-and-factories/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "module-per-menu": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "f71369ba68dc5e85730dd6d7f81961f38604a9cc64e413504cec969aca165801",
+      "skillPath": "skills/module-per-menu/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "nova-resource-patterns": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "0de96aec33d18044469d48a496b194fecdec8b2482d36eb1e0c7f800de24b30e",
+      "skillPath": "skills/nova-resource-patterns/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "performance-caching": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "fcf82240561e5ddd9dd7b4fdd0eae1162ed3cc7c58e27ccc220cd8fcabdd1aa6",
+      "skillPath": "skills/performance-caching/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "performance-eager-loading": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "db41bc74e1666ea3060c102d4638a18eb6d09e23d3768c762072c090bfa112b6",
+      "skillPath": "skills/performance-eager-loading/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "performance-select-columns": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "97f4032c17e411d249f589b301a958d984fc5c22437f617bdcfe7d673a9dbfbe",
+      "skillPath": "skills/performance-select-columns/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "php-attributes": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "0cf28289b5b4f2d958b33e1531980eb7b2e8630df38d679f894a3bdd5820ebf0",
+      "skillPath": "skills/php-attributes/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "policies-and-authorization": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "0b9d87fe30bef4cd3e9658d321f3daa8d7ae8e722b73f4631650ade8fb3c338f",
+      "skillPath": "skills/policies-and-authorization/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "ports-and-adapters": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "c47fcbe37f547f04e04b03c3a2e35a94b4b4155d38fae4f44305cb55cad7d6be",
+      "skillPath": "skills/ports-and-adapters/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "prompt-structure": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "57fd2fa7c044a1048a0270371bf9e101bd9a90495acf7d818a330d04db2b9e9e",
+      "skillPath": "skills/prompt-structure/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "quality-checks": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "6f91808b613b7519d4a6285cd7d358fa4216e97743a89e0747e11a5a8d395d3f",
+      "skillPath": "skills/quality-checks/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "queues-and-jobs": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "ca9b3c6eee51fb2b0105492b6a2074078c7dcd7bf409259471d10ce4d77942ed",
+      "skillPath": "skills/queues-and-jobs/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "rate-limiting": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "ba6a7e3ab4c7b741288ca8bf5111ac857d830858c6a31494654c3150bbad4901",
+      "skillPath": "skills/rate-limiting/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "request-forgery-protection": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "07d20daf3b56d951ab92d60d3febfec85d8ab429fc92595abf2a678859731af3",
+      "skillPath": "skills/request-forgery-protection/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "responsive-ui-testing": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "1e0ec53d593e15d88ece3812daefbb2a56241d0ea636a5f6b9fa60fb7336afc5",
+      "skillPath": "skills/responsive-ui-testing/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "routes-best-practices": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "f9eb9d29d870b46257a56244189c4ffc6b025a0129836c9bbfdb983efeaf9563",
+      "skillPath": "skills/routes-best-practices/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "runner-selection": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "81dd256678f102bd79e5ca678e9a315b05db57b37cdac4426ded02c09e7b3fc2",
+      "skillPath": "skills/runner-selection/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "security": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "d3a1a9cae2cb89b4dc50aebc67d00d080e8067a368b61029c53e89316a572650",
+      "skillPath": "skills/security/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "specifying-constraints": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "44da8bf60059296a9c150149cd554e9b83ad4c96480d076dc6e3af54e8478ed8",
+      "skillPath": "skills/specifying-constraints/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "strategy-pattern": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "be1b09ab47b486bd8fd9741d85ba981155a3d41139786cd2cce71da2a95729db",
+      "skillPath": "skills/strategy-pattern/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "task-scheduling": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "4117b4990e27f82ad58edc886016d91380a315604b9bf716181d735f30a823c0",
+      "skillPath": "skills/task-scheduling/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "tdd-with-pest": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "72ae9477686974ba27b64db593477130878dc6cf061509095cc2ab9f2f908d66",
+      "skillPath": "skills/tdd-with-pest/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "template-method-and-plugins": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "73a8c4d8a71491cf29aeb5d7240253d2ede64a12f22b6e92a726b4e1f9224de1",
+      "skillPath": "skills/template-method-and-plugins/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "testing": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "ac39dc00a03369a3e2a6195c53d041b42b3626bcc7df879345b5550fae82ab59",
+      "skillPath": "skills/testing/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "ui-agent-browser": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "62dd167d127a69f22a0728335690aa2ee61f5df55fb05d6dc1ac59959445b592",
+      "skillPath": "skills/ui-agent-browser/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "upgrade-13": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "1a498989a3a31b97be5f39ccdc0e2ffb5daf57f9127165525d95ff9c48dd06a8",
+      "skillPath": "skills/upgrade-13/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "using-examples-in-prompts": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "ab7db96f4cc16801a8ddc12e675ce40a3f050bd4e7ba5ea5a75199452fcd608d",
+      "skillPath": "skills/using-examples-in-prompts/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "using-laravel-standards": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "cb4cbed4b7f3b0811dff72f4cbbc677a2acbf40c3d8c3630eaf96c62ccf8149e",
+      "skillPath": "skills/using-laravel-standards/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "vector-search": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "e76cec6f724c574f8ac571dc7c5e6c2ab200839712414a67196aeef84e657e20",
+      "skillPath": "skills/vector-search/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    },
+    "writing-plans": {
+      "commit": "0890a4fb1ef052232505c1e7c2decb34ab98536a",
+      "computedHash": "268b2adb97ed6ac7faa2350b8ff03a364acb750c897385ab9ed997e62377ec72",
+      "skillPath": "skills/writing-plans/SKILL.md",
+      "source": "soden46/syarif-laravel-ai-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

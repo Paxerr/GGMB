@@ -75,11 +75,6 @@
     <!-- Header Title & Subtitle -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <div class="text-[12.5px] font-semibold text-[#6B7280] mb-1.5 flex items-center gap-1.5">
-                <span>Cổng cư dân</span>
-                <span>/</span>
-                <span class="text-[#111827]">{{ $buildingName }}</span>
-            </div>
             <h1 class="text-[26px] font-bold text-[#111827] tracking-tight">
                 Hóa đơn và thanh toán
             </h1>
@@ -141,14 +136,6 @@
                 @endif
             </div>
         </div>
-
-        @if($unpaidCount > 0)
-            <div class="flex items-center gap-3">
-                <button type="button" onclick="openPaymentModal()" class="px-5 py-2.5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white font-semibold text-[13px] rounded-[10px] shadow-xs transition-colors cursor-pointer">
-                    Thanh toán ngay
-                </button>
-            </div>
-        @endif
     </div>
 
     @if($invoices->isEmpty())
@@ -157,31 +144,89 @@
             <p class="mt-1.5 text-[13px] text-[#6B7280]">Khi Ban quản lý phát hành thông báo phí mới, hóa đơn sẽ hiển thị tại đây.</p>
         </div>
     @else
-    <!-- Period Tabs -->
-    <div class="flex flex-wrap items-center gap-2 border-b border-[#E5E7EB] pb-4 pt-1" id="invoiceTabs">
-        <span class="text-[12.5px] font-semibold text-[#6B7280] mr-2">Chọn kỳ phí:</span>
-        @foreach($invoices as $inv)
-            @php $isActive = $firstInvoice && $inv->InvoiceId === $firstInvoice->InvoiceId; @endphp
-            <button
-                type="button"
-                onclick="switchInvoice({{ $inv->InvoiceId }})"
-                id="tab-inv-{{ $inv->InvoiceId }}"
-                data-invoice-tab="{{ $inv->InvoiceId }}"
-                class="px-4 py-2 rounded-[10px] border {{ $isActive ? 'border-[#0E4D3C] bg-[#E4EFE9] text-[#0E4D3C] font-bold shadow-2xs' : 'border-transparent bg-white text-[#6B7280] hover:text-[#111827] hover:border-[#E5E7EB] font-medium' }} text-[13px] transition-all cursor-pointer flex items-center gap-2"
-            >
-                <span>#{{ $inv->InvoiceId }} · {{ $inv->BillingPeriod }}</span>
-                <span class="sr-only">THÔNG BÁO PHÍ · {{ $inv->BillingPeriod }}</span>
-                @if($isActive)
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]" data-active-dot></span>
-                @endif
-            </button>
-        @endforeach
+    <!-- Main 2-column layout: Left = Invoice List, Right = Detail + Payment -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- Left: Invoice List Table + Quick Links (7 cols on xl) -->
+        <div class="xl:col-span-7 space-y-6">
+        <div class="bg-white border border-[#E5E7EB] rounded-[18px] overflow-hidden shadow-2xs" id="invoiceTabs">
+            <div class="px-5 py-3.5 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F9FAFB]">
+                <div class="text-[13px] font-bold text-[#111827]">Danh sách hóa đơn ({{ $invoices->count() }})</div>
+            </div>
+            <div class="overflow-x-auto max-h-[640px] overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-[#F9FAFB] sticky top-0 z-10 border-b border-[#E5E7EB] text-[11.5px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                    <tr>
+                        <th class="px-5 py-2.5">Mã HĐ</th>
+                        <th class="px-4 py-2.5">Căn hộ</th>
+                        <th class="px-4 py-2.5">Kỳ phí</th>
+                        <th class="px-4 py-2.5">Hạn TT</th>
+                        <th class="px-4 py-2.5 text-right">Tổng tiền</th>
+                        <th class="px-5 py-2.5 text-right">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#F3F4F6] text-[13px]">
+                    @foreach($invoices as $inv)
+                        @php
+                            $isActive = $firstInvoice && $inv->InvoiceId === $firstInvoice->InvoiceId;
+                            $invAptNum = $inv->apartment?->ApartmentNumber ?? '—';
+                            $invDue = $inv->DueDate ? \Carbon\Carbon::parse($inv->DueDate)->format('d/m/Y') : '—';
+                            $invStatusBadge = match ($inv->Status) {
+                                'PAID' => ['Đã thanh toán', 'bg-[#E4EFE9] text-[#0E4D3C]'],
+                                'PENDING_RECONCILIATION' => ['Chờ đối soát', 'bg-blue-50 text-blue-700'],
+                                'OVERDUE' => ['Quá hạn', 'bg-red-50 text-red-700'],
+                                'CANCELLED' => ['Đã hủy', 'bg-gray-100 text-[#6B7280]'],
+                                default => ['Chờ thanh toán', 'bg-amber-50 text-[#B45309]'],
+                            };
+                        @endphp
+                        <tr
+                            onclick="switchInvoice({{ $inv->InvoiceId }}); document.getElementById('invMainTitle')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });"
+                            id="tab-inv-{{ $inv->InvoiceId }}"
+                            data-invoice-tab="{{ $inv->InvoiceId }}"
+                            class="cursor-pointer transition-colors {{ $isActive ? 'bg-[#E4EFE9]/60 font-semibold' : 'hover:bg-[#F9FAFB]' }}"
+                        >
+                            <td class="px-5 py-3 font-mono text-[#111827]">#{{ $inv->InvoiceId }}</td>
+                            <td class="px-4 py-3 font-semibold text-[#0E4D3C]">Căn {{ $invAptNum }}</td>
+                            <td class="px-4 py-3 text-[#374151]">
+                                {{ $inv->BillingPeriod }}
+                                <span class="sr-only">THÔNG BÁO PHÍ · {{ $inv->BillingPeriod }}</span>
+                            </td>
+                            <td class="px-4 py-3 text-[#6B7280] font-mono text-[12.5px]">{{ $invDue }}</td>
+                            <td class="px-4 py-3 text-right font-mono font-bold text-[#111827]">{{ number_format((float) $inv->TotalAmount, 0, ',', '.') }} đ</td>
+                            <td class="px-5 py-3 text-right">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-[11.5px] font-semibold {{ $invStatusBadge[1] }}">
+                                    {{ $invStatusBadge[0] }}
+                                </span>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     </div>
 
-    <!-- Main 2-column layout -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
-        <!-- Left: Thông báo phí (8 cols on xl) -->
-        <div class="xl:col-span-8 bg-white border border-[#E5E7EB] rounded-[18px] p-6 sm:p-8 shadow-xs">
+            <!-- Quick Links -->
+            <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-xs space-y-2.5">
+                <a href="{{ route('portal.tickets') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Thắc mắc về chỉ số điện nước?
+                    </span>
+                    <span>→</span>
+                </a>
+                <a href="{{ route('portal.dashboard') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        Quay về Trang chủ Cư dân
+                    </span>
+                    <span>→</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Right: Detail + Thanh toán với ban quản lý (5 cols on xl) -->
+        <div class="xl:col-span-5 space-y-6">
+        <!-- Thông báo phí -->
+        <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-6 sm:p-7 shadow-xs">
             <!-- Invoice Header -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 sm:pb-7 border-b border-[#F3F4F6] gap-4">
                 <div>
@@ -266,8 +311,6 @@
             </div>
         </div>
 
-        <!-- Right: Thanh toán với ban quản lý (4 cols on xl) -->
-        <div class="xl:col-span-4 space-y-6">
             <!-- Box hướng dẫn chuyển khoản -->
             <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-6 sm:p-7 shadow-xs space-y-5">
                 <div class="flex items-center gap-2.5 pb-4 border-b border-[#F3F4F6]">
@@ -322,24 +365,6 @@
                         {{ $firstInvoice?->Status === 'PAID' ? 'Hóa đơn này đã được thanh toán hoàn tất.' : 'Hóa đơn đang chờ Ban quản lý đối soát.' }}
                     </div>
                 </div>
-            </div>
-
-            <!-- Quick Links -->
-            <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-xs space-y-2.5">
-                <a href="{{ route('portal.tickets') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
-                    <span class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Thắc mắc về chỉ số điện nước?
-                    </span>
-                    <span>→</span>
-                </a>
-                <a href="{{ route('portal.dashboard') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
-                    <span class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                        Quay về Trang chủ Cư dân
-                    </span>
-                    <span>→</span>
-                </a>
             </div>
         </div>
     </div>
@@ -462,17 +487,10 @@
 
         document.querySelectorAll('[data-invoice-tab]').forEach(tab => {
             const tabId = Number(tab.getAttribute('data-invoice-tab'));
-            const oldDot = tab.querySelector('[data-active-dot]');
-            if (oldDot) oldDot.remove();
-
             if (tabId === Number(id)) {
-                tab.className = 'px-4 py-2 rounded-[10px] border border-[#0E4D3C] bg-[#E4EFE9] text-[#0E4D3C] font-bold text-[13px] shadow-2xs transition-all cursor-pointer flex items-center gap-2';
-                const dot = document.createElement('span');
-                dot.className = 'w-1.5 h-1.5 rounded-full bg-[#0E4D3C]';
-                dot.setAttribute('data-active-dot', '');
-                tab.appendChild(dot);
+                tab.className = 'cursor-pointer transition-colors bg-[#E4EFE9]/60 font-semibold';
             } else {
-                tab.className = 'px-4 py-2 rounded-[10px] border border-transparent bg-white text-[#6B7280] hover:text-[#111827] hover:border-[#E5E7EB] font-medium text-[13px] transition-all cursor-pointer flex items-center gap-2';
+                tab.className = 'cursor-pointer transition-colors hover:bg-[#F9FAFB]';
             }
         });
     }

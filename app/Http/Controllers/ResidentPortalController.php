@@ -57,6 +57,8 @@ class ResidentPortalController extends Controller
             ->where('IsDeleted', false)
             ->get();
 
+        $apartments = $activeResidencies->pluck('apartment')->filter()->values();
+
         $requestedAptId = $request->filled('apartment_id') ? (int) $request->query('apartment_id') : null;
         $activeResidency = ($requestedAptId ? $activeResidencies->firstWhere('ApartmentId', $requestedAptId) : null)
             ?? $activeResidencies->first();
@@ -72,7 +74,13 @@ class ResidentPortalController extends Controller
 
         $unpaidTotal = $unpaidInvoices->sum('TotalAmount');
 
-        $openTickets = Ticket::where('CreatedByUserId', $user->UserId)
+        $openTickets = Ticket::where('IsDeleted', false)
+            ->where(function ($q) use ($user, $activeApartmentIds): void {
+                $q->where('CreatedByUserId', $user->UserId);
+                if ($activeApartmentIds->isNotEmpty()) {
+                    $q->orWhereIn('ApartmentId', $activeApartmentIds);
+                }
+            })
             ->whereNotIn('Status', ['RESOLVED', 'CLOSED', 'CANCELLED'])
             ->get();
 
@@ -96,8 +104,13 @@ class ResidentPortalController extends Controller
                 ->get()
             : collect([]);
 
-        $recentTickets = Ticket::where('CreatedByUserId', $user->UserId)
-            ->where('IsDeleted', false)
+        $recentTickets = Ticket::where('IsDeleted', false)
+            ->where(function ($q) use ($user, $activeApartmentIds): void {
+                $q->where('CreatedByUserId', $user->UserId);
+                if ($activeApartmentIds->isNotEmpty()) {
+                    $q->orWhereIn('ApartmentId', $activeApartmentIds);
+                }
+            })
             ->orderByDesc('UpdatedAt')
             ->orderByDesc('TicketId')
             ->take(5)
@@ -139,6 +152,7 @@ class ResidentPortalController extends Controller
         return view('portal.dashboard', [
             'user' => $user,
             'apartment' => $apartment,
+            'apartments' => $apartments,
             'unpaidTotal' => $unpaidTotal,
             'unpaidInvoices' => $unpaidInvoices,
             'openTicketsCount' => $openTickets->count(),
@@ -198,13 +212,13 @@ class ResidentPortalController extends Controller
     public function confirmInvoicePayment(Request $request, string|int $id): RedirectResponse|JsonResponse
     {
         $user = $this->getCurrentResident();
-        $activeResidency = ApartmentResident::where('UserId', $user->UserId)
+        $activeApartmentIds = ApartmentResident::where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
             ->where('IsDeleted', false)
-            ->first();
+            ->pluck('ApartmentId');
 
         $invoice = Invoice::where('InvoiceId', (int) $id)
-            ->where('ApartmentId', $activeResidency?->ApartmentId ?? 0)
+            ->whereIn('ApartmentId', $activeApartmentIds)
             ->firstOrFail();
 
         if ($invoice->Status === 'PAID') {
@@ -235,37 +249,79 @@ class ResidentPortalController extends Controller
     /**
      * Gửi yêu cầu hỗ trợ Cổng cư dân (SCR-PORTAL-03).
      */
-    public function tickets(): View
+    public function tickets(Request $request): View
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::with('apartment.floor.building')
+        $activeResidencies = ApartmentResident::with('apartment.floor.building')
             ->where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
             ->where('IsDeleted', false)
-            ->first();
-
-        $myTickets = Ticket::with(['assignment.assignedTo', 'responses'])
-            ->where('CreatedByUserId', $user->UserId)
-            ->where('IsDeleted', false)
-            ->orderByDesc('TicketId')
             ->get();
+
+        $apartments = $activeResidencies->pluck('apartment')->filter()->values();
+        $activeApartmentIds = $apartments->pluck('ApartmentId')->filter()->unique()->values();
+        $activeResidency = $activeResidencies->first();
+
+        $myTicketsQuery = Ticket::with(['assignment.assignedTo', 'responses', 'apartment'])
+            ->where('IsDeleted', false)
+            ->where(function ($q) use ($user, $activeApartmentIds): void {
+                $q->where('CreatedByUserId', $user->UserId);
+                if ($activeApartmentIds->isNotEmpty()) {
+                    $q->orWhereIn('ApartmentId', $activeApartmentIds);
+                }
+            });
+
+        $filterQ = trim((string) $request->query('q', ''));
+        $filterAptId = $request->filled('apartment_id') ? (int) $request->query('apartment_id') : null;
+        $filterCategory = strtoupper(trim((string) $request->query('category', '')));
+        $filterStatus = strtoupper(trim((string) $request->query('status', '')));
+
+        if ($filterQ !== '') {
+            $cleanId = ltrim($filterQ, '#');
+            $myTicketsQuery->where(function ($q) use ($filterQ, $cleanId): void {
+                $q->where('Subject', 'like', "%{$filterQ}%");
+                if (is_numeric($cleanId)) {
+                    $q->orWhere('TicketId', (int) $cleanId);
+                }
+            });
+        }
+
+        if ($filterAptId && $activeApartmentIds->contains($filterAptId)) {
+            $myTicketsQuery->where('ApartmentId', $filterAptId);
+        }
+
+        if ($filterCategory !== '' && in_array($filterCategory, ['TECHNICAL', 'BILLING', 'PARKING', 'ACCOUNT'], true)) {
+            $myTicketsQuery->where('Category', $filterCategory);
+        }
+
+        if ($filterStatus !== '' && in_array($filterStatus, ['WAITING', 'ASSIGNED', 'PROCESSING', 'RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
+            if ($filterStatus === 'WAITING') {
+                $myTicketsQuery->whereIn('Status', ['WAITING', 'ASSIGNED']);
+            } elseif ($filterStatus === 'RESOLVED') {
+                $myTicketsQuery->whereIn('Status', ['RESOLVED', 'CLOSED']);
+            } else {
+                $myTicketsQuery->where('Status', $filterStatus);
+            }
+        }
+
+        $myTickets = $myTicketsQuery->orderByDesc('TicketId')->get();
 
         $apartmentId = $activeResidency?->ApartmentId;
 
-        $apartmentVehicles = $apartmentId
-            ? \App\Models\Vehicle::where('ApartmentId', $apartmentId)
+        $apartmentVehicles = $activeApartmentIds->isNotEmpty()
+            ? \App\Models\Vehicle::whereIn('ApartmentId', $activeApartmentIds)
                 ->where('IsDeleted', false)
                 ->orderBy('VehicleId')
-                ->get(['VehicleId', 'LicensePlate', 'VehicleType'])
+                ->get(['VehicleId', 'ApartmentId', 'LicensePlate', 'VehicleType'])
             : collect();
 
-        $apartmentInvoices = $apartmentId
-            ? Invoice::where('ApartmentId', $apartmentId)
+        $apartmentInvoices = $activeApartmentIds->isNotEmpty()
+            ? Invoice::whereIn('ApartmentId', $activeApartmentIds)
                 ->where('Status', '!=', 'CANCELLED')
                 ->orderByDesc('InvoiceId')
-                ->limit(12)
-                ->get(['InvoiceId', 'BillingPeriod', 'TotalAmount', 'Status'])
+                ->limit(24)
+                ->get(['InvoiceId', 'ApartmentId', 'BillingPeriod', 'TotalAmount', 'Status'])
             : collect();
 
         $vehicleTypes = \App\Models\FeeType::parkingTypes();
@@ -273,6 +329,7 @@ class ResidentPortalController extends Controller
         return view('portal.tickets.index', [
             'user' => $user,
             'apartment' => $activeResidency?->apartment,
+            'apartments' => $apartments,
             'apartmentId' => $apartmentId,
             'myTickets' => $myTickets,
             'apartmentVehicles' => $apartmentVehicles,
@@ -410,6 +467,48 @@ class ResidentPortalController extends Controller
     /**
      * Xem thông báo riêng hoặc chung (SCR-PORTAL-05).
      */
+    /**
+     * Danh sách thông báo Cổng cư dân (gộp thông báo chung tầng/tòa 1 lần, giữ nhãn phòng cho thông báo riêng căn).
+     */
+    public function notifications(Request $request): View
+    {
+        $user = $this->getCurrentResident();
+
+        $activeResidencies = ApartmentResident::with(['apartment.floor.building'])
+            ->where('UserId', $user->UserId)
+            ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
+            ->get();
+
+        $apartment = $activeResidencies->first()?->apartment;
+
+        $recipients = NotificationRecipient::with([
+            'notification.creator',
+            'notification.targets.building',
+            'notification.targets.floor',
+            'notification.targets.apartment',
+        ])
+            ->where('UserId', $user->UserId)
+            ->where('IsDeleted', false)
+            ->whereHas('notification', fn ($q) => $q->where('IsDeleted', false))
+            ->orderByDesc('NotificationId')
+            ->get()
+            ->unique('NotificationId')
+            ->values();
+
+        $filter = (string) $request->query('filter', 'all');
+        if ($filter === 'unread') {
+            $recipients = $recipients->where('IsRead', false)->values();
+        }
+
+        return view('portal.notifications.index', [
+            'user' => $user,
+            'apartment' => $apartment,
+            'recipients' => $recipients,
+            'filter' => $filter,
+        ]);
+    }
+
     public function notificationShow(string|int $id, NotificationService $notificationService): View
     {
         $user = $this->getCurrentResident();

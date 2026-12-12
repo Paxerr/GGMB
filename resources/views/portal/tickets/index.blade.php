@@ -42,15 +42,7 @@
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 text-[12.5px] font-semibold text-[#6B7280] mb-1.5">
-                <span>Cổng cư dân</span>
-                <span>/</span>
-                <span class="text-[#111827]">{{ $apartment?->floor?->building?->BuildingName ?? 'Tòa A' }}</span>
-            </div>
             <h1 class="text-[26px] font-bold text-[#111827] tracking-tight">Yêu cầu hỗ trợ</h1>
-            <p class="text-[13.5px] text-[#6B7280] mt-1">
-                Theo dõi tình trạng xử lý và trao đổi trực tiếp với ban quản lý.
-            </p>
         </div>
 
         <button
@@ -64,6 +56,57 @@
             <span>Gửi yêu cầu mới</span>
         </button>
     </div>
+
+    <!-- Filter Bar -->
+    <form method="GET" action="{{ route('portal.tickets') }}" class="bg-white border border-[#E5E7EB] rounded-[14px] p-3.5 shadow-2xs flex flex-wrap items-center gap-3">
+        <div class="flex-1 min-w-[200px]">
+            <input
+                type="text"
+                name="q"
+                value="{{ request('q') }}"
+                placeholder="Tìm theo mã phiếu (#93) hoặc tiêu đề..."
+                class="w-full h-[38px] px-3.5 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[9px] text-[13px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#0E4D3C]"
+            />
+        </div>
+        @if(isset($apartments) && $apartments->count() > 1)
+        <div class="w-full sm:w-auto min-w-[150px]">
+            <select name="apartment_id" onchange="this.form.submit()" class="w-full h-[38px] px-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[9px] text-[13px] text-[#374151] focus:outline-none focus:border-[#0E4D3C]">
+                <option value="">Tất cả căn hộ</option>
+                @foreach($apartments as $apt)
+                    <option value="{{ $apt->ApartmentId }}" {{ (int) request('apartment_id') === (int) $apt->ApartmentId ? 'selected' : '' }}>
+                        Căn {{ $apt->ApartmentNumber }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        @endif
+        <div class="w-full sm:w-auto min-w-[175px]">
+            <select name="category" onchange="this.form.submit()" class="w-full h-[38px] px-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[9px] text-[13px] text-[#374151] focus:outline-none focus:border-[#0E4D3C]">
+                <option value="">Tất cả nhóm</option>
+                <option value="TECHNICAL" {{ strtoupper((string) request('category')) === 'TECHNICAL' ? 'selected' : '' }}>Kỹ thuật & Sửa chữa</option>
+                <option value="BILLING" {{ strtoupper((string) request('category')) === 'BILLING' ? 'selected' : '' }}>Hóa đơn & Phí</option>
+                <option value="PARKING" {{ strtoupper((string) request('category')) === 'PARKING' ? 'selected' : '' }}>Phương tiện & Thẻ xe</option>
+                <option value="ACCOUNT" {{ strtoupper((string) request('category')) === 'ACCOUNT' ? 'selected' : '' }}>Tài khoản & Hồ sơ</option>
+            </select>
+        </div>
+        <div class="w-full sm:w-auto min-w-[155px]">
+            <select name="status" onchange="this.form.submit()" class="w-full h-[38px] px-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[9px] text-[13px] text-[#374151] focus:outline-none focus:border-[#0E4D3C]">
+                <option value="">Tất cả trạng thái</option>
+                <option value="WAITING" {{ strtoupper((string) request('status')) === 'WAITING' ? 'selected' : '' }}>Chờ xử lý</option>
+                <option value="PROCESSING" {{ strtoupper((string) request('status')) === 'PROCESSING' ? 'selected' : '' }}>Đang xử lý</option>
+                <option value="RESOLVED" {{ strtoupper((string) request('status')) === 'RESOLVED' ? 'selected' : '' }}>Đã xử lý</option>
+                <option value="CANCELLED" {{ strtoupper((string) request('status')) === 'CANCELLED' ? 'selected' : '' }}>Đã hủy</option>
+            </select>
+        </div>
+        <button type="submit" class="h-[38px] px-4 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[9px] transition-colors cursor-pointer">
+            Lọc
+        </button>
+        @if(request()->filled('q') || request()->filled('apartment_id') || request()->filled('category') || request()->filled('status'))
+            <a href="{{ route('portal.tickets') }}" class="h-[38px] px-3.5 inline-flex items-center justify-center border border-[#E5E7EB] hover:bg-[#F3F4F6] text-[#374151] text-[13px] font-medium rounded-[9px] transition-colors">
+                Đặt lại
+            </a>
+        @endif
+    </form>
 
     <!-- Danh sách yêu cầu đã gửi -->
     <div class="bg-white border border-[#E5E7EB] rounded-[16px] p-6 shadow-2xs">
@@ -88,7 +131,7 @@
                             {{ $ticket->Subject }}
                         </h3>
                         <p class="text-[12px] text-[#6B7280] mt-1.5">
-                            Căn {{ $apartment?->ApartmentNumber ?? '—' }} · {{ $catLabel }}
+                            Căn {{ $ticket->apartment?->ApartmentNumber ?? $apartment?->ApartmentNumber ?? '—' }} · {{ $catLabel }}
                         </p>
                     </div>
                     <div class="mt-5 pt-3.5 border-t border-[#E5E7EB]/70 flex items-center justify-between text-[11.5px] text-[#6B7280]">
@@ -130,6 +173,25 @@
             <input type="hidden" name="description" id="modal_ticket_description" value="" />
 
             <div class="p-6 space-y-4 max-h-[calc(100vh-220px)] overflow-y-auto">
+                @if(isset($apartments) && $apartments->count() > 1)
+                <div>
+                    <label for="modal_ticket_apartment" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                        Căn hộ liên quan <span class="text-rose-600">*</span>
+                    </label>
+                    <select
+                        id="modal_ticket_apartment"
+                        name="apartment_id"
+                        required
+                        class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C]"
+                    >
+                        @foreach($apartments as $apt)
+                            <option value="{{ $apt->ApartmentId }}" {{ (int) ($apartmentId ?? 0) === (int) $apt->ApartmentId ? 'selected' : '' }}>
+                                Căn {{ $apt->ApartmentNumber }}{{ $apt->floor?->building?->BuildingName ? ' · ' . $apt->floor->building->BuildingName : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                @endif
                 <!-- Bước 1: Chọn loại yêu cầu -->
                 <div>
                     <label for="modal_ticket_category" class="block text-[12px] font-semibold text-[#374151] mb-1.5">

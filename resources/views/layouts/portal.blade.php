@@ -196,6 +196,9 @@
                         <a href="{{ route('portal.profile') }}" class="px-3.5 py-1.5 rounded-[8px] text-[13px] transition-all {{ ($activeTab ?? 'dashboard') === 'profile' ? 'bg-white text-[#0E4D3C] font-semibold shadow-2xs ring-1 ring-black/5' : 'text-[#4B5563] hover:text-[#0E4D3C] hover:bg-white/60 font-medium' }}">
                             Hồ sơ cá nhân
                         </a>
+                        <a href="{{ route('portal.notifications') }}" class="px-3.5 py-1.5 rounded-[8px] text-[13px] transition-all {{ ($activeTab ?? 'dashboard') === 'notifications' ? 'bg-white text-[#0E4D3C] font-semibold shadow-2xs ring-1 ring-black/5' : 'text-[#4B5563] hover:text-[#0E4D3C] hover:bg-white/60 font-medium' }}">
+                            Thông báo
+                        </a>
                     @endif
                 </nav>
             </div>
@@ -268,6 +271,7 @@
             <a href="{{ route('portal.invoices') }}" class="px-3 py-1.5 rounded-[8px] whitespace-nowrap {{ ($activeTab ?? 'dashboard') === 'invoices' ? 'bg-[#E4EFE9] text-[#0E4D3C] font-semibold' : 'text-[#4B5563]' }}">Hóa đơn</a>
             <a href="{{ route('portal.tickets') }}" class="px-3 py-1.5 rounded-[8px] whitespace-nowrap {{ ($activeTab ?? 'dashboard') === 'tickets' ? 'bg-[#E4EFE9] text-[#0E4D3C] font-semibold' : 'text-[#4B5563]' }}">Hỗ trợ</a>
             <a href="{{ route('portal.profile') }}" class="px-3 py-1.5 rounded-[8px] whitespace-nowrap {{ ($activeTab ?? 'dashboard') === 'profile' ? 'bg-[#E4EFE9] text-[#0E4D3C] font-semibold' : 'text-[#4B5563]' }}">Hồ sơ</a>
+            <a href="{{ route('portal.notifications') }}" class="px-3 py-1.5 rounded-[8px] whitespace-nowrap {{ ($activeTab ?? 'dashboard') === 'notifications' ? 'bg-[#E4EFE9] text-[#0E4D3C] font-semibold' : 'text-[#4B5563]' }}">Thông báo</a>
         @endif
     </div>
 

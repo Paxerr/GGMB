@@ -56,8 +56,9 @@ class NotificationController extends Controller
         }
 
         $notifications = $query->orderByDesc('NotificationId')
-            ->get()
-            ->map(function (Notification $ntf) {
+            ->paginate(10)
+            ->withQueryString()
+            ->through(function (Notification $ntf) {
                 $readCount = $ntf->recipients->where('IsRead', true)->count();
                 $unreadCount = $ntf->recipients->where('IsRead', false)->count();
                 $totalCount = $ntf->recipients->count();
@@ -72,7 +73,7 @@ class NotificationController extends Controller
                 $scopeDetail = match ($ntf->TargetType) {
                     'BUILDING' => 'Toàn tòa nhà · GGMB Residence',
                     'FLOOR' => 'Theo tầng chỉ định · GGMB Residence',
-                    'APARTMENT' => 'Gửi riêng căn hộ',
+                    'APARTMENT' => ($firstApt = $ntf->targets->first()?->apartment) ? "Căn {$firstApt->ApartmentNumber}" : 'Gửi riêng căn hộ',
                     default => 'Tất cả cư dân · GGMB Residence',
                 };
 
@@ -134,8 +135,9 @@ class NotificationController extends Controller
     public function store(StoreNotificationRequest $request): RedirectResponse|JsonResponse
     {
         $dto = NotificationDTO::fromStoreRequest($request, auth()->id() ?? 1);
+        $recipientsCount = 0;
 
-        DB::transaction(function () use ($dto): void {
+        DB::transaction(function () use ($dto, &$recipientsCount): void {
             $notification = Notification::create($dto->toModelArray());
 
             // Lưu Target
@@ -168,11 +170,10 @@ class NotificationController extends Controller
                     ->pluck('UserId');
             }
 
-            if ($targetUserIds->isEmpty()) {
-                $targetUserIds = User::where('Role', 'RESIDENT')->where('IsDeleted', false)->pluck('UserId');
-            }
+            $uniqueUserIds = $targetUserIds->unique();
+            $recipientsCount = $uniqueUserIds->count();
 
-            foreach ($targetUserIds->unique() as $uid) {
+            foreach ($uniqueUserIds as $uid) {
                 NotificationRecipient::create([
                     'NotificationId' => $notification->NotificationId,
                     'UserId' => $uid,
@@ -186,6 +187,7 @@ class NotificationController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Gửi thông báo thành công.',
+                'recipients_count' => $recipientsCount,
             ]);
         }
 

@@ -96,7 +96,7 @@
                         </div>
                         <button
                             type="button"
-                            onclick="openApartmentPickerModal('statusResidentApartmentId', 'statusResidentApartmentDisplay', 'Chưa chọn căn hộ...')"
+                            onclick="openApartmentPickerModal('statusResidentApartmentId', 'statusResidentApartmentDisplay', 'Chưa chọn căn hộ...', { multiple: true })"
                             class="h-[40px] px-4 bg-[#E4EFE9] hover:bg-[#D1E5DB] text-[#0E4D3C] rounded-[8px] font-semibold text-[13px] transition-colors cursor-pointer shrink-0"
                         >
                             Chọn căn hộ

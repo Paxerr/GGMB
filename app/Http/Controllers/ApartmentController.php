@@ -40,7 +40,7 @@ class ApartmentController extends Controller
             $request->filled('selected_id') ? (int) $request->query('selected_id') : null,
             [
                 'floor.building',
-                'residents' => fn ($q) => $q->where('IsDeleted', false)->with('user'),
+                'residents' => fn ($q) => $q->where('IsDeleted', false)->where('Status', 'ACTIVE')->with('user'),
                 'vehicles' => fn ($q) => $q->where('IsDeleted', false),
                 'meterReadings.feeType',
                 'invoices',
@@ -51,7 +51,7 @@ class ApartmentController extends Controller
             $request->filled('edit_id') ? (int) $request->query('edit_id') : null,
             [
                 'floor.building',
-                'residents' => fn ($q) => $q->where('IsDeleted', false)->with('user'),
+                'residents' => fn ($q) => $q->where('IsDeleted', false)->where('Status', 'ACTIVE')->with('user'),
                 'vehicles' => fn ($q) => $q->where('IsDeleted', false),
             ]
         );
@@ -108,7 +108,7 @@ class ApartmentController extends Controller
     {
         $apartment->loadMissing([
             'floor.building',
-            'residents.user',
+            'residents' => fn ($q) => $q->where('IsDeleted', false)->where('Status', 'ACTIVE')->with('user'),
             'vehicles',
             'meterReadings.feeType',
             'invoices',
@@ -130,7 +130,7 @@ class ApartmentController extends Controller
     {
         $apartment->loadMissing([
             'floor.building',
-            'residents' => fn ($q) => $q->where('IsDeleted', false)->with('user'),
+            'residents' => fn ($q) => $q->where('IsDeleted', false)->where('Status', 'ACTIVE')->with('user'),
             'vehicles' => fn ($q) => $q->where('IsDeleted', false),
         ]);
 

@@ -88,6 +88,16 @@ class TicketController extends Controller
     {
         $ticket = Ticket::findOrFail($id);
 
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể chỉnh sửa yêu cầu đã đóng hoặc đã hủy.',
+                ], 422);
+            }
+            throw new BusinessException('Không thể chỉnh sửa yêu cầu đã đóng hoặc đã hủy.');
+        }
+
         $dto = TicketDTO::fromUpdateRequest($request, $ticket->CreatedByUserId, $ticket->ApartmentId);
         $updateData = [
             'Subject' => $dto->subject,
@@ -124,20 +134,40 @@ class TicketController extends Controller
     {
         $ticket = Ticket::findOrFail($id);
 
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể chỉnh sửa yêu cầu đã đóng hoặc đã hủy.',
+                ], 422);
+            }
+            throw new BusinessException('Không thể chỉnh sửa yêu cầu đã đóng hoặc đã hủy.');
+        }
+
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:WAITING,ASSIGNED,PROCESSING,RESOLVED,CLOSED,CANCELLED'],
         ]);
 
         $newStatus = $validated['status'];
 
-        if ($ticket->Status === 'CLOSED' && in_array($newStatus, ['CANCELLED'], true)) {
+        if ($newStatus === 'ASSIGNED' && $ticket->assignment()->doesntExist()) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Không thể hủy yêu cầu đã hoàn tất và đóng.',
+                    'message' => 'Chưa phân công kỹ thuật viên phụ trách cho yêu cầu này.',
                 ], 422);
             }
-            throw new BusinessException('Không thể hủy yêu cầu đã hoàn tất và đóng.');
+            throw new BusinessException('Chưa phân công kỹ thuật viên phụ trách cho yêu cầu này.');
+        }
+
+        if ($ticket->Status === 'CLOSED' && $newStatus !== 'CLOSED') {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể chuyển trạng thái yêu cầu đã hoàn tất và đóng.',
+                ], 422);
+            }
+            throw new BusinessException('Không thể chuyển trạng thái yêu cầu đã hoàn tất và đóng.');
         }
 
         $oldStatus = $ticket->Status;
@@ -179,12 +209,32 @@ class TicketController extends Controller
     {
         $ticket = Ticket::findOrFail($id);
 
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể chỉnh sửa yêu cầu đã đóng hoặc đã hủy.',
+                ], 422);
+            }
+            throw new BusinessException('Không thể chỉnh sửa yêu cầu đã đóng hoặc đã hủy.');
+        }
+
         if ($ticket->Status === 'CLOSED' || $ticket->Status === 'CANCELLED') {
             throw new BusinessException('Không thể phân công yêu cầu đã đóng hoặc đã hủy.');
         }
 
         $techUserId = (int) $request->validated('AssignedToUserId');
         $user = User::findOrFail($techUserId);
+
+        if ($user->Role === 'RESIDENT' || $user->Status !== 'ACTIVE') {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể phân công cho cư dân hoặc tài khoản đang bị khóa.',
+                ], 422);
+            }
+            throw new BusinessException('Không thể phân công cho cư dân hoặc tài khoản đang bị khóa.');
+        }
 
         TicketAssignment::updateOrCreate(
             ['TicketId' => $ticket->TicketId],
@@ -196,6 +246,7 @@ class TicketController extends Controller
 
         $ticket->update([
             'Status' => 'ASSIGNED',
+            'ResolvedAt' => null,
         ]);
 
         Cache::forget('dashboard_stats');
@@ -219,6 +270,16 @@ class TicketController extends Controller
     {
         $ticket = Ticket::findOrFail($id);
 
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể nghiệm thu yêu cầu đã đóng hoặc đã hủy.',
+                ], 400);
+            }
+            throw new BusinessException('Không thể nghiệm thu yêu cầu đã đóng hoặc đã hủy.');
+        }
+
         $actionInput = (string) $request->validated('action');
         $action = match ($actionInput) {
             'CLOSE' => 'CLOSED',
@@ -230,6 +291,63 @@ class TicketController extends Controller
             'Status' => $action,
             'ResolvedAt' => in_array($action, ['CLOSED', 'RESOLVED'], true) ? now() : null,
         ]);
+
+        if ($actionInput === 'REOPEN') {
+            $notes = trim((string) ($request->validated('notes') ?? ''));
+            if ($notes !== '') {
+                \App\Models\TicketResponse::create([
+                    'TicketId' => $ticket->TicketId,
+                    'RespondedByUserId' => (int) (auth()->id() ?? 1),
+                    'Content' => '[Trả lại xử lý] ' . $notes,
+                    'CreatedAt' => now(),
+                ]);
+            }
+
+            $assignedTechId = $ticket->assignment?->AssignedToUserId;
+            if ($assignedTechId) {
+                $notification = \App\Models\Notification::create([
+                    'Title' => "Yêu cầu #{$ticket->TicketId} cần xử lý lại",
+                    'Content' => $notes !== '' ? $notes : "Yêu cầu #{$ticket->TicketId} đã được trả lại xử lý.",
+                    'TargetType' => 'INDIVIDUAL',
+                    'CreatedByUserId' => (int) (auth()->id() ?? 1),
+                    'CreatedAt' => now(),
+                    'IsDeleted' => false,
+                ]);
+                \App\Models\NotificationRecipient::create([
+                    'NotificationId' => $notification->NotificationId,
+                    'UserId' => $assignedTechId,
+                    'IsRead' => false,
+                    'IsDeleted' => false,
+                ]);
+            }
+        } elseif ($actionInput === 'CLOSE') {
+            $notes = trim((string) ($request->validated('notes') ?? ''));
+            if ($notes !== '') {
+                \App\Models\TicketResponse::create([
+                    'TicketId' => $ticket->TicketId,
+                    'RespondedByUserId' => (int) (auth()->id() ?? 1),
+                    'Content' => '[Nghiệm thu & đóng] ' . $notes,
+                    'CreatedAt' => now(),
+                ]);
+            }
+
+            if ($ticket->CreatedByUserId) {
+                $notification = \App\Models\Notification::create([
+                    'Title' => "Yêu cầu #{$ticket->TicketId} đã được nghiệm thu & đóng",
+                    'Content' => $notes !== '' ? $notes : "Yêu cầu #{$ticket->TicketId} đã hoàn tất và đóng.",
+                    'TargetType' => 'INDIVIDUAL',
+                    'CreatedByUserId' => (int) (auth()->id() ?? 1),
+                    'CreatedAt' => now(),
+                    'IsDeleted' => false,
+                ]);
+                \App\Models\NotificationRecipient::create([
+                    'NotificationId' => $notification->NotificationId,
+                    'UserId' => $ticket->CreatedByUserId,
+                    'IsRead' => false,
+                    'IsDeleted' => false,
+                ]);
+            }
+        }
 
         if ($request->hasFile('after_image')) {
             $this->ticketService->storeAttachment($ticket, $request->file('after_image'), (int) (auth()->id() ?? 1));
@@ -260,18 +378,32 @@ class TicketController extends Controller
      */
     public function reply(int $id, Request $request): JsonResponse|RedirectResponse
     {
+        if ($request->has('Content') && ! $request->has('content')) {
+            $request->merge(['content' => $request->input('Content')]);
+        }
+
         $validated = $request->validate([
-            'Content' => ['required', 'string', 'max:2000'],
+            'content' => ['required', 'string', 'max:2000'],
         ]);
 
         $ticket = Ticket::findOrFail($id);
+
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể chỉnh sửa yêu cầu đã đóng hoặc đã hủy.',
+                ], 422);
+            }
+            throw new BusinessException('Không thể chỉnh sửa yêu cầu đã đóng hoặc đã hủy.');
+        }
         $user = auth()->user();
         $userId = (int) ($user?->UserId ?? 1);
 
         $response = \App\Models\TicketResponse::create([
             'TicketId' => $ticket->TicketId,
             'RespondedByUserId' => $userId,
-            'Content' => trim($validated['Content']),
+            'Content' => trim($validated['content']),
             'CreatedAt' => now(),
         ]);
 
@@ -293,6 +425,7 @@ class TicketController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Đã gửi phản hồi thành công!',
+                'responses_count' => $ticket->responses()->count(),
                 'response' => $item,
             ]);
         }
@@ -306,6 +439,16 @@ class TicketController extends Controller
     public function cancel(int $id, CancelTicketRequest $request): JsonResponse|RedirectResponse
     {
         $ticket = Ticket::findOrFail($id);
+
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể chỉnh sửa yêu cầu đã đóng hoặc đã hủy.',
+                ], 422);
+            }
+            throw new BusinessException('Không thể chỉnh sửa yêu cầu đã đóng hoặc đã hủy.');
+        }
 
         if ($ticket->Status === 'CLOSED') {
             throw new BusinessException('Không thể hủy yêu cầu đã hoàn tất và đóng.');
