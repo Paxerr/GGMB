@@ -314,6 +314,7 @@
 @include('tickets.partials.assign-modal')
 @include('tickets.partials.verify-modal')
 @include('tickets.partials.cancel-modal')
+@include('residents.partials.apartment-picker-modal')
 
 <script>
     window.ticketsMap = @json($ticketsMap ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

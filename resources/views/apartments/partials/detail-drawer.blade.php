@@ -178,8 +178,8 @@
                     $periodReadings = $drawerPeriod
                         ? $selectedApartment->meterReadings->where('BillingPeriod', $drawerPeriod)
                         : $selectedApartment->meterReadings;
-                    $elec = $periodReadings->first(fn($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'điện'));
-                    $water = $periodReadings->first(fn($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'nước'));
+                    $elec = $periodReadings->first(fn($m) => strtoupper((string) ($m->feeType->Code ?? '')) === 'ELECTRIC' || str_contains(mb_strtolower($m->feeType->Name ?? ''), 'điện'));
+                    $water = $periodReadings->first(fn($m) => strtoupper((string) ($m->feeType->Code ?? '')) === 'WATER' || str_contains(mb_strtolower($m->feeType->Name ?? ''), 'nước'));
                     if ($elec) {
                         $drawerMeterParts[] = "Điện: " . (int)$elec->PreviousReading . " → " . (int)$elec->CurrentReading . " = " . (int)$elec->Consumption;
                     }

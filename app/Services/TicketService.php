@@ -86,7 +86,7 @@ class TicketService
             'apartments' => Apartment::with('floor.building:BuildingId,BuildingName')
                 ->where('IsDeleted', false)
                 ->orderBy('ApartmentNumber')
-                ->get(['ApartmentId', 'ApartmentNumber', 'FloorId']),
+                ->get(['ApartmentId', 'ApartmentNumber', 'FloorId', 'Status', 'Area']),
             'staff' => User::whereIn('Role', ['SUPPORT', 'TECHNICIAN', 'MANAGER'])
                 ->where('IsDeleted', false)
                 ->orderBy('FullName')
