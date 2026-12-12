@@ -17,12 +17,43 @@
 @endphp
 
 <div class="space-y-6">
+    @php
+        $residentApartments = isset($apartments) && $apartments->isNotEmpty()
+            ? $apartments
+            : ($apartment ? collect([$apartment]) : collect([]));
+        $aptCount = $residentApartments->count();
+    @endphp
     <!-- Hero Welcome Banner -->
     <div class="bg-white border border-[#E5E7EB] rounded-[16px] p-6 sm:p-7 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-5">
         <div class="space-y-1.5">
-            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#E4EFE9] text-[#0E4D3C] text-[11.5px] font-semibold">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]"></span>
-                <span>{{ $apartment?->floor?->building?->BuildingName ?? 'GGMB Residence' }} · Căn hộ {{ $apartment?->ApartmentNumber ?? '—' }}</span>
+            <div class="flex flex-wrap items-center gap-2">
+                @forelse ($residentApartments as $aptItem)
+                    @php
+                        $isCurrentApt = $apartment && (int) $aptItem->ApartmentId === (int) $apartment->ApartmentId;
+                        $aptBuilding = $aptItem->floor?->building?->BuildingName ?? 'GGMB Residence';
+                        $aptFloor = $aptItem->floor?->FloorNumber;
+                    @endphp
+                    @if ($aptCount > 1)
+                        <a
+                            href="{{ route('portal.dashboard', ['apartment_id' => $aptItem->ApartmentId]) }}"
+                            class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition-colors {{ $isCurrentApt ? 'bg-[#0E4D3C] text-white' : 'bg-[#E4EFE9] text-[#0E4D3C] hover:bg-[#D1E5DB]' }}"
+                            title="Xem biểu đồ điện nước căn {{ $aptItem->ApartmentNumber }}"
+                        >
+                            <span class="w-1.5 h-1.5 rounded-full {{ $isCurrentApt ? 'bg-white' : 'bg-[#0E4D3C]' }}"></span>
+                            <span>{{ $aptBuilding }}@if ($aptFloor !== null) · Tầng {{ $aptFloor }} @endif · Căn hộ {{ $aptItem->ApartmentNumber }}</span>
+                        </a>
+                    @else
+                        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#E4EFE9] text-[#0E4D3C] text-[11.5px] font-semibold">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]"></span>
+                            <span>{{ $aptBuilding }}@if ($aptFloor !== null) · Tầng {{ $aptFloor }} @endif · Căn hộ {{ $aptItem->ApartmentNumber }}</span>
+                        </div>
+                    @endif
+                @empty
+                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#E4EFE9] text-[#0E4D3C] text-[11.5px] font-semibold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]"></span>
+                        <span>GGMB Residence · Căn hộ —</span>
+                    </div>
+                @endforelse
             </div>
             <h1 class="text-[24px] sm:text-[26px] font-bold text-[#111827] tracking-tight">
                 Xin chào, {{ $user->FullName }}
@@ -59,7 +90,6 @@
             </div>
         </a>
 
-        @php $aptCount = isset($apartments) ? $apartments->count() : ($apartment ? 1 : 0); @endphp
         <a href="{{ route('portal.profile') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E4D3C]/40">
             <div class="flex items-center justify-between">
                 <span class="text-[11.5px] font-bold uppercase tracking-wider text-[#6B7280]">
@@ -183,8 +213,13 @@
                 @if ($members->isNotEmpty())
                     <div class="space-y-2">
                         @foreach ($members as $m)
-                            <div class="flex items-center justify-between p-2.5 rounded-[10px] bg-[#F8FAF8] border border-[#E5E7EB]/80">
-                                <span class="text-[13px] font-semibold text-[#111827] truncate">{{ $m->user?->FullName ?? 'Cư dân' }}</span>
+                            <div class="flex items-center justify-between gap-2 p-2.5 rounded-[10px] bg-[#F8FAF8] border border-[#E5E7EB]/80">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="text-[13px] font-semibold text-[#111827] truncate">{{ $m->user?->FullName ?? 'Cư dân' }}</span>
+                                    @if ($aptCount > 1 && $m->apartment?->ApartmentNumber)
+                                        <span class="px-1.5 py-0.5 rounded bg-[#E4EFE9] text-[#0E4D3C] text-[10.5px] font-mono font-semibold shrink-0">Căn {{ $m->apartment->ApartmentNumber }}</span>
+                                    @endif
+                                </div>
                                 <span class="text-[12px] font-mono text-[#6B7280] shrink-0">{{ $m->user?->Phone ?? '—' }}</span>
                             </div>
                         @endforeach
@@ -213,9 +248,14 @@
                                     default => $v->VehicleType,
                                 };
                             @endphp
-                            <div class="flex items-center justify-between p-2.5 rounded-[10px] bg-[#F8FAF8] border border-[#E5E7EB]/80">
-                                <span class="font-mono font-bold text-[12.5px] text-[#111827]">{{ $v->LicensePlate }}</span>
-                                <span class="text-[11.5px] text-[#6B7280]">{{ $vTypeLabel }}</span>
+                            <div class="flex items-center justify-between gap-2 p-2.5 rounded-[10px] bg-[#F8FAF8] border border-[#E5E7EB]/80">
+                                <div class="min-w-0">
+                                    <div class="font-mono font-bold text-[12.5px] text-[#111827] truncate">{{ $v->LicensePlate }}</div>
+                                    @if ($aptCount > 1 && $v->apartment?->ApartmentNumber)
+                                        <div class="text-[10.5px] font-mono text-[#0E4D3C] font-semibold">Căn {{ $v->apartment->ApartmentNumber }}</div>
+                                    @endif
+                                </div>
+                                <span class="text-[11.5px] text-[#6B7280] shrink-0">{{ $vTypeLabel }}</span>
                             </div>
                         @endforeach
                     </div>

@@ -224,19 +224,27 @@
                 @else
                     @php
                         $headerUser = Auth::user();
-                        $headerApartmentNum = isset($apartment) && $apartment?->ApartmentNumber
-                            ? $apartment->ApartmentNumber
+                        $headerApartmentNums = isset($apartments) && $apartments->isNotEmpty()
+                            ? $apartments->pluck('ApartmentNumber')->filter()->unique()->values()
                             : ($headerUser
                                 ? \App\Models\ApartmentResident::with('apartment')
                                     ->where('UserId', $headerUser->UserId)
                                     ->where('Status', 'ACTIVE')
                                     ->where('IsDeleted', false)
-                                    ->first()?->apartment?->ApartmentNumber
-                                : null);
+                                    ->orderBy('ApartmentId')
+                                    ->get()
+                                    ->pluck('apartment.ApartmentNumber')
+                                    ->filter()
+                                    ->unique()
+                                    ->values()
+                                : collect([]));
+                        $headerApartmentNum = $headerApartmentNums->isNotEmpty()
+                            ? $headerApartmentNums->implode(', ')
+                            : (isset($apartment) && $apartment?->ApartmentNumber ? $apartment->ApartmentNumber : null);
                     @endphp
                     <a href="{{ route('portal.profile') }}" class="group bg-[#F8FAF8] hover:bg-[#E4EFE9]/40 border border-[#E5E7EB] hover:border-[#B8D5C7] px-3 py-1.5 rounded-[10px] text-[13px] text-[#111827] font-medium flex items-center gap-2 transition-all shadow-2xs">
                         <div class="w-6 h-6 rounded-full bg-[#E4EFE9] text-[#0E4D3C] flex items-center justify-center font-bold text-[11px] group-hover:bg-[#0E4D3C] group-hover:text-white transition-colors">
-                            {{ strtoupper(substr($headerUser->FullName ?? 'C', 0, 1)) }}
+                            {{ mb_strtoupper(mb_substr($headerUser->FullName ?? 'C', 0, 1)) }}
                         </div>
                         <span class="hidden sm:inline font-semibold text-[#111827] group-hover:text-[#0E4D3C] transition-colors">
                             {{ $headerUser->FullName ?? 'Cư dân' }}
@@ -422,6 +430,7 @@
     <script>
         let loadingShownAt = 0;
         let hideLoadingTimer = null;
+        let safetyLoadingTimer = null;
         let activeProgressCount = 0;
 
         window.showLoadingOverlay = function(targetEl = null) {
@@ -492,9 +501,36 @@
             }, remaining);
         };
 
+        window.resetTopProgress = function() {
+            activeProgressCount = 0;
+            clearTimeout(hideLoadingTimer);
+            clearTimeout(safetyLoadingTimer);
+            const globalOverlay = document.getElementById('ggmbGlobalLoadingOverlay');
+            const tableOverlay = document.getElementById('ggmbTableLoadingOverlay');
+            const bar = document.getElementById('ggmbTopProgressBar');
+            if (globalOverlay) {
+                globalOverlay.classList.add('hidden');
+                globalOverlay.classList.remove('flex');
+            }
+            if (tableOverlay) {
+                tableOverlay.classList.add('hidden');
+                tableOverlay.classList.remove('flex');
+            }
+            if (bar) {
+                bar.classList.add('opacity-0');
+                bar.style.width = '0%';
+            }
+        };
+
+        window.addEventListener('pageshow', window.resetTopProgress);
+
         window.startTopProgress = function(targetEl = null) {
             activeProgressCount++;
             window.showLoadingOverlay(targetEl);
+            clearTimeout(safetyLoadingTimer);
+            safetyLoadingTimer = setTimeout(() => {
+                window.resetTopProgress();
+            }, 12000);
             const bar = document.getElementById('ggmbTopProgressBar');
             if (!bar) return;
             bar.style.transition = 'none';
@@ -509,6 +545,7 @@
         window.doneTopProgress = function() {
             activeProgressCount = Math.max(0, activeProgressCount - 1);
             if (activeProgressCount > 0) return;
+            clearTimeout(safetyLoadingTimer);
             window.hideLoadingOverlay();
             const bar = document.getElementById('ggmbTopProgressBar');
             if (!bar) return;
@@ -619,10 +656,11 @@
             }
 
             document.addEventListener('click', function(e) {
+                if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                 const link = e.target.closest('a[href]');
-                if (!link) return;
+                if (!link || link.hasAttribute('download')) return;
                 const href = link.getAttribute('href');
-                if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.target === '_blank' || e.ctrlKey || e.metaKey) return;
+                if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:') || link.target === '_blank') return;
                 if (window.startTopProgress) window.startTopProgress();
             });
 
@@ -875,6 +913,7 @@
             };
 
             document.addEventListener('submit', async function(e) {
+                if (e.defaultPrevented) return;
                 const form = e.target;
                 if (!form || form.tagName !== 'FORM') return;
 
