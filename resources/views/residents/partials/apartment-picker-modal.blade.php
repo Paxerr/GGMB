@@ -164,11 +164,24 @@
             confirmBtn.textContent = `Xác nhận chọn (${Object.keys(selected).length})`;
         }
         document.querySelectorAll('.picker-apt-row').forEach(row => {
-            const onclickAttr = row.getAttribute('onclick') || '';
-            const m = onclickAttr.match(/selectApartmentFromPicker\((\d+)/);
+            const btn = row.querySelector('button');
+            const onclickAttr = (btn ? btn.getAttribute('onclick') : null) || row.getAttribute('onclick') || '';
+            const m = onclickAttr.match(/selectApartmentFromPicker\('?(\d+)'?/);
             const id = m ? m[1] : null;
             const isSelected = multiple && id && Boolean(selected[id]);
             row.classList.toggle('bg-[#E4EFE9]', isSelected);
+
+            if (btn) {
+                btn.textContent = isSelected ? 'Hủy' : 'Chọn';
+                btn.classList.toggle('bg-[#0E4D3C]', !isSelected);
+                btn.classList.toggle('hover:bg-[#0A3D2F]', !isSelected);
+                btn.classList.toggle('text-white', !isSelected);
+                btn.classList.toggle('bg-rose-50', isSelected);
+                btn.classList.toggle('hover:bg-rose-100', isSelected);
+                btn.classList.toggle('text-rose-700', isSelected);
+                btn.classList.toggle('border', isSelected);
+                btn.classList.toggle('border-rose-200', isSelected);
+            }
         });
     }
 
@@ -178,8 +191,8 @@
         if (multiple && inputId) {
             const existingVal = document.getElementById(inputId)?.value || '';
             existingVal.split(',').map(s => s.trim()).filter(Boolean).forEach(id => {
-                const row = document.querySelector(`.picker-apt-row[onclick*="selectApartmentFromPicker(${id},"]`);
-                const m = row ? (row.getAttribute('onclick') || '').match(/selectApartmentFromPicker\(\d+,\s*'([^']*)'/) : null;
+                const btn = document.querySelector(`.picker-apt-row button[onclick*="selectApartmentFromPicker('${id}'"]`);
+                const m = btn ? (btn.getAttribute('onclick') || '').match(/selectApartmentFromPicker\('?\d+'?,\s*'([^']*)'/) : null;
                 selected[id] = m ? m[1] : `Căn #${id}`;
             });
         }
@@ -227,15 +240,22 @@
             inputEl.dispatchEvent(new Event('change', { bubbles: true }));
         }
         if (displayEl) {
-            const text = labels.length > 0 ? labels.join(', ') : defaultLabel;
+            const shortLabels = labels.map(l => l.split('·')[0].trim());
+            const text = shortLabels.length > 0 ? shortLabels.join(', ') : defaultLabel;
             if (displayEl.tagName === 'INPUT' || displayEl.tagName === 'TEXTAREA') {
                 displayEl.value = text;
+            } else if (shortLabels.length > 0) {
+                displayEl.innerHTML = shortLabels
+                    .map(code => `<span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-[#E4EFE9] text-[#0E4D3C] mr-1 mb-1">${code}</span>`)
+                    .join('');
+                displayEl.classList.remove('truncate');
+                displayEl.classList.add('flex', 'flex-wrap', 'items-center', 'py-1');
             } else {
-                displayEl.textContent = text;
+                displayEl.textContent = defaultLabel;
             }
-            displayEl.classList.toggle('text-[#9CA3AF]', labels.length === 0);
-            displayEl.classList.toggle('text-[#111827]', labels.length > 0);
-            displayEl.classList.toggle('font-semibold', labels.length > 0);
+            displayEl.classList.toggle('text-[#9CA3AF]', shortLabels.length === 0);
+            displayEl.classList.toggle('text-[#111827]', shortLabels.length > 0);
+            displayEl.classList.toggle('font-semibold', shortLabels.length > 0);
         }
         window.closeApartmentPickerModal();
     };
