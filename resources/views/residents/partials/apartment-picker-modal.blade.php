@@ -169,6 +169,19 @@
             const id = m ? m[1] : null;
             const isSelected = multiple && id && Boolean(selected[id]);
             row.classList.toggle('bg-[#E4EFE9]', isSelected);
+
+            const btn = row.querySelector('button');
+            if (btn) {
+                btn.textContent = isSelected ? 'Hủy' : 'Chọn';
+                btn.classList.toggle('bg-[#0E4D3C]', !isSelected);
+                btn.classList.toggle('hover:bg-[#0A3D2F]', !isSelected);
+                btn.classList.toggle('text-white', !isSelected);
+                btn.classList.toggle('bg-rose-50', isSelected);
+                btn.classList.toggle('hover:bg-rose-100', isSelected);
+                btn.classList.toggle('text-rose-700', isSelected);
+                btn.classList.toggle('border', isSelected);
+                btn.classList.toggle('border-rose-200', isSelected);
+            }
         });
     }
 
