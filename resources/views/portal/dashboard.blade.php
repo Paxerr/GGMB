@@ -59,20 +59,36 @@
             </div>
         </a>
 
+        @php $aptCount = isset($apartments) ? $apartments->count() : ($apartment ? 1 : 0); @endphp
         <a href="{{ route('portal.profile') }}" class="ggmb-card-hover bg-white border border-[#E5E7EB] rounded-[16px] p-5 sm:p-6 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E4D3C]/40">
             <div class="flex items-center justify-between">
-                <span class="text-[11.5px] font-bold uppercase tracking-wider text-[#6B7280]">HỒ SƠ CĂN HỘ {{ $apartment?->ApartmentNumber ?? '—' }}</span>
+                <span class="text-[11.5px] font-bold uppercase tracking-wider text-[#6B7280]">
+                    @if($aptCount > 1)
+                        HỒ SƠ CĂN HỘ ({{ $aptCount }} CĂN)
+                    @else
+                        HỒ SƠ CĂN HỘ {{ $apartment?->ApartmentNumber ?? '—' }}
+                    @endif
+                </span>
                 <span class="w-8 h-8 rounded-[8px] bg-[#E4EFE9] text-[#0E4D3C] flex items-center justify-center">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                 </span>
             </div>
             <div class="mt-3">
-                <div class="text-[20px] font-bold text-[#111827]">
-                    {{ $apartment?->Area ? number_format((float) $apartment->Area, 1) . ' m²' : 'Đang cư trú' }}
-                </div>
-                <div class="text-[12.5px] text-[#6B7280] mt-1">
-                    {{ $members->count() }} thành viên · {{ $vehicles->count() }} phương tiện
-                </div>
+                @if($aptCount > 1)
+                    <div class="text-[18px] font-bold text-[#111827] truncate" title="{{ $apartments->pluck('ApartmentNumber')->implode(', ') }}">
+                        Căn {{ $apartments->pluck('ApartmentNumber')->implode(', ') }}
+                    </div>
+                    <div class="text-[12.5px] text-[#6B7280] mt-1">
+                        Tổng {{ number_format((float) $apartments->sum('Area'), 1) }} m² · {{ $vehicles->count() }} phương tiện
+                    </div>
+                @else
+                    <div class="text-[20px] font-bold text-[#111827]">
+                        {{ $apartment?->Area ? number_format((float) $apartment->Area, 1) . ' m²' : 'Đang cư trú' }}
+                    </div>
+                    <div class="text-[12.5px] text-[#6B7280] mt-1">
+                        {{ $members->count() }} thành viên · {{ $vehicles->count() }} phương tiện
+                    </div>
+                @endif
             </div>
         </a>
 
