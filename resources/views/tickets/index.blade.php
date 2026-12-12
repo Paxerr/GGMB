@@ -62,11 +62,18 @@
                 'count' => $allTickets->whereIn('status', ['ASSIGNED', 'PROCESSING'])->count(),
             ],
             [
-                'key' => 'RESOLVED,CLOSED',
-                'statuses' => ['RESOLVED', 'CLOSED'],
+                'key' => 'RESOLVED',
+                'statuses' => ['RESOLVED'],
                 'label' => 'Đã xử lý',
                 'dot' => 'bg-emerald-500',
-                'count' => $allTickets->whereIn('status', ['RESOLVED', 'CLOSED'])->count(),
+                'count' => $allTickets->where('status', 'RESOLVED')->count(),
+            ],
+            [
+                'key' => 'CLOSED',
+                'statuses' => ['CLOSED'],
+                'label' => 'Đã đóng',
+                'dot' => 'bg-[#0E4D3C]',
+                'count' => $allTickets->where('status', 'CLOSED')->count(),
             ],
             [
                 'key' => 'CANCELLED',

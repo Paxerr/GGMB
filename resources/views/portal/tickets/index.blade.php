@@ -95,6 +95,7 @@
                 <option value="WAITING" {{ strtoupper((string) request('status')) === 'WAITING' ? 'selected' : '' }}>Chờ xử lý</option>
                 <option value="PROCESSING" {{ strtoupper((string) request('status')) === 'PROCESSING' ? 'selected' : '' }}>Đang xử lý</option>
                 <option value="RESOLVED" {{ strtoupper((string) request('status')) === 'RESOLVED' ? 'selected' : '' }}>Đã xử lý</option>
+                <option value="CLOSED" {{ strtoupper((string) request('status')) === 'CLOSED' ? 'selected' : '' }}>Đã đóng</option>
                 <option value="CANCELLED" {{ strtoupper((string) request('status')) === 'CANCELLED' ? 'selected' : '' }}>Đã hủy</option>
             </select>
         </div>

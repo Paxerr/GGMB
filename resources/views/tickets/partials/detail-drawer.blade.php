@@ -141,7 +141,7 @@
                 </div>
 
                 <!-- Section 5: Thêm nội dung phản hồi -->
-                <div class="pt-2">
+                <div id="ticketDrawerReplyBox" class="pt-2">
                     <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
                         Nội dung phản hồi
                     </label>
@@ -157,7 +157,7 @@
                 </div>
             </div>
 
-            <!-- Drawer Footer (3 nút: Đóng, Nghiệm thu, Gửi phản hồi - Bám sát Ảnh 3) -->
+            <!-- Drawer Footer (Các nút thao tác theo trạng thái) -->
             <div class="px-6 py-4 bg-[#F2F6F4] border-t border-[#E5E7EB] flex items-center justify-between gap-3 shrink-0">
                 <button
                     type="button"
@@ -185,6 +185,15 @@
                     </button>
                     <button
                         type="button"
+                        id="drawerCloseTicketBtn"
+                        onclick="openCloseFromDrawer()"
+                        class="hidden h-[38px] px-4 bg-white border border-[#0E4D3C] hover:bg-[#E4EFE9] text-[#0E4D3C] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
+                    >
+                        Nghiệm thu &amp; đóng
+                    </button>
+                    <button
+                        type="button"
+                        id="drawerReplyBtn"
                         onclick="sendDrawerReply()"
                         class="h-[38px] px-5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none shadow-sm"
                     >
@@ -219,11 +228,19 @@
         }
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.ticketsMap?.[idOrData] || {});
         currentDetailTicketId = data.id || (typeof idOrData !== 'object' ? idOrData : null);
-        const isFinalStatus = ['RESOLVED', 'CLOSED', 'CANCELLED'].includes(data.status || '');
+        const currentStatus = data.status || '';
+        const isFinalStatus = ['RESOLVED', 'CLOSED', 'CANCELLED'].includes(currentStatus);
+        const isClosedOrCancelledStatus = ['CLOSED', 'CANCELLED'].includes(currentStatus);
         const drawerCancelBtn = document.getElementById('drawerCancelBtn');
         const drawerVerifyBtn = document.getElementById('drawerVerifyBtn');
+        const drawerCloseTicketBtn = document.getElementById('drawerCloseTicketBtn');
+        const drawerReplyBox = document.getElementById('ticketDrawerReplyBox');
+        const drawerReplyBtn = document.getElementById('drawerReplyBtn');
         if (drawerCancelBtn) drawerCancelBtn.classList.toggle('hidden', isFinalStatus);
         if (drawerVerifyBtn) drawerVerifyBtn.classList.toggle('hidden', isFinalStatus);
+        if (drawerCloseTicketBtn) drawerCloseTicketBtn.classList.toggle('hidden', currentStatus !== 'RESOLVED');
+        if (drawerReplyBox) drawerReplyBox.classList.toggle('hidden', isClosedOrCancelledStatus);
+        if (drawerReplyBtn) drawerReplyBtn.classList.toggle('hidden', isClosedOrCancelledStatus);
         activeTicketData = data;
 
         const drawer = document.getElementById('ticketDetailDrawer');
@@ -374,6 +391,17 @@
         setTimeout(() => {
             drawer.classList.add('hidden');
         }, 300);
+    }
+
+    function openCloseFromDrawer() {
+        const ticketData = activeTicketData;
+        if (!ticketData) return;
+        closeTicketDetailDrawer();
+        setTimeout(() => {
+            if (typeof openVerifyTicketModal === 'function') {
+                openVerifyTicketModal(ticketData);
+            }
+        }, 220);
     }
 
     async function verifyFromDrawer() {

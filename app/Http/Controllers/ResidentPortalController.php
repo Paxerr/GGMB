@@ -255,8 +255,10 @@ class ResidentPortalController extends Controller
     /**
      * Gửi yêu cầu hỗ trợ Cổng cư dân (SCR-PORTAL-03).
      */
-    public function tickets(Request $request): View
+    public function tickets(Request $request, TicketService $ticketService): View
     {
+        $ticketService->autoCloseStaleResolvedTicketsIfDue();
+
         $user = $this->getCurrentResident();
 
         $activeResidencies = ApartmentResident::with('apartment.floor.building')
@@ -304,8 +306,6 @@ class ResidentPortalController extends Controller
         if ($filterStatus !== '' && in_array($filterStatus, ['WAITING', 'ASSIGNED', 'PROCESSING', 'RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
             if ($filterStatus === 'PROCESSING') {
                 $myTicketsQuery->whereIn('Status', ['ASSIGNED', 'PROCESSING']);
-            } elseif ($filterStatus === 'RESOLVED') {
-                $myTicketsQuery->whereIn('Status', ['RESOLVED', 'CLOSED']);
             } else {
                 $myTicketsQuery->where('Status', $filterStatus);
             }
@@ -351,16 +351,33 @@ class ResidentPortalController extends Controller
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::with('apartment.floor.building')
+        $activeResidencies = ApartmentResident::with('apartment.floor.building')
             ->where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
             ->where('IsDeleted', false)
-            ->first();
+            ->get();
+
+        $apartments = $activeResidencies->pluck('apartment')->filter()->values();
+        $activeResidency = $activeResidencies->first();
+        $activeApartmentIds = $apartments->pluck('ApartmentId')->filter()->unique()->values();
+
+        $myTickets = Ticket::with(['apartment'])
+            ->where('IsDeleted', false)
+            ->where(function ($q) use ($user, $activeApartmentIds): void {
+                $q->where('CreatedByUserId', $user->UserId);
+                if ($activeApartmentIds->isNotEmpty()) {
+                    $q->orWhereIn('ApartmentId', $activeApartmentIds);
+                }
+            })
+            ->orderByDesc('TicketId')
+            ->get();
 
         return view('portal.tickets.create', [
             'user' => $user,
             'apartment' => $activeResidency?->apartment,
+            'apartments' => $apartments,
             'apartmentId' => $activeResidency?->ApartmentId,
+            'myTickets' => $myTickets,
         ]);
     }
 

@@ -116,7 +116,7 @@
                 <p class="text-[13px] text-[#6B7280] mt-1">Danh sách các yêu cầu đang được BQL tiếp nhận và xử lý</p>
             </div>
             <span class="text-[12px] font-semibold text-[#0E4D3C] bg-[#E4EFE9] px-3 py-1 rounded-[6px]">
-                4 yêu cầu
+                {{ $myTickets->count() }} yêu cầu
             </span>
         </div>
 
@@ -124,10 +124,14 @@
             @forelse ($myTickets as $ticket)
                 @php
                     $statusMap = [
+                        'WAITING' => ['label' => 'Chờ xử lý', 'class' => 'bg-[#E4EFE9] text-[#0E4D3C]'],
                         'OPEN' => ['label' => 'Chờ xử lý', 'class' => 'bg-[#E4EFE9] text-[#0E4D3C]'],
+                        'ASSIGNED' => ['label' => 'Đang xử lý', 'class' => 'bg-sky-50 text-sky-700'],
+                        'PROCESSING' => ['label' => 'Đang xử lý', 'class' => 'bg-amber-50 text-amber-700'],
                         'IN_PROGRESS' => ['label' => 'Đang xử lý', 'class' => 'bg-amber-50 text-amber-700'],
                         'RESOLVED' => ['label' => 'Đã xử lý', 'class' => 'bg-emerald-50 text-emerald-700'],
                         'CLOSED' => ['label' => 'Đã đóng', 'class' => 'bg-gray-100 text-gray-600'],
+                        'CANCELLED' => ['label' => 'Đã hủy', 'class' => 'bg-rose-50 text-rose-700'],
                     ];
                     $st = $statusMap[$ticket->Status] ?? ['label' => $ticket->Status, 'class' => 'bg-gray-100 text-gray-600'];
                 @endphp
@@ -138,10 +142,10 @@
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $st['class'] }}">{{ $st['label'] }}</span>
                         </div>
                         <h3 class="font-bold text-[13.5px] text-[#111827] group-hover:text-[#0E4D3C] transition-colors line-clamp-2">
-                            {{ $ticket->Title }}
+                            {{ $ticket->Subject }}
                         </h3>
                         <p class="text-[12px] text-[#6B7280] mt-1.5">
-                            Căn {{ $apartment?->ApartmentNumber ?? '—' }} · {{ $ticket->Category ?? 'Hỗ trợ' }}
+                            Căn {{ $ticket->apartment?->ApartmentNumber ?? $apartment?->ApartmentNumber ?? '—' }} · {{ $ticket->Category ?? 'Hỗ trợ' }}
                         </p>
                     </div>
                     <div class="mt-5 pt-3.5 border-t border-[#E5E7EB]/70 flex items-center justify-between text-[11.5px] text-[#6B7280]">

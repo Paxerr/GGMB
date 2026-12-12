@@ -11,7 +11,8 @@
     $statusMeta = match ($stCode) {
         'ASSIGNED' => ['step' => 1, 'label' => 'Đã giao mới', 'stepText' => 'Bước 1 / 3 · Chờ tiếp nhận', 'badge' => 'bg-sky-50 text-sky-700', 'dot' => 'bg-sky-500'],
         'PROCESSING' => ['step' => 2, 'label' => 'Đang xử lý', 'stepText' => 'Bước 2 / 3 · Đang xử lý hiện trường', 'badge' => 'bg-[#FFF4DB] text-[#8F5316]', 'dot' => 'bg-amber-500'],
-        'RESOLVED', 'CLOSED' => ['step' => 3, 'label' => 'Đã xử lý', 'stepText' => 'Bước 3 / 3 · Hoàn thành báo cáo', 'badge' => 'bg-emerald-50 text-emerald-700', 'dot' => 'bg-emerald-500'],
+        'RESOLVED' => ['step' => 3, 'label' => 'Đã xử lý', 'stepText' => 'Bước 3 / 3 · Đã báo cáo, chờ nghiệm thu', 'badge' => 'bg-emerald-50 text-emerald-700', 'dot' => 'bg-emerald-500'],
+        'CLOSED' => ['step' => 3, 'label' => 'Đã đóng', 'stepText' => 'Hoàn thành · Ban quản lý đã nghiệm thu & đóng phiếu', 'badge' => 'bg-[#E4EFE9] text-[#0E4D3C]', 'dot' => 'bg-[#0E4D3C]'],
         default => ['step' => 1, 'label' => $stCode, 'stepText' => $stCode, 'badge' => 'bg-gray-100 text-gray-600', 'dot' => 'bg-gray-400'],
     };
     $creatorName = $task->creator?->FullName ?? 'Cư dân';

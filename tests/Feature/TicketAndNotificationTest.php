@@ -17,6 +17,7 @@ use App\Models\TicketResponse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -60,6 +61,24 @@ class TicketAndNotificationTest extends TestCase
             'IsDeleted' => false,
         ]);
 
+        Ticket::create([
+            'CreatedByUserId' => $this->user->UserId,
+            'Subject' => 'Phiếu đã xử lý chờ nghiệm thu',
+            'Description' => 'Mô tả phiếu đã xử lý.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'RESOLVED',
+            'IsDeleted' => false,
+        ]);
+
+        Ticket::create([
+            'CreatedByUserId' => $this->user->UserId,
+            'Subject' => 'Phiếu đã đóng hoàn tất',
+            'Description' => 'Mô tả phiếu đã đóng.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'CLOSED',
+            'IsDeleted' => false,
+        ]);
+
         $response = $this->actingAs($this->user)->get(route('tickets.index'));
 
         $response->assertStatus(200);
@@ -67,9 +86,20 @@ class TicketAndNotificationTest extends TestCase
         $response->assertSee('Chờ xử lý');
         $response->assertSee('Đang xử lý');
         $response->assertSee('Đã xử lý');
+        $response->assertSee('Đã đóng');
         $response->assertSee('Đã hủy');
         $response->assertSee('Không xem được thông báo phí');
         $response->assertSee('Đối chiếu tiền điện kỳ 02/2026');
+
+        $this->actingAs($this->user)->get(route('tickets.index', ['status' => 'CLOSED']))
+            ->assertStatus(200)
+            ->assertSee('Phiếu đã đóng hoàn tất')
+            ->assertDontSee('Phiếu đã xử lý chờ nghiệm thu');
+
+        $this->actingAs($this->user)->get(route('tickets.index', ['status' => 'RESOLVED']))
+            ->assertStatus(200)
+            ->assertSee('Phiếu đã xử lý chờ nghiệm thu')
+            ->assertDontSee('Phiếu đã đóng hoàn tất');
     }
 
     public function test_ticket_actions_redirect_successfully(): void
@@ -765,5 +795,144 @@ class TicketAndNotificationTest extends TestCase
         $page2->assertStatus(200);
         $page2->assertSee('Nhắc phí riêng căn hộ (đã cập nhật)');
         $page2->assertSee("Căn {$apt1->ApartmentNumber}");
+    }
+
+    public function test_manager_ticket_reply_returns_drawer_keys(): void
+    {
+        $ticket = Ticket::create([
+            'CreatedByUserId' => $this->user->UserId,
+            'Subject' => 'Kiểm tra phản hồi AJAX',
+            'Description' => 'Xác minh payload drawer.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'PROCESSING',
+            'IsDeleted' => false,
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson(route('tickets.reply', $ticket->TicketId), [
+            'content' => 'BQL đã tiếp nhận và đang xử lý.',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'response' => [
+                    'role_label' => 'Ban quản lý',
+                    'content' => 'BQL đã tiếp nhận và đang xử lý.',
+                ],
+            ])
+            ->assertJsonStructure([
+                'success',
+                'response' => ['id', 'author', 'role', 'role_label', 'time', 'created_at', 'content'],
+            ]);
+    }
+
+    public function test_auto_close_resolved_tickets_after_three_days_without_chat(): void
+    {
+        $resident = User::factory()->create([
+            'Role' => 'RESIDENT',
+            'Status' => 'ACTIVE',
+        ]);
+
+        // 1. Đã xử lý 4 ngày trước và không có chat mới -> phải tự đóng
+        $staleNoChat = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'Subject' => 'Ticket quá 3 ngày không chat',
+            'Description' => 'Đã sửa xong nhưng không ai phản hồi thêm.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'RESOLVED',
+            'ResolvedAt' => now()->subDays(4),
+            'IsDeleted' => false,
+        ]);
+
+        // 2. Đã xử lý 4 ngày trước nhưng có chat 1 ngày trước -> KHÔNG tự đóng
+        $staleWithRecentChat = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'Subject' => 'Ticket quá 3 ngày nhưng mới có chat',
+            'Description' => 'Cư dân vẫn đang trao đổi thêm.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'RESOLVED',
+            'ResolvedAt' => now()->subDays(4),
+            'IsDeleted' => false,
+        ]);
+        TicketResponse::create([
+            'TicketId' => $staleWithRecentChat->TicketId,
+            'RespondedByUserId' => $resident->UserId,
+            'Content' => 'Mình vẫn thấy hơi rỉ nước nhẹ.',
+            'CreatedAt' => now()->subDay(),
+        ]);
+
+        // 3. Đã xử lý 5 ngày trước, chat lần cuối cách đây 4 ngày -> đã quá 3 ngày không chat -> tự đóng
+        $staleOldChat = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'Subject' => 'Ticket chat lần cuối đã quá 3 ngày',
+            'Description' => 'Không còn phản hồi nào trong 3 ngày qua.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'RESOLVED',
+            'ResolvedAt' => now()->subDays(5),
+            'IsDeleted' => false,
+        ]);
+        TicketResponse::create([
+            'TicketId' => $staleOldChat->TicketId,
+            'RespondedByUserId' => $resident->UserId,
+            'Content' => 'Cảm ơn kỹ thuật.',
+            'CreatedAt' => now()->subDays(4),
+        ]);
+
+        // 4. Mới xử lý 2 ngày trước -> chưa đủ 3 ngày -> KHÔNG tự đóng
+        $recentResolved = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'Subject' => 'Ticket mới xử lý 2 ngày',
+            'Description' => 'Chưa đến hạn tự đóng.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'RESOLVED',
+            'ResolvedAt' => now()->subDays(2),
+            'IsDeleted' => false,
+        ]);
+
+        $this->artisan('tickets:auto-close')
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('Ticket', [
+            'TicketId' => $staleNoChat->TicketId,
+            'Status' => 'CLOSED',
+        ]);
+        $this->assertDatabaseHas('Ticket', [
+            'TicketId' => $staleOldChat->TicketId,
+            'Status' => 'CLOSED',
+        ]);
+        $this->assertDatabaseHas('Ticket', [
+            'TicketId' => $staleWithRecentChat->TicketId,
+            'Status' => 'RESOLVED',
+        ]);
+        $this->assertDatabaseHas('Ticket', [
+            'TicketId' => $recentResolved->TicketId,
+            'Status' => 'RESOLVED',
+        ]);
+
+        $this->assertDatabaseHas('TicketResponse', [
+            'TicketId' => $staleNoChat->TicketId,
+            'Content' => '[Tự động đóng] Hệ thống tự động đóng yêu cầu sau 3 ngày đã xử lý và không có phản hồi mới.',
+        ]);
+
+        // Truy cập trang /tickets cũng tự động kích hoạt đóng phiếu quá hạn (khi hết throttle)
+        $webStaleTicket = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'Subject' => 'Ticket tự đóng khi mở trang tickets',
+            'Description' => 'Kiểm tra lazy trigger.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'RESOLVED',
+            'ResolvedAt' => now()->subDays(4),
+            'IsDeleted' => false,
+        ]);
+
+        Cache::forget('tickets_auto_close_checked');
+
+        $this->actingAs($this->user)->get(route('tickets.index'))
+            ->assertStatus(200);
+
+        $this->assertDatabaseHas('Ticket', [
+            'TicketId' => $webStaleTicket->TicketId,
+            'Status' => 'CLOSED',
+        ]);
     }
 }
