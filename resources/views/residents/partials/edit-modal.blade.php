@@ -133,7 +133,7 @@
                         <input type="hidden" id="edit_resident_apartment_id" name="apartment_id" value="">
                         <button
                             type="button"
-                            onclick="openApartmentPickerModal('edit_resident_apartment_id', 'edit_resident_apartment_display', '-- Giữ nguyên căn hộ hiện tại --')"
+                            onclick="openApartmentPickerModal('edit_resident_apartment_id', 'edit_resident_apartment_display', '-- Giữ nguyên căn hộ hiện tại --', { multiple: true })"
                             class="w-full h-[40px] px-3 bg-white hover:bg-[#F9FBFA] border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[8px] text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer text-left"
                         >
                             <span id="edit_resident_apartment_display" class="truncate text-[#9CA3AF]">-- Giữ nguyên căn hộ hiện tại --</span>

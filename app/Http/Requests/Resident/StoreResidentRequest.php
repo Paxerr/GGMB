@@ -38,7 +38,7 @@ class StoreResidentRequest extends FormRequest
             'CitizenId' => ['nullable', 'string', 'max:20'],
             'Phone' => ['nullable', 'string', 'max:20'],
             'Email' => ['nullable', 'email', 'max:255'],
-            'ApartmentId' => ['nullable', 'integer', 'exists:Apartment,ApartmentId'],
+            'ApartmentId' => ['nullable', 'string'],
             'StartDate' => ['nullable', 'date'],
             'EndDate' => ['nullable', 'date', 'after_or_equal:StartDate'],
             'Status' => ['nullable', 'string', 'in:ACTIVE,INACTIVE'],
