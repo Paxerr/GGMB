@@ -37,7 +37,7 @@ class UpdateResidentRequest extends FormRequest
             'CitizenId' => ['nullable', 'string', 'max:20'],
             'Phone' => ['nullable', 'string', 'max:20'],
             'Email' => ['nullable', 'email', 'max:255'],
-            'ApartmentId' => ['nullable', 'string'],
+            'ApartmentId' => ['nullable'],
             'StartDate' => ['nullable', 'date'],
             'EndDate' => ['nullable', 'date', 'after_or_equal:StartDate'],
             'Status' => ['nullable', 'string', 'in:ACTIVE,INACTIVE'],

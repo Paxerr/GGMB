@@ -203,7 +203,9 @@
                     'citizenId' => $resident->CitizenId,
                     'phone' => $resident->Phone,
                     'email' => $resident->Email ?? 'Chưa cập nhật',
-                    'apartmentId' => $activeResidency?->ApartmentId,
+                    'apartmentId' => $isResidentActive && $activeResidencies->isNotEmpty()
+                        ? $activeResidencies->pluck('ApartmentId')->filter()->unique()->implode(',')
+                        : null,
                     'apartmentNumber' => $apartmentNum,
                     'buildingName' => $displayResidency?->apartment?->floor?->building?->BuildingName ?? '—',
                     'floorNumber' => $displayResidency?->apartment?->floor?->FloorNumber ?? '—',
