@@ -108,7 +108,7 @@ class ApartmentController extends Controller
     {
         $apartment->loadMissing([
             'floor.building',
-            'residents.user',
+            'residents' => fn ($q) => $q->where('IsDeleted', false)->where('Status', 'ACTIVE')->with('user'),
             'vehicles',
             'meterReadings.feeType',
             'invoices',
@@ -130,7 +130,7 @@ class ApartmentController extends Controller
     {
         $apartment->loadMissing([
             'floor.building',
-            'residents' => fn ($q) => $q->where('IsDeleted', false)->with('user'),
+            'residents' => fn ($q) => $q->where('IsDeleted', false)->where('Status', 'ACTIVE')->with('user'),
             'vehicles' => fn ($q) => $q->where('IsDeleted', false),
         ]);
 
