@@ -467,6 +467,48 @@ class ResidentPortalController extends Controller
     /**
      * Xem thông báo riêng hoặc chung (SCR-PORTAL-05).
      */
+    /**
+     * Danh sách thông báo Cổng cư dân (gộp thông báo chung tầng/tòa 1 lần, giữ nhãn phòng cho thông báo riêng căn).
+     */
+    public function notifications(Request $request): View
+    {
+        $user = $this->getCurrentResident();
+
+        $activeResidencies = ApartmentResident::with(['apartment.floor.building'])
+            ->where('UserId', $user->UserId)
+            ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
+            ->get();
+
+        $apartment = $activeResidencies->first()?->apartment;
+
+        $recipients = NotificationRecipient::with([
+            'notification.creator',
+            'notification.targets.building',
+            'notification.targets.floor',
+            'notification.targets.apartment',
+        ])
+            ->where('UserId', $user->UserId)
+            ->where('IsDeleted', false)
+            ->whereHas('notification', fn ($q) => $q->where('IsDeleted', false))
+            ->orderByDesc('NotificationId')
+            ->get()
+            ->unique('NotificationId')
+            ->values();
+
+        $filter = (string) $request->query('filter', 'all');
+        if ($filter === 'unread') {
+            $recipients = $recipients->where('IsRead', false)->values();
+        }
+
+        return view('portal.notifications.index', [
+            'user' => $user,
+            'apartment' => $apartment,
+            'recipients' => $recipients,
+            'filter' => $filter,
+        ]);
+    }
+
     public function notificationShow(string|int $id, NotificationService $notificationService): View
     {
         $user = $this->getCurrentResident();
