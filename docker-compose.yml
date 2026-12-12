@@ -1,23 +1,44 @@
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: ggmb_mysql
-    restart: unless-stopped
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ggmb_app
     ports:
-      - '${FORWARD_DB_PORT:-3306}:3306'
+      - "8000:80"
     environment:
-      MYSQL_ROOT_PASSWORD: '${DB_PASSWORD:-root}'
-      MYSQL_DATABASE: '${DB_DATABASE:-ggmb}'
-      MYSQL_ALLOW_EMPTY_PASSWORD: 'no'
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ggmb
+      DB_USERNAME: ggmb_user
+      DB_PASSWORD: ggmb_password
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    container_name: ggmb_db
+    environment:
+      MYSQL_DATABASE: ggmb
+      MYSQL_USER: ggmb_user
+      MYSQL_PASSWORD: ggmb_password
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3306:3306"
     volumes:
-      - ggmb_mysql_data:/var/lib/mysql
+      - db_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-p${DB_PASSWORD:-root}"]
-      interval: 5s
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 5
+    restart: unless-stopped
 
 volumes:
-  ggmb_mysql_data:
-    driver: local
-
+  db_data:
