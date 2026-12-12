@@ -169,15 +169,24 @@
                 <div class="flex items-center gap-2">
                     <button
                         type="button"
+                        id="drawerCancelBtn"
+                        onclick="cancelFromDrawer()"
+                        class="h-[38px] px-4 bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
+                    >
+                        Hủy ticket
+                    </button>
+                    <button
+                        type="button"
+                        id="drawerVerifyBtn"
                         onclick="verifyFromDrawer()"
-                        class="h-[38px] px-5 bg-white border border-[#0E4D3C] hover:bg-[#E4EFE9] text-[#0E4D3C] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
+                        class="h-[38px] px-4 bg-white border border-[#0E4D3C] hover:bg-[#E4EFE9] text-[#0E4D3C] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none"
                     >
                         Đã xử lý
                     </button>
                     <button
                         type="button"
                         onclick="sendDrawerReply()"
-                        class="h-[38px] px-6 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none shadow-sm"
+                        class="h-[38px] px-5 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none shadow-sm"
                     >
                         Gửi phản hồi
                     </button>
@@ -210,6 +219,11 @@
         }
         const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.ticketsMap?.[idOrData] || {});
         currentDetailTicketId = data.id || (typeof idOrData !== 'object' ? idOrData : null);
+        const isFinalStatus = ['RESOLVED', 'CLOSED', 'CANCELLED'].includes(data.status || '');
+        const drawerCancelBtn = document.getElementById('drawerCancelBtn');
+        const drawerVerifyBtn = document.getElementById('drawerVerifyBtn');
+        if (drawerCancelBtn) drawerCancelBtn.classList.toggle('hidden', isFinalStatus);
+        if (drawerVerifyBtn) drawerVerifyBtn.classList.toggle('hidden', isFinalStatus);
         activeTicketData = data;
 
         const drawer = document.getElementById('ticketDetailDrawer');
@@ -362,13 +376,63 @@
         }, 300);
     }
 
-    function verifyFromDrawer() {
-        const data = activeTicketData;
-        closeTicketDetailDrawer();
-        if (data && typeof openVerifyTicketModal === 'function') {
-            setTimeout(() => {
-                openVerifyTicketModal(data);
-            }, 250);
+    async function verifyFromDrawer() {
+        if (!currentDetailTicketId) return;
+
+        try {
+            const res = await fetch(`/tickets/${currentDetailTicketId}/verify`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                },
+                body: JSON.stringify({ action: 'RESOLVE' }),
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Không thể cập nhật trạng thái.');
+            }
+
+            closeTicketDetailDrawer();
+            if (window.showToast) window.showToast(data.message || 'Đã xử lý yêu cầu thành công!');
+            setTimeout(() => window.location.reload(), 400);
+        } catch (err) {
+            if (window.showToast) window.showToast(err.message || 'Có lỗi xảy ra.', 'error');
+        }
+    }
+
+    async function cancelFromDrawer() {
+        if (!currentDetailTicketId) return;
+
+        const textarea = document.getElementById('ticketReplyTextarea');
+        const reason = textarea ? textarea.value.trim() : '';
+
+        try {
+            const res = await fetch(`/tickets/${currentDetailTicketId}/cancel`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                },
+                body: JSON.stringify({
+                    reason: reason || 'Hủy yêu cầu hỗ trợ',
+                    CancelReason: reason || 'Hủy yêu cầu hỗ trợ',
+                }),
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Không thể hủy yêu cầu.');
+            }
+
+            closeTicketDetailDrawer();
+            if (window.showToast) window.showToast(data.message || 'Đã hủy yêu cầu thành công!');
+            setTimeout(() => window.location.reload(), 400);
+        } catch (err) {
+            if (window.showToast) window.showToast(err.message || 'Có lỗi xảy ra.', 'error');
         }
     }
 

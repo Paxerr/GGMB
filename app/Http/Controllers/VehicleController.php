@@ -11,6 +11,7 @@ use App\Models\Vehicle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class VehicleController extends Controller
@@ -46,8 +47,10 @@ class VehicleController extends Controller
 
         $vehicles = $query->orderBy('VehicleId')->paginate(10)->withQueryString();
 
-        $vehiclesMap = $vehicles->getCollection()->mapWithKeys(function (Vehicle $v) {
-            $typeName = match ($v->VehicleType ?? '') {
+        $vehicleTypes = \App\Models\FeeType::parkingTypes();
+
+        $vehiclesMap = $vehicles->getCollection()->mapWithKeys(function (Vehicle $v) use ($vehicleTypes) {
+            $typeName = $vehicleTypes[$v->VehicleType ?? ''] ?? match ($v->VehicleType ?? '') {
                 'CAR' => 'Ô tô',
                 'ELECTRIC_BIKE' => 'Xe máy điện',
                 'BICYCLE' => 'Xe đạp',
@@ -73,6 +76,7 @@ class VehicleController extends Controller
         return view('vehicles.index', [
             'vehicles' => $vehicles,
             'vehiclesMap' => $vehiclesMap,
+            'vehicleTypes' => $vehicleTypes,
             'apartments' => $apartments,
             'totalVehicles' => $totalVehicles,
             'motorbikesCount' => $motorbikesCount,

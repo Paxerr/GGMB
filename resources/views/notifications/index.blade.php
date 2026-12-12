@@ -78,7 +78,7 @@
         <div class="bg-[#F2F6F4] border-b border-[#E5E7EB] flex h-[44px] items-center text-[12px] font-semibold text-[#374151] select-none px-4">
             <div class="w-[64px] min-w-[54px]">ID</div>
             <div class="flex-1 min-w-[220px]">Tiêu đề thông báo</div>
-            <div class="w-[180px] min-w-[150px]">Phạm vi</div>
+            <div class="w-[140px] min-w-[110px]">Phạm vi</div>
             <div class="w-[200px] min-w-[180px]">Người tạo</div>
             <div class="w-[150px] min-w-[130px]">Ngày tạo</div>
             <div class="w-[150px] min-w-[130px]">Đọc / Chưa / Tổng</div>
@@ -98,13 +98,10 @@
                 <div class="flex-1 min-w-[220px] pr-3 font-semibold text-[#111827] group-hover:text-[#0E4D3C] transition-colors truncate">
                     {{ $notif->title }}
                 </div>
-                <div class="w-[180px] min-w-[150px] pr-2">
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
+                <div class="w-[140px] min-w-[110px]">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
                         {{ $notif->scope }}
                     </span>
-                    <div class="text-[11px] text-[#6B7280] truncate mt-0.5" title="{{ $notif->scope_detail }}">
-                        {{ $notif->scope_detail }}
-                    </div>
                 </div>
                 <div class="w-[200px] min-w-[180px] pr-2 text-[13px] text-[#6B7280] truncate">
                     {{ $notif->creator }}
@@ -156,10 +153,10 @@
     <!-- Pagination & Row Info -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1 pb-6">
         <div class="text-[13px] text-[#6B7280]">
-            Hiển thị <span class="font-semibold text-[#111827]">{{ $notifications->count() }}</span> / {{ $notifications->total() }} thông báo
+            Hiển thị {{ count($notifications) }} thông báo
         </div>
 
-        @include('layouts.partials.pagination', ['paginator' => $notifications])
+        @include('layouts.partials.pagination')
     </div>
 </div>
 
@@ -167,8 +164,9 @@
 @include('notifications.partials.detail-drawer')
 @include('notifications.partials.create-modal')
 @include('notifications.partials.edit-modal')
+@include('residents.partials.apartment-picker-modal')
 
 <script>
-    window.notificationsMap = @json($notificationsMap ?? [], JSON_UNESCAPED_UNICODE);
+    window.notificationsMap = @json($notificationsMap ?? []);
 </script>
 @endsection

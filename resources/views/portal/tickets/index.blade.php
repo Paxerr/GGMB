@@ -245,9 +245,9 @@
                     <div id="vehTypeWrap">
                         <label class="block text-[11.5px] font-semibold text-[#374151] mb-1.5">Loại phương tiện</label>
                         <select data-extra-label="Loại xe" class="ticket-extra-input w-full h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827]">
-                            <option value="Xe máy">Xe máy</option>
-                            <option value="Xe ô tô">Xe ô tô</option>
-                            <option value="Xe đạp / Xe điện">Xe đạp / Xe điện</option>
+                            @foreach ($vehicleTypes ?? ['MOTORBIKE' => 'Xe máy', 'CAR' => 'Ô tô'] as $vKey => $vLabel)
+                                <option value="{{ $vLabel }}">{{ $vLabel }}</option>
+                            @endforeach
                         </select>
                     </div>
                     <div id="vehPlateWrap" class="sm:col-span-2">

@@ -73,11 +73,10 @@
                                     required
                                     class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
                                 >
-                                    <option value="" disabled selected>Ô tô / Xe máy ▾</option>
-                                    <option value="MOTORBIKE">Xe máy · MOTORBIKE</option>
-                                    <option value="CAR">Ô tô · CAR</option>
-                                    <option value="ELECTRIC_BIKE">Xe máy điện · ELECTRIC</option>
-                                    <option value="BICYCLE">Xe đạp · BICYCLE</option>
+                                    <option value="" disabled selected>Chọn loại phương tiện ▾</option>
+                                    @foreach ($vehicleTypes ?? ['MOTORBIKE' => 'Xe máy', 'CAR' => 'Ô tô'] as $vKey => $vLabel)
+                                        <option value="{{ $vKey }}">{{ $vLabel }}</option>
+                                    @endforeach
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">
                                     ▾

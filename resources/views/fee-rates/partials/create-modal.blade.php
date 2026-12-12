@@ -44,6 +44,19 @@
             <form action="{{ route('fee-rates.store') }}" method="POST">
                 @csrf
                 <div class="p-6 space-y-4">
+                    <div>
+                        <label for="fee_group" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Nhóm phí <span class="text-rose-600">*</span>
+                        </label>
+                        <select
+                            id="fee_group"
+                            name="fee_group"
+                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
+                        >
+                            <option value="SERVICE">Dịch vụ / Tiện ích (Điện, Nước, Quản lý...)</option>
+                            <option value="VEHICLE">Phương tiện / Gửi xe (Tự động đồng bộ sang Quản lý xe)</option>
+                        </select>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label for="fee_code" class="block text-[12px] font-semibold text-[#374151] mb-1.5">

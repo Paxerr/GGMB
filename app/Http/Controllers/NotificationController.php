@@ -106,6 +106,9 @@ class NotificationController extends Controller
 
         return view('notifications.index', [
             'notifications' => $notifications,
+            'buildings' => Building::where('IsDeleted', false)->orderBy('BuildingId')->get(),
+            'floors' => Floor::with('building')->where('IsDeleted', false)->orderBy('BuildingId')->orderBy('FloorNumber')->get(),
+            'apartments' => Apartment::with('floor.building')->where('IsDeleted', false)->orderBy('ApartmentNumber')->get(),
         ]);
     }
 
@@ -140,7 +143,7 @@ class NotificationController extends Controller
                 'NotificationId' => $notification->NotificationId,
                 'BuildingId' => $dto->buildingId,
                 'FloorId' => $dto->floorId,
-                'ApartmentId' => ! empty($dto->apartmentIds) ? reset($dto->apartmentIds) : null,
+                'ApartmentId' => $dto->apartmentIds[0] ?? null,
                 'IsDeleted' => false,
             ]);
 

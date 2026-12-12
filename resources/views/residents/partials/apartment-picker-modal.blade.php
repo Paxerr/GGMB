@@ -185,7 +185,11 @@
             inputEl.dispatchEvent(new Event('change', { bubbles: true }));
         }
         if (displayEl) {
-            displayEl.textContent = displayText;
+            if (displayEl.tagName === 'INPUT' || displayEl.tagName === 'TEXTAREA') {
+                displayEl.value = displayText;
+            } else {
+                displayEl.textContent = displayText;
+            }
             displayEl.classList.remove('text-[#9CA3AF]');
             displayEl.classList.add('text-[#111827]', 'font-semibold');
         }

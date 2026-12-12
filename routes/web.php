@@ -140,6 +140,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/tickets', [ResidentPortalController::class, 'ticketStore'])->name('tickets.store');
         Route::get('/tickets/{id}', [ResidentPortalController::class, 'ticketShow'])->name('tickets.show');
         Route::post('/tickets/{id}/reply', [ResidentPortalController::class, 'ticketReply'])->name('tickets.reply');
+        Route::post('/tickets/{id}/cancel', [ResidentPortalController::class, 'ticketCancel'])->name('tickets.cancel');
         Route::get('/notifications/{id}', [ResidentPortalController::class, 'notificationShow'])->name('notifications.show');
         Route::get('/profile', [ResidentPortalController::class, 'profile'])->name('profile');
         Route::get('/profile/edit', [ResidentPortalController::class, 'profileEdit'])->name('profile.edit');
@@ -152,6 +153,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/tasks', [TechPortalController::class, 'tasks'])->name('tasks');
         Route::get('/tasks/{id}', [TechPortalController::class, 'taskShow'])->name('tasks.show');
         Route::post('/tasks/{id}/complete', [TechPortalController::class, 'taskComplete'])->name('tasks.complete');
+        Route::post('/tasks/{id}/reply', [TechPortalController::class, 'taskReply'])->name('tasks.reply');
+        Route::post('/tasks/{id}/cancel', [TechPortalController::class, 'taskCancel'])->name('tasks.cancel');
         Route::get('/utilities', [TechPortalController::class, 'utilities'])->name('utilities');
         Route::post('/utilities', [TechPortalController::class, 'utilitiesStore'])->name('utilities.store');
     });
