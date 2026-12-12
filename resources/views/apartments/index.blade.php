@@ -272,8 +272,8 @@
             $meterPeriod = $latestPeriod ?? '—';
             $periodReadings = $latestPeriod ? $apt->meterReadings->where('BillingPeriod', $latestPeriod) : $apt->meterReadings;
 
-            $elec = $periodReadings->first(fn ($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'điện'));
-            $water = $periodReadings->first(fn ($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'nước'));
+            $elec = $periodReadings->first(fn ($m) => strtoupper((string) ($m->feeType->Code ?? '')) === 'ELECTRIC' || str_contains(mb_strtolower($m->feeType->Name ?? ''), 'điện'));
+            $water = $periodReadings->first(fn ($m) => strtoupper((string) ($m->feeType->Code ?? '')) === 'WATER' || str_contains(mb_strtolower($m->feeType->Name ?? ''), 'nước'));
             if ($elec) {
                 $electricMeter = [
                     'prev' => (int) $elec->PreviousReading,
@@ -385,11 +385,11 @@
                 ${data.vehicles.map(v => `
                     <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[42px] items-center text-[13px] text-[#374151]">
                         <div class="w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-mono font-semibold text-[#111827]">
-                            ${v.plate}
+                            ${escapeAptDrawerHtml(v.plate)}
                         </div>
                         <div class="flex-1 px-3 h-full flex items-center">
                             <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] bg-[#E4EFE9] text-[#0E4D3C]">
-                                ${v.typeLabel}
+                                ${escapeAptDrawerHtml(v.typeLabel || v.type || '—')}
                             </span>
                         </div>
                     </div>
@@ -403,35 +403,34 @@
         const meterReadings = document.getElementById('drawer-meter-readings');
         meterTitle.textContent = data.meterPeriod && data.meterPeriod !== '—' ? `ĐIỆN / NƯỚC · Kỳ ${data.meterPeriod}` : 'ĐIỆN / NƯỚC';
 
-        const summary = data.meterSummary || '';
-        const elecMatch = summary.match(/Điện:\s*(\d+)\s*→\s*(\d+)\s*=\s*(\d+)/);
-        const waterMatch = summary.match(/Nước:\s*(\d+)\s*→\s*(\d+)\s*=\s*(\d+)/);
-        if (elecMatch || waterMatch) {
+        const elec = data.electricMeter || null;
+        const water = data.waterMeter || null;
+        if (elec || water) {
             let cards = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">';
-            if (elecMatch) {
+            if (elec) {
                 cards += `
                     <div class="p-3 bg-white border border-[#E5E7EB] rounded-[8px]">
                         <div class="flex items-center justify-between text-[12px] mb-1.5">
                             <span class="font-semibold text-[#0E4D3C]">Điện (kWh)</span>
-                            <span class="font-mono font-bold text-[#0E4D3C]">+${elecMatch[3]} kWh</span>
+                            <span class="font-mono font-bold text-[#0E4D3C]">+${Number(elec.consumption)} kWh</span>
                         </div>
                         <div class="text-[12.5px] text-[#6B7280] font-mono">
-                            Cũ: <span class="text-[#111827] font-medium">${elecMatch[1]}</span>
-                            · Mới: <span class="text-[#111827] font-medium">${elecMatch[2]}</span>
+                            Cũ: <span class="text-[#111827] font-medium">${Number(elec.prev)}</span>
+                            · Mới: <span class="text-[#111827] font-medium">${Number(elec.curr)}</span>
                         </div>
                     </div>
                 `;
             }
-            if (waterMatch) {
+            if (water) {
                 cards += `
                     <div class="p-3 bg-white border border-[#E5E7EB] rounded-[8px]">
                         <div class="flex items-center justify-between text-[12px] mb-1.5">
                             <span class="font-semibold text-sky-700">Nước (m³)</span>
-                            <span class="font-mono font-bold text-sky-700">+${waterMatch[3]} m³</span>
+                            <span class="font-mono font-bold text-sky-700">+${Number(water.consumption)} m³</span>
                         </div>
                         <div class="text-[12.5px] text-[#6B7280] font-mono">
-                            Cũ: <span class="text-[#111827] font-medium">${waterMatch[1]}</span>
-                            · Mới: <span class="text-[#111827] font-medium">${waterMatch[2]}</span>
+                            Cũ: <span class="text-[#111827] font-medium">${Number(water.prev)}</span>
+                            · Mới: <span class="text-[#111827] font-medium">${Number(water.curr)}</span>
                         </div>
                     </div>
                 `;
