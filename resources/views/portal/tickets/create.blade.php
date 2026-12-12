@@ -8,11 +8,6 @@
 <div class="space-y-8 sm:space-y-10">
     <!-- Header Title & Subtitle -->
     <div>
-        <div class="text-[12.5px] font-semibold text-[#6B7280] mb-1.5 flex items-center gap-1.5">
-            <span>Cổng cư dân</span>
-            <span>/</span>
-            <span class="text-[#111827]">Tòa A</span>
-        </div>
         <h1 class="text-[26px] font-bold text-[#111827] tracking-tight">
             Gửi yêu cầu hỗ trợ
         </h1>

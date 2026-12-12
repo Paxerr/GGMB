@@ -22,11 +22,6 @@
     <!-- Header Title & Subtitle -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <div class="text-[12.5px] font-semibold text-[#6B7280] mb-1.5 flex items-center gap-1.5">
-                <span>Cổng cư dân</span>
-                <span>/</span>
-                <span class="text-[#111827]">{{ $buildingName }}</span>
-            </div>
             <h1 class="text-[26px] font-bold text-[#111827] tracking-tight">
                 Thông tin cá nhân
             </h1>
