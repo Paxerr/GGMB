@@ -159,8 +159,9 @@
     @else
     <!-- Main 2-column layout: Left = Invoice List, Right = Detail + Payment -->
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <!-- Left: Invoice List Table (7 cols on xl) -->
-        <div class="xl:col-span-7 bg-white border border-[#E5E7EB] rounded-[18px] overflow-hidden shadow-2xs" id="invoiceTabs">
+        <!-- Left: Invoice List Table + Quick Links (7 cols on xl) -->
+        <div class="xl:col-span-7 space-y-6">
+        <div class="bg-white border border-[#E5E7EB] rounded-[18px] overflow-hidden shadow-2xs" id="invoiceTabs">
             <div class="px-5 py-3.5 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F9FAFB]">
                 <div class="text-[13px] font-bold text-[#111827]">Danh sách hóa đơn ({{ $invoices->count() }})</div>
                 <div class="text-[12px] text-[#6B7280]">Chọn một hóa đơn để xem chi tiết & thanh toán</div>
@@ -216,6 +217,25 @@
             </table>
         </div>
     </div>
+
+            <!-- Quick Links -->
+            <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-xs space-y-2.5">
+                <a href="{{ route('portal.tickets') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Thắc mắc về chỉ số điện nước?
+                    </span>
+                    <span>→</span>
+                </a>
+                <a href="{{ route('portal.dashboard') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        Quay về Trang chủ Cư dân
+                    </span>
+                    <span>→</span>
+                </a>
+            </div>
+        </div>
 
         <!-- Right: Detail + Thanh toán với ban quản lý (5 cols on xl) -->
         <div class="xl:col-span-5 space-y-6">
@@ -359,24 +379,6 @@
                         {{ $firstInvoice?->Status === 'PAID' ? 'Hóa đơn này đã được thanh toán hoàn tất.' : 'Hóa đơn đang chờ Ban quản lý đối soát.' }}
                     </div>
                 </div>
-            </div>
-
-            <!-- Quick Links -->
-            <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-5 shadow-xs space-y-2.5">
-                <a href="{{ route('portal.tickets') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
-                    <span class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Thắc mắc về chỉ số điện nước?
-                    </span>
-                    <span>→</span>
-                </a>
-                <a href="{{ route('portal.dashboard') }}" class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-[#F8FAF8] text-[13px] font-medium text-[#374151] hover:text-[#0E4D3C] transition-colors">
-                    <span class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-[#0E4D3C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                        Quay về Trang chủ Cư dân
-                    </span>
-                    <span>→</span>
-                </a>
             </div>
         </div>
     </div>
