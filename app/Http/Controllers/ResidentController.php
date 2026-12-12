@@ -118,9 +118,15 @@ class ResidentController extends Controller
             ->where('IsDeleted', false)
             ->firstOrFail();
 
-        $activeResidency = $resident->apartmentResidents instanceof Collection
-            ? $resident->apartmentResidents->firstWhere('Status', 'ACTIVE')
-            : null;
+        $activeResidencies = $resident->apartmentResidents instanceof Collection
+            ? $resident->apartmentResidents->where('Status', 'ACTIVE')->values()
+            : collect();
+        $activeResidency = $activeResidencies->first();
+        $activeApartments = $activeResidencies
+            ->map(fn ($r) => $r->apartment?->ApartmentNumber)
+            ->filter()
+            ->unique()
+            ->implode(', ');
 
         if (request()->wantsJson()) {
             return response()->json([
@@ -129,7 +135,7 @@ class ResidentController extends Controller
                 'citizen_id' => $resident->CitizenId,
                 'phone' => $resident->Phone,
                 'email' => $resident->Email,
-                'apartment_number' => $activeResidency?->apartment?->ApartmentNumber ?? '—',
+                'apartment_number' => $activeApartments !== '' ? $activeApartments : '—',
                 'building_name' => $activeResidency?->apartment?->floor?->building?->BuildingName ?? '—',
                 'floor_number' => $activeResidency?->apartment?->floor?->FloorNumber ?? '—',
                 'start_date' => $activeResidency?->StartDate ? Carbon::parse($activeResidency->StartDate)->format('d/m/Y') : '—',
@@ -185,10 +191,16 @@ class ResidentController extends Controller
 
             $user = User::create($userData);
 
-            // Gắn vào căn hộ nếu có ApartmentId
-            if ($dto->apartmentId) {
+            // Gắn vào các căn hộ nếu có ApartmentId (hỗ trợ nhiều căn hộ phân tách bởi dấu phẩy)
+            $selectedAptIds = collect(explode(',', (string) ($request->input('ApartmentId') ?? '')))
+                ->map(fn ($v) => (int) trim($v))
+                ->filter(fn ($v) => $v > 0)
+                ->unique()
+                ->values();
+
+            foreach ($selectedAptIds as $aptId) {
                 ApartmentResident::create([
-                    'ApartmentId' => $dto->apartmentId,
+                    'ApartmentId' => $aptId,
                     'UserId' => $user->UserId,
                     'StartDate' => $dto->startDate ?? now()->toDateString(),
                     'EndDate' => $dto->endDate,
@@ -196,7 +208,7 @@ class ResidentController extends Controller
                     'IsDeleted' => false,
                 ]);
 
-                Apartment::where('ApartmentId', $dto->apartmentId)->update([
+                Apartment::where('ApartmentId', $aptId)->update([
                     'Status' => 'OCCUPIED',
                 ]);
             }
@@ -267,43 +279,53 @@ class ResidentController extends Controller
 
             $resident->update($updateData);
 
-            if ($dto->apartmentId) {
-                $currentActive = ApartmentResident::where('UserId', $resident->UserId)
+            $selectedAptIds = collect(explode(',', (string) ($request->input('ApartmentId') ?? '')))
+                ->map(fn ($v) => (int) trim($v))
+                ->filter(fn ($v) => $v > 0)
+                ->unique()
+                ->values();
+
+            if ($selectedAptIds->isNotEmpty()) {
+                $currentActives = ApartmentResident::where('UserId', $resident->UserId)
                     ->where('Status', 'ACTIVE')
                     ->where('IsDeleted', false)
-                    ->first();
+                    ->get();
 
-                if (! $currentActive || (int) $currentActive->ApartmentId !== $dto->apartmentId) {
-                    $oldApartmentId = $currentActive?->ApartmentId;
+                $currentIds = $currentActives->pluck('ApartmentId')->map(fn ($v) => (int) $v)->values();
 
-                    if ($currentActive) {
-                        $currentActive->update([
+                // Đóng các căn hộ không còn nằm trong danh sách chọn
+                foreach ($currentActives as $act) {
+                    if (! $selectedAptIds->contains((int) $act->ApartmentId)) {
+                        $act->update([
                             'Status' => 'INACTIVE',
                             'EndDate' => now()->toDateString(),
                         ]);
-                    }
 
-                    ApartmentResident::create([
-                        'ApartmentId' => $dto->apartmentId,
-                        'UserId' => $resident->UserId,
-                        'StartDate' => $dto->startDate ?? now()->toDateString(),
-                        'EndDate' => $dto->endDate,
-                        'Status' => 'ACTIVE',
-                        'IsDeleted' => false,
-                    ]);
-
-                    Apartment::where('ApartmentId', $dto->apartmentId)->update([
-                        'Status' => 'OCCUPIED',
-                    ]);
-
-                    if ($oldApartmentId) {
-                        $stillOccupied = ApartmentResident::where('ApartmentId', $oldApartmentId)
+                        $stillOccupied = ApartmentResident::where('ApartmentId', $act->ApartmentId)
                             ->where('Status', 'ACTIVE')
                             ->where('IsDeleted', false)
                             ->exists();
                         if (! $stillOccupied) {
-                            Apartment::where('ApartmentId', $oldApartmentId)->update(['Status' => 'VACANT']);
+                            Apartment::where('ApartmentId', $act->ApartmentId)->update(['Status' => 'VACANT']);
                         }
+                    }
+                }
+
+                // Thêm các căn hộ mới được chọn
+                foreach ($selectedAptIds as $aptId) {
+                    if (! $currentIds->contains($aptId)) {
+                        ApartmentResident::create([
+                            'ApartmentId' => $aptId,
+                            'UserId' => $resident->UserId,
+                            'StartDate' => $dto->startDate ?? now()->toDateString(),
+                            'EndDate' => $dto->endDate,
+                            'Status' => 'ACTIVE',
+                            'IsDeleted' => false,
+                        ]);
+
+                        Apartment::where('ApartmentId', $aptId)->update([
+                            'Status' => 'OCCUPIED',
+                        ]);
                     }
                 }
             }

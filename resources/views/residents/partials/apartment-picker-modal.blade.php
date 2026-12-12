@@ -132,25 +132,64 @@
             >
                 Bỏ chọn / Giữ nguyên căn hộ hiện tại
             </button>
-            <button
-                type="button"
-                onclick="closeApartmentPickerModal()"
-                class="h-[36px] px-4 bg-white border border-[#E5E7EB] hover:bg-[#F3F4F6] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
-            >
-                Đóng
-            </button>
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    id="pickerConfirmMultiBtn"
+                    onclick="confirmMultiApartmentPicker()"
+                    class="hidden h-[36px] px-4 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
+                >
+                    Xác nhận chọn (0)
+                </button>
+                <button
+                    type="button"
+                    onclick="closeApartmentPickerModal()"
+                    class="h-[36px] px-4 bg-white border border-[#E5E7EB] hover:bg-[#F3F4F6] text-[#374151] text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer"
+                >
+                    Đóng
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-    window.activeApartmentPickerTarget = { inputId: null, displayId: null, defaultLabel: '' };
+    window.activeApartmentPickerTarget = { inputId: null, displayId: null, defaultLabel: '', multiple: false, selected: {} };
 
-    window.openApartmentPickerModal = function(inputId, displayId, defaultLabel) {
+    function syncMultiPickerUI() {
+        const { multiple, selected } = window.activeApartmentPickerTarget;
+        const confirmBtn = document.getElementById('pickerConfirmMultiBtn');
+        if (confirmBtn) {
+            confirmBtn.classList.toggle('hidden', !multiple);
+            confirmBtn.textContent = `Xác nhận chọn (${Object.keys(selected).length})`;
+        }
+        document.querySelectorAll('.picker-apt-row').forEach(row => {
+            const onclickAttr = row.getAttribute('onclick') || '';
+            const m = onclickAttr.match(/selectApartmentFromPicker\((\d+)/);
+            const id = m ? m[1] : null;
+            const isSelected = multiple && id && Boolean(selected[id]);
+            row.classList.toggle('bg-[#E4EFE9]', isSelected);
+        });
+    }
+
+    window.openApartmentPickerModal = function(inputId, displayId, defaultLabel, options = {}) {
+        const multiple = Boolean(options && options.multiple);
+        const selected = {};
+        if (multiple && inputId) {
+            const existingVal = document.getElementById(inputId)?.value || '';
+            existingVal.split(',').map(s => s.trim()).filter(Boolean).forEach(id => {
+                const row = document.querySelector(`.picker-apt-row[onclick*="selectApartmentFromPicker(${id},"]`);
+                const m = row ? (row.getAttribute('onclick') || '').match(/selectApartmentFromPicker\(\d+,\s*'([^']*)'/) : null;
+                selected[id] = m ? m[1] : `Căn #${id}`;
+            });
+        }
+
         window.activeApartmentPickerTarget = {
             inputId: inputId,
             displayId: displayId,
-            defaultLabel: defaultLabel || '-- Chọn căn hộ --'
+            defaultLabel: defaultLabel || '-- Chọn căn hộ --',
+            multiple: multiple,
+            selected: selected
         };
 
         const modal = document.getElementById('apartmentPickerModal');
@@ -159,6 +198,7 @@
         if (typeof window.filterApartmentPickerRows === 'function') {
             window.filterApartmentPickerRows();
         }
+        syncMultiPickerUI();
 
         if (modal) {
             modal.classList.remove('hidden');
@@ -175,8 +215,45 @@
         }
     };
 
+    window.confirmMultiApartmentPicker = function() {
+        const { inputId, displayId, defaultLabel, selected } = window.activeApartmentPickerTarget;
+        const ids = Object.keys(selected);
+        const labels = Object.values(selected);
+        const inputEl = inputId ? document.getElementById(inputId) : null;
+        const displayEl = displayId ? document.getElementById(displayId) : null;
+
+        if (inputEl) {
+            inputEl.value = ids.join(',');
+            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (displayEl) {
+            const text = labels.length > 0 ? labels.join(', ') : defaultLabel;
+            if (displayEl.tagName === 'INPUT' || displayEl.tagName === 'TEXTAREA') {
+                displayEl.value = text;
+            } else {
+                displayEl.textContent = text;
+            }
+            displayEl.classList.toggle('text-[#9CA3AF]', labels.length === 0);
+            displayEl.classList.toggle('text-[#111827]', labels.length > 0);
+            displayEl.classList.toggle('font-semibold', labels.length > 0);
+        }
+        window.closeApartmentPickerModal();
+    };
+
     window.selectApartmentFromPicker = function(apartmentId, displayText) {
-        const { inputId, displayId } = window.activeApartmentPickerTarget;
+        const target = window.activeApartmentPickerTarget;
+        if (target.multiple) {
+            const key = String(apartmentId);
+            if (target.selected[key]) {
+                delete target.selected[key];
+            } else {
+                target.selected[key] = displayText;
+            }
+            syncMultiPickerUI();
+            return;
+        }
+
+        const { inputId, displayId } = target;
         const inputEl = inputId ? document.getElementById(inputId) : null;
         const displayEl = displayId ? document.getElementById(displayId) : null;
 
