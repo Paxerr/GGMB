@@ -245,11 +245,18 @@
             if (displayEl.tagName === 'INPUT' || displayEl.tagName === 'TEXTAREA') {
                 displayEl.value = text;
             } else if (shortLabels.length > 0) {
-                displayEl.innerHTML = shortLabels
-                    .map(code => `<span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-[#E4EFE9] text-[#0E4D3C] mr-1 mb-1">${code}</span>`)
+                const maxBadges = 2;
+                const visible = shortLabels.slice(0, maxBadges);
+                const extraCount = shortLabels.length - maxBadges;
+                let html = visible
+                    .map(code => `<span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-[#E4EFE9] text-[#0E4D3C] mr-1">${code}</span>`)
                     .join('');
-                displayEl.classList.remove('truncate');
-                displayEl.classList.add('flex', 'flex-wrap', 'items-center', 'py-1');
+                if (extraCount > 0) {
+                    html += `<span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-[#F3F4F6] text-[#374151]" title="${shortLabels.join(', ')}">+${extraCount}</span>`;
+                }
+                displayEl.innerHTML = html;
+                displayEl.classList.add('flex', 'items-center', 'overflow-hidden', 'whitespace-nowrap');
+                displayEl.classList.remove('flex-wrap', 'py-1');
             } else {
                 displayEl.textContent = defaultLabel;
             }
