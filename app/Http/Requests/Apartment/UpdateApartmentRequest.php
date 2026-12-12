@@ -34,7 +34,14 @@ class UpdateApartmentRequest extends FormRequest
             'Status' => ['required', 'string', 'in:AVAILABLE,VACANT,OCCUPIED,SUSPENDED,INACTIVE'],
             'Area' => ['nullable', 'numeric', 'min:1', 'max:2000'],
             'Description' => ['nullable', 'string', 'max:500'],
-            'AddResidentUserId' => ['nullable', 'integer', 'exists:User,UserId'],
+            'AddResidentUserId' => [
+                'nullable',
+                'integer',
+                Rule::exists('User', 'UserId')->where(fn ($query) => $query
+                    ->where('Role', 'RESIDENT')
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)),
+            ],
         ];
     }
 
@@ -47,6 +54,7 @@ class UpdateApartmentRequest extends FormRequest
             'ApartmentNumber.required' => 'Vui lòng nhập số căn hộ.',
             'ApartmentNumber.unique' => 'Số căn hộ này đã tồn tại trên tầng.',
             'Status.required' => 'Vui lòng chọn trạng thái căn hộ.',
+            'AddResidentUserId.exists' => 'Cư dân được chọn không hợp lệ hoặc không còn hoạt động.',
         ];
     }
 }

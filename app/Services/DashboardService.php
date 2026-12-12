@@ -39,14 +39,14 @@ class DashboardService
             $totalTickets = Ticket::where('IsDeleted', false)->count();
             $waitingTickets = Ticket::where('IsDeleted', false)->where('Status', 'WAITING')->count();
             $processingTickets = Ticket::where('IsDeleted', false)->whereIn('Status', ['ASSIGNED', 'PROCESSING'])->count();
-            $waitingVerificationTickets = Ticket::where('IsDeleted', false)->where('Status', 'RESOLVED')->count();
-            $completedTickets = Ticket::where('IsDeleted', false)->where('Status', 'CLOSED')->count();
+            $completedTickets = Ticket::where('IsDeleted', false)->whereIn('Status', ['RESOLVED', 'CLOSED'])->count();
             $completedTicketsThisMonth = Ticket::where('IsDeleted', false)
-                ->where('Status', 'CLOSED')
+                ->whereIn('Status', ['RESOLVED', 'CLOSED'])
                 ->whereMonth('ResolvedAt', now()->month)
                 ->whereYear('ResolvedAt', now()->year)
                 ->count();
-            $pendingTickets = Ticket::where('IsDeleted', false)->whereNotIn('Status', ['CLOSED', 'CANCELLED'])->count();
+            $cancelledTickets = Ticket::where('IsDeleted', false)->where('Status', 'CANCELLED')->count();
+            $pendingTickets = Ticket::where('IsDeleted', false)->whereNotIn('Status', ['RESOLVED', 'CLOSED', 'CANCELLED'])->count();
 
             $debtQuery = Invoice::whereIn('Status', ['UNPAID', 'OVERDUE']);
             $debtCount = $debtQuery->count();
@@ -116,9 +116,9 @@ class DashboardService
                 'totalTickets' => $totalTickets,
                 'waitingTickets' => $waitingTickets,
                 'processingTickets' => $processingTickets,
-                'waitingVerificationTickets' => $waitingVerificationTickets,
                 'completedTickets' => $completedTickets,
                 'completedTicketsThisMonth' => $completedTicketsThisMonth,
+                'cancelledTickets' => $cancelledTickets,
                 'pendingTickets' => $pendingTickets,
                 'debtCount' => $debtCount,
                 'debtTotal' => number_format($debtTotal, 0, ',', '.').' đ',

@@ -36,24 +36,46 @@
             @method('PUT')
 
             <div class="px-6 py-5 space-y-4" data-name="Nội dung">
-                <!-- Số căn hộ · ApartmentNumber * -->
-                <div>
-                    <label for="editApartmentNumber" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                        Số căn hộ · ApartmentNumber <span class="text-rose-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        id="editApartmentNumber"
-                        name="ApartmentNumber"
-                        value="{{ old('ApartmentNumber', $apartment->ApartmentNumber) }}"
-                        required
-                        maxlength="20"
-                        placeholder="Nhập tối đa 20 ký tự"
-                        class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] leading-[20px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors"
-                    >
-                    @error('ApartmentNumber')
-                        <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
-                    @enderror
+                <!-- Số căn hộ & Diện tích -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="editApartmentNumber" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Số căn hộ · ApartmentNumber <span class="text-rose-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="editApartmentNumber"
+                            name="ApartmentNumber"
+                            value="{{ old('ApartmentNumber', $apartment->ApartmentNumber) }}"
+                            required
+                            maxlength="20"
+                            placeholder="Nhập tối đa 20 ký tự"
+                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] leading-[20px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors"
+                        >
+                        @error('ApartmentNumber')
+                            <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="editApartmentArea" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
+                            Diện tích · m²
+                        </label>
+                        <input
+                            type="number"
+                            step="0.1"
+                            min="1"
+                            max="2000"
+                            id="editApartmentArea"
+                            name="Area"
+                            value="{{ old('Area', $apartment->Area) }}"
+                            placeholder="VD: 68.5"
+                            class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] leading-[20px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] transition-colors"
+                        >
+                        @error('Area')
+                            <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <!-- Trạng thái · Status * -->
@@ -62,15 +84,22 @@
                         Trạng thái · Status <span class="text-rose-500">*</span>
                     </label>
                     <div class="relative">
+                        @php
+                            $selectedEditStatus = match (old('Status', $apartment->Status)) {
+                                'AVAILABLE' => 'VACANT',
+                                'INACTIVE' => 'SUSPENDED',
+                                default => old('Status', $apartment->Status),
+                            };
+                        @endphp
                         <select
                             id="editStatus"
                             name="Status"
                             required
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] leading-[20px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
                         >
-                            <option value="OCCUPIED" {{ old('Status', $apartment->Status) === 'OCCUPIED' ? 'selected' : '' }}>OCCUPIED · Đang ở</option>
-                            <option value="VACANT" {{ old('Status', $apartment->Status) === 'VACANT' ? 'selected' : '' }}>VACANT · Trống</option>
-                            <option value="SUSPENDED" {{ old('Status', $apartment->Status) === 'SUSPENDED' ? 'selected' : '' }}>SUSPENDED · Ngừng hoạt động</option>
+                            <option value="OCCUPIED" {{ $selectedEditStatus === 'OCCUPIED' ? 'selected' : '' }}>OCCUPIED · Đang ở</option>
+                            <option value="VACANT" {{ $selectedEditStatus === 'VACANT' ? 'selected' : '' }}>VACANT · Trống</option>
+                            <option value="SUSPENDED" {{ $selectedEditStatus === 'SUSPENDED' ? 'selected' : '' }}>SUSPENDED · Ngừng hoạt động</option>
                         </select>
                         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">
                             ▾

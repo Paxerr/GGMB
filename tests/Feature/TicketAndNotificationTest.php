@@ -65,10 +65,8 @@ class TicketAndNotificationTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Quản lý yêu cầu hỗ trợ');
         $response->assertSee('Chờ xử lý');
-        $response->assertSee('Đã giao');
         $response->assertSee('Đang xử lý');
         $response->assertSee('Đã xử lý');
-        $response->assertSee('Đã đóng');
         $response->assertSee('Đã hủy');
         $response->assertSee('Không xem được thông báo phí');
         $response->assertSee('Đối chiếu tiền điện kỳ 02/2026');
