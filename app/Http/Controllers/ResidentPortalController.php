@@ -74,7 +74,13 @@ class ResidentPortalController extends Controller
 
         $unpaidTotal = $unpaidInvoices->sum('TotalAmount');
 
-        $openTickets = Ticket::where('CreatedByUserId', $user->UserId)
+        $openTickets = Ticket::where('IsDeleted', false)
+            ->where(function ($q) use ($user, $activeApartmentIds): void {
+                $q->where('CreatedByUserId', $user->UserId);
+                if ($activeApartmentIds->isNotEmpty()) {
+                    $q->orWhereIn('ApartmentId', $activeApartmentIds);
+                }
+            })
             ->whereNotIn('Status', ['RESOLVED', 'CLOSED', 'CANCELLED'])
             ->get();
 
@@ -98,8 +104,13 @@ class ResidentPortalController extends Controller
                 ->get()
             : collect([]);
 
-        $recentTickets = Ticket::where('CreatedByUserId', $user->UserId)
-            ->where('IsDeleted', false)
+        $recentTickets = Ticket::where('IsDeleted', false)
+            ->where(function ($q) use ($user, $activeApartmentIds): void {
+                $q->where('CreatedByUserId', $user->UserId);
+                if ($activeApartmentIds->isNotEmpty()) {
+                    $q->orWhereIn('ApartmentId', $activeApartmentIds);
+                }
+            })
             ->orderByDesc('UpdatedAt')
             ->orderByDesc('TicketId')
             ->take(5)
