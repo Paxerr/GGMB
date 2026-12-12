@@ -355,15 +355,70 @@
 
         const vehContainer = document.getElementById('drawer-vehicles-list');
         if (data.vehicles && data.vehicles.length > 0) {
-            vehContainer.textContent = data.vehicles.map(v => `${v.plate} / ${v.typeLabel}`).join(' · ');
+            vehContainer.innerHTML = `
+                <div class="bg-[#F8FAF8] border-b border-[#E5E7EB] flex h-[38px] items-center text-[12px] font-semibold text-[#6B7280]">
+                    <div class="w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center">Biển số</div>
+                    <div class="flex-1 px-3 h-full flex items-center">Loại phương tiện</div>
+                </div>
+                ${data.vehicles.map(v => `
+                    <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[42px] items-center text-[13px] text-[#374151]">
+                        <div class="w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-mono font-semibold text-[#111827]">
+                            ${v.plate}
+                        </div>
+                        <div class="flex-1 px-3 h-full flex items-center">
+                            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] bg-[#E4EFE9] text-[#0E4D3C]">
+                                ${v.typeLabel}
+                            </span>
+                        </div>
+                    </div>
+                `).join('')}
+            `;
         } else {
-            vehContainer.textContent = 'Không có phương tiện đăng ký';
+            vehContainer.innerHTML = `<div class="p-4 text-center text-[13px] text-[#6B7280]">Không có phương tiện đăng ký</div>`;
         }
 
         const meterTitle = document.getElementById('drawer-meter-title');
         const meterReadings = document.getElementById('drawer-meter-readings');
-        meterTitle.textContent = data.meterPeriod && data.meterPeriod !== '—' ? `ĐIỆN / NƯỚC · ${data.meterPeriod}` : 'ĐIỆN / NƯỚC';
-        meterReadings.textContent = data.meterSummary;
+        meterTitle.textContent = data.meterPeriod && data.meterPeriod !== '—' ? `ĐIỆN / NƯỚC · Kỳ ${data.meterPeriod}` : 'ĐIỆN / NƯỚC';
+
+        const summary = data.meterSummary || '';
+        const elecMatch = summary.match(/Điện:\s*(\d+)\s*→\s*(\d+)\s*=\s*(\d+)/);
+        const waterMatch = summary.match(/Nước:\s*(\d+)\s*→\s*(\d+)\s*=\s*(\d+)/);
+        if (elecMatch || waterMatch) {
+            let cards = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">';
+            if (elecMatch) {
+                cards += `
+                    <div class="p-3 bg-white border border-[#E5E7EB] rounded-[8px]">
+                        <div class="flex items-center justify-between text-[12px] mb-1.5">
+                            <span class="font-semibold text-[#0E4D3C]">Điện (kWh)</span>
+                            <span class="font-mono font-bold text-[#0E4D3C]">+${elecMatch[3]} kWh</span>
+                        </div>
+                        <div class="text-[12.5px] text-[#6B7280] font-mono">
+                            Cũ: <span class="text-[#111827] font-medium">${elecMatch[1]}</span>
+                            · Mới: <span class="text-[#111827] font-medium">${elecMatch[2]}</span>
+                        </div>
+                    </div>
+                `;
+            }
+            if (waterMatch) {
+                cards += `
+                    <div class="p-3 bg-white border border-[#E5E7EB] rounded-[8px]">
+                        <div class="flex items-center justify-between text-[12px] mb-1.5">
+                            <span class="font-semibold text-sky-700">Nước (m³)</span>
+                            <span class="font-mono font-bold text-sky-700">+${waterMatch[3]} m³</span>
+                        </div>
+                        <div class="text-[12.5px] text-[#6B7280] font-mono">
+                            Cũ: <span class="text-[#111827] font-medium">${waterMatch[1]}</span>
+                            · Mới: <span class="text-[#111827] font-medium">${waterMatch[2]}</span>
+                        </div>
+                    </div>
+                `;
+            }
+            cards += '</div>';
+            meterReadings.innerHTML = cards;
+        } else {
+            meterReadings.innerHTML = `<div class="p-4 border border-[#E5E7EB] rounded-[8px] bg-white text-center text-[13px] text-[#6B7280]">Chưa có chỉ số điện/nước.</div>`;
+        }
 
         const debtNote = document.getElementById('drawer-debt-note');
         if (data.hasDebt) {
