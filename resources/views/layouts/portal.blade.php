@@ -430,6 +430,7 @@
     <script>
         let loadingShownAt = 0;
         let hideLoadingTimer = null;
+        let safetyLoadingTimer = null;
         let activeProgressCount = 0;
 
         window.showLoadingOverlay = function(targetEl = null) {
@@ -500,9 +501,36 @@
             }, remaining);
         };
 
+        window.resetTopProgress = function() {
+            activeProgressCount = 0;
+            clearTimeout(hideLoadingTimer);
+            clearTimeout(safetyLoadingTimer);
+            const globalOverlay = document.getElementById('ggmbGlobalLoadingOverlay');
+            const tableOverlay = document.getElementById('ggmbTableLoadingOverlay');
+            const bar = document.getElementById('ggmbTopProgressBar');
+            if (globalOverlay) {
+                globalOverlay.classList.add('hidden');
+                globalOverlay.classList.remove('flex');
+            }
+            if (tableOverlay) {
+                tableOverlay.classList.add('hidden');
+                tableOverlay.classList.remove('flex');
+            }
+            if (bar) {
+                bar.classList.add('opacity-0');
+                bar.style.width = '0%';
+            }
+        };
+
+        window.addEventListener('pageshow', window.resetTopProgress);
+
         window.startTopProgress = function(targetEl = null) {
             activeProgressCount++;
             window.showLoadingOverlay(targetEl);
+            clearTimeout(safetyLoadingTimer);
+            safetyLoadingTimer = setTimeout(() => {
+                window.resetTopProgress();
+            }, 12000);
             const bar = document.getElementById('ggmbTopProgressBar');
             if (!bar) return;
             bar.style.transition = 'none';
@@ -517,6 +545,7 @@
         window.doneTopProgress = function() {
             activeProgressCount = Math.max(0, activeProgressCount - 1);
             if (activeProgressCount > 0) return;
+            clearTimeout(safetyLoadingTimer);
             window.hideLoadingOverlay();
             const bar = document.getElementById('ggmbTopProgressBar');
             if (!bar) return;
@@ -627,10 +656,11 @@
             }
 
             document.addEventListener('click', function(e) {
+                if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                 const link = e.target.closest('a[href]');
-                if (!link) return;
+                if (!link || link.hasAttribute('download')) return;
                 const href = link.getAttribute('href');
-                if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.target === '_blank' || e.ctrlKey || e.metaKey) return;
+                if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:') || link.target === '_blank') return;
                 if (window.startTopProgress) window.startTopProgress();
             });
 
@@ -883,6 +913,7 @@
             };
 
             document.addEventListener('submit', async function(e) {
+                if (e.defaultPrevented) return;
                 const form = e.target;
                 if (!form || form.tagName !== 'FORM') return;
 
