@@ -1,0 +1,156 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Apartment;
+use App\Models\Building;
+use App\Models\FeeRate;
+use App\Models\FeeType;
+use App\Models\Floor;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\MeterReading;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class UtilityAndInvoiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function seedUtilityFixtures(): array
+    {
+        $building = Building::create(['BuildingName' => 'Tòa A', 'Address' => 'Hà Nội', 'IsDeleted' => false]);
+        $floor = Floor::create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1, 'IsDeleted' => false]);
+        $apt = Apartment::create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0101',
+            'Area' => 60.0,
+            'Status' => 'OCCUPIED',
+            'IsDeleted' => false,
+        ]);
+
+        $electric = FeeType::create([
+            'Code' => 'ELECTRIC',
+            'Name' => 'Tiền điện',
+            'Unit' => 'kWh',
+            'CalculationType' => 'METER',
+            'IsActive' => true,
+            'IsDeleted' => false,
+        ]);
+
+        $rate = FeeRate::create([
+            'FeeTypeId' => $electric->FeeTypeId,
+            'UnitPrice' => 3500,
+            'EffectiveFrom' => now()->subYear()->toDateString(),
+        ]);
+
+        return [$apt, $electric, $rate];
+    }
+
+    public function test_correcting_meter_reading_updates_unpaid_invoice_and_blocks_paid_invoice(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric, $rate] = $this->seedUtilityFixtures();
+
+        $reading = MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '02/2026',
+            'PreviousReading' => 100,
+            'CurrentReading' => 150,
+            'Consumption' => 50,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+
+        $invoice = Invoice::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '02/2026',
+            'TotalAmount' => 175000,
+            'Status' => 'UNPAID',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'CreatedByUserId' => $manager->UserId,
+            'CreatedAt' => now(),
+        ]);
+
+        InvoiceItem::create([
+            'InvoiceId' => $invoice->InvoiceId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'FeeRateId' => $rate->FeeRateId,
+            'Quantity' => 50,
+            'UnitPrice' => 3500,
+            'Amount' => 175000,
+        ]);
+
+        // Correct reading from 150 -> 170 (consumption 70 -> 245,000) -> syncs unpaid invoice
+        $this->actingAs($manager)->postJson('/utilities/correct', [
+            'MeterReadingId' => $reading->MeterReadingId,
+            'PreviousReading' => 100,
+            'CurrentReading' => 170,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertEquals(70, (float) $reading->fresh()->Consumption);
+        $this->assertEquals(245000, (float) $invoice->fresh()->TotalAmount);
+
+        // Once invoice is PAID, correcting meter reading must be blocked
+        $invoice->update(['Status' => 'PAID', 'PaidAt' => now()]);
+
+        $this->actingAs($manager)->postJson('/utilities/correct', [
+            'MeterReadingId' => $reading->MeterReadingId,
+            'PreviousReading' => 100,
+            'CurrentReading' => 180,
+        ])->assertStatus(400);
+
+        $this->assertEquals(70, (float) $reading->fresh()->Consumption);
+    }
+
+    public function test_manager_can_create_collect_and_reject_invoice_payment(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '03/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'TotalAmount' => 350000,
+            'items' => [
+                [
+                    'fee_type_id' => $electric->FeeTypeId,
+                    'quantity' => 100,
+                    'unit_price' => 3500,
+                    'amount' => 350000,
+                ],
+            ],
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $invoice = Invoice::where('ApartmentId', $apt->ApartmentId)
+            ->where('BillingPeriod', '03/2026')
+            ->firstOrFail();
+
+        // Duplicate billing period -> blocked
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '03/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'TotalAmount' => 350000,
+            'items' => [
+                [
+                    'fee_type_id' => $electric->FeeTypeId,
+                    'quantity' => 100,
+                    'unit_price' => 3500,
+                    'amount' => 350000,
+                ],
+            ],
+        ])->assertStatus(400);
+
+        // Collect payment -> PAID
+        $this->actingAs($manager)->postJson("/invoices/{$invoice->InvoiceId}/collect", [
+            'PaymentType' => 'TRANSFER',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertSame('PAID', $invoice->fresh()->Status);
+        $this->assertSame('TRANSFER', $invoice->fresh()->PaymentType);
+    }
+}
