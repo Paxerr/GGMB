@@ -8,10 +8,12 @@ use App\Http\Requests\Utility\CorrectMeterReadingRequest;
 use App\Http\Requests\Utility\StoreFirstTimeReadingRequest;
 use App\Models\Apartment;
 use App\Models\MeterReading;
+use App\Services\UtilityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class UtilityController extends Controller
@@ -97,7 +99,7 @@ class UtilityController extends Controller
     /**
      * Lưu đính chính chỉ số (SCR-MTR-04).
      */
-    public function correct(CorrectMeterReadingRequest $request): RedirectResponse|JsonResponse
+    public function correct(CorrectMeterReadingRequest $request, UtilityService $utilityService): RedirectResponse|JsonResponse
     {
         $id = (int) $request->validated('MeterReadingId');
         $meterReading = MeterReading::findOrFail($id);
@@ -109,30 +111,40 @@ class UtilityController extends Controller
             throw new BusinessException('Chỉ số mới không được nhỏ hơn chỉ số cũ.');
         }
 
-        $meterReading->update([
-            'PreviousReading' => $prev,
-            'CurrentReading' => $curr,
-            'Consumption' => $curr - $prev,
-            'RecordedByUserId' => auth()->id() ?? $meterReading->RecordedByUserId,
-            'RecordedAt' => now(),
-        ]);
+        $utilityService->ensurePeriodNotPaid((int) $meterReading->ApartmentId, (string) $meterReading->BillingPeriod);
+
+        $syncedInvoice = false;
+        DB::transaction(function () use ($meterReading, $prev, $curr, $utilityService, &$syncedInvoice): void {
+            $meterReading->update([
+                'PreviousReading' => $prev,
+                'CurrentReading' => $curr,
+                'Consumption' => $curr - $prev,
+                'RecordedByUserId' => auth()->id() ?? $meterReading->RecordedByUserId,
+                'RecordedAt' => now(),
+            ]);
+
+            $syncedInvoice = $utilityService->syncUnpaidInvoice($meterReading);
+        });
+
+        $msg = "Đã đính chính chỉ số cho căn hộ {$meterReading->apartment?->ApartmentNumber} thành công."
+            . ($syncedInvoice ? ' Hóa đơn chưa thanh toán cùng kỳ đã được cập nhật lại.' : '');
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Đã đính chính chỉ số cho căn hộ {$meterReading->apartment?->ApartmentNumber} thành công.",
+                'message' => $msg,
                 'data' => $meterReading,
             ]);
         }
 
         return redirect()->route('utilities.index')
-            ->with('success', "Đã đính chính chỉ số cho căn hộ {$meterReading->apartment?->ApartmentNumber} thành công.");
+            ->with('success', $msg);
     }
 
     /**
      * Lưu nhập chỉ số lần đầu (SCR-MTR-05).
      */
-    public function firstTime(StoreFirstTimeReadingRequest $request): RedirectResponse|JsonResponse
+    public function firstTime(StoreFirstTimeReadingRequest $request, UtilityService $utilityService): RedirectResponse|JsonResponse
     {
         $aptId = (int) $request->validated('ApartmentId');
         $feeTypeId = (int) $request->validated('FeeTypeId');
@@ -147,8 +159,14 @@ class UtilityController extends Controller
             throw new BusinessException("Chỉ số kỳ {$period} của căn hộ này đã được ghi nhận trước đó.");
         }
 
+        $utilityService->ensurePeriodNotPaid($aptId, $period);
+
         $dto = MeterReadingDTO::fromFirstTimeRequest($request, auth()->id() ?? 1);
-        $reading = MeterReading::create($dto->toModelArray());
+        $reading = null;
+        DB::transaction(function () use ($dto, $utilityService, &$reading): void {
+            $reading = MeterReading::create($dto->toModelArray());
+            $utilityService->syncUnpaidInvoice($reading);
+        });
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
