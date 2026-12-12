@@ -114,7 +114,6 @@
                                 <option value="MANAGER">Quản lý</option>
                                 <option value="SUPPORT">Nhân viên hỗ trợ</option>
                                 <option value="TECHNICIAN">Nhân viên kỹ thuật</option>
-                                <option value="RESIDENT">Cư dân</option>
                             </select>
                         </div>
                         <div>

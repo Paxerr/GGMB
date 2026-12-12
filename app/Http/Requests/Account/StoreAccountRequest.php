@@ -21,7 +21,7 @@ class StoreAccountRequest extends FormRequest
             'Phone' => $this->input('Phone') ?? $this->input('phone'),
             'Email' => $this->input('Email') ?? $this->input('email'),
             'CitizenId' => $this->input('CitizenId') ?? $this->input('citizen_id'),
-            'Role' => $this->input('Role') ?? $this->input('role'),
+            'Role' => ($role = ($this->input('Role') ?? $this->input('role'))) ? strtoupper(trim((string) $role)) : null,
             'Department' => $this->input('Department') ?? $this->input('department'),
         ]);
     }
@@ -38,7 +38,7 @@ class StoreAccountRequest extends FormRequest
             'Phone' => ['nullable', 'string', 'max:20'],
             'Email' => ['nullable', 'email', 'max:255'],
             'CitizenId' => ['nullable', 'string', 'max:20'],
-            'Role' => ['required', 'string'],
+            'Role' => ['required', 'string', 'in:MANAGER,SUPPORT,TECHNICIAN'],
             'Department' => ['nullable', 'string', 'max:100'],
         ];
     }
@@ -56,6 +56,7 @@ class StoreAccountRequest extends FormRequest
             'Password.min' => 'Mật khẩu phải có ít nhất 6 ký tự.',
             'Email.email' => 'Địa chỉ email không đúng định dạng.',
             'Role.required' => 'Vui lòng chọn vai trò tài khoản.',
+            'Role.in' => 'Vai trò tài khoản nhân sự phải là Quản lý, Hỗ trợ hoặc Kỹ thuật.',
         ];
     }
 }
