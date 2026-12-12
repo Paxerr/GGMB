@@ -147,7 +147,7 @@
                             <input type="hidden" id="create_apartment_id" name="apartment_id" value="{{ old('apartment_id') }}" required>
                             <button
                                 type="button"
-                                onclick="openApartmentPickerModal('create_apartment_id', 'create_apartment_display', 'Chọn căn hộ tiếp nhận…')"
+                                onclick="openApartmentPickerModal('create_apartment_id', 'create_apartment_display', 'Chọn căn hộ tiếp nhận…', { multiple: true })"
                                 class="w-full h-[40px] px-3 bg-white hover:bg-[#F9FBFA] border border-[#E5E7EB] hover:border-[#0E4D3C] rounded-[8px] text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer text-left"
                             >
                                 <span id="create_apartment_display" class="truncate text-[#9CA3AF]">Chọn căn hộ tiếp nhận…</span>
