@@ -1,127 +1,151 @@
-<!-- Modal Popup: Thay đổi trạng thái cư dân (16 · SCR-RES-05 · node-id=2539-1589 · 688px) -->
+<!-- Modal Thay Đổi Trạng Thái & Căn Hộ Cư Dân (SCR-RES-06) -->
 <div
     id="statusResidentModal"
     onclick="if (event.target === this) closeStatusResidentModal()"
-    class="hidden fixed inset-0 z-50 items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto"
-    aria-labelledby="statusResidentModalTitle"
+    class="fixed inset-0 z-[100] hidden items-center justify-center bg-[#000000]/45 backdrop-blur-xs p-4 overflow-y-auto"
     role="dialog"
     aria-modal="true"
-    data-name="16 · SCR-RES-05 · Thay đổi trạng thái cư dân"
+    aria-labelledby="statusResidentModalTitle"
 >
-    <!-- Modal Card Container (Width: 688px max) -->
     <div
-        class="relative w-full max-w-[688px] bg-white border border-[#E5E7EB] shadow-2xl rounded-[16px] overflow-hidden transition-all my-8"
+        class="relative w-full max-w-[780px] bg-white border border-[#E5E7EB] shadow-2xl rounded-[16px] overflow-hidden flex flex-col max-h-[88vh]"
         onclick="event.stopPropagation()"
-        data-name="03 · Modal"
     >
         <!-- Modal Header -->
-        <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
-                    BIỂU MẪU / MODAL
-                </span>
-                <button
-                    type="button"
-                    onclick="closeStatusResidentModal()"
-                    class="text-[26px] leading-none text-[#6B7280] hover:text-[#111827] transition-colors cursor-pointer p-1"
-                    aria-label="Đóng"
-                >
-                    &times;
-                </button>
+        <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] flex items-center justify-between shrink-0">
+            <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">CẬP NHẬT CƯ TRÚ</span>
+                <h3 id="statusResidentModalTitle" class="text-[20px] font-bold text-[#111827] mt-0.5">
+                    Thay đổi trạng thái cư dân
+                </h3>
+                <p id="statusResidentModalSubtitle" class="text-[13px] text-[#6B7280] mt-0.5">—</p>
             </div>
-            <h2 id="statusResidentModalTitle" class="text-[18px] font-bold text-[#111827] mt-1">
-                Thay đổi trạng thái cư dân
-            </h2>
-            <p id="statusResidentModalSubtitle" class="text-[13px] text-[#6B7280] mt-0.5">
-                Cư dân · Đang tải…
-            </p>
+            <button
+                type="button"
+                onclick="closeStatusResidentModal()"
+                class="text-[24px] leading-none text-[#6B7280] hover:text-[#111827] cursor-pointer p-1"
+                aria-label="Đóng"
+            >
+                &times;
+            </button>
         </div>
 
-        <!-- Form Body -->
-        <form
-            action="#"
-            method="POST"
-            id="statusResidentForm"
-        >
+        <!-- Modal Form -->
+        <form id="statusResidentForm" method="POST" action="" class="flex flex-col flex-1 min-h-0">
             @csrf
             @method('PATCH')
+            <input type="hidden" name="Status" id="statusResidentExpectedStatus" value="ACTIVE">
+            <input type="hidden" name="apartment_id" id="statusResidentApartmentIds" value="">
 
-            <div class="px-6 py-5 space-y-4" data-name="Nội dung">
-                <!-- Nhóm trường: Trạng thái hiện tại & Trạng thái dự kiến (2 cols) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" data-name="Nhóm trường">
-                    <!-- Trạng thái hiện tại -->
-                    <div>
-                        <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                            Trạng thái hiện tại
-                        </label>
-                        <div id="statusResidentCurrentStatus" class="h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] font-medium text-[#111827] flex items-center">
-                            Đang cư trú
-                        </div>
-                    </div>
+            <!-- Filter Bar -->
+            <div class="px-6 py-3.5 bg-[#F8FAF8] border-b border-[#E5E7EB] grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
+                <input
+                    type="text"
+                    id="statusAptSearchInput"
+                    oninput="filterStatusApartmentRows()"
+                    placeholder="Tìm số căn hộ (VD: 0101, 0202)..."
+                    class="h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827] focus:outline-none focus:border-[#0E4D3C]"
+                />
 
-                    <!-- Trạng thái dự kiến -->
-                    <div>
-                        <label for="statusResidentExpectedStatus" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                            Trạng thái dự kiến
-                        </label>
-                        <div class="relative">
-                            <select
-                                id="statusResidentExpectedStatus"
-                                name="Status"
-                                required
-                                class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] leading-[20px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
-                            >
-                                <option value="ACTIVE">Đang cư trú (ACTIVE)</option>
-                                <option value="INACTIVE">Đã rời đi (INACTIVE)</option>
-                            </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">
-                                ▾
-                            </div>
-                        </div>
-                    </div>
+                <select
+                    id="statusAptBuildingFilter"
+                    onchange="filterStatusApartmentRows()"
+                    class="h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                >
+                    <option value="">Tất cả tòa nhà</option>
+                    @php
+                        $statusBuildings = isset($buildings) && count($buildings) > 0
+                            ? $buildings
+                            : collect($apartments ?? [])->map(fn($a) => $a->floor?->building)->filter()->unique('BuildingId')->values();
+                    @endphp
+                    @foreach ($statusBuildings as $bld)
+                        <option value="{{ $bld->BuildingId }}">{{ $bld->BuildingName }}</option>
+                    @endforeach
+                </select>
+
+                <select
+                    id="statusAptStateFilter"
+                    onchange="filterStatusApartmentRows()"
+                    class="h-[38px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13px] text-[#111827] focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
+                >
+                    <option value="">Tất cả phòng</option>
+                    <option value="ACTIVE">Đang ở</option>
+                    <option value="NONE">Chưa ở</option>
+                </select>
+            </div>
+
+            <!-- Table List -->
+            <div class="overflow-y-auto flex-1">
+                <table class="w-full text-left border-collapse">
+                    <thead class="sticky top-0 bg-[#F2F6F4] border-b border-[#E5E7EB] text-[12px] font-semibold text-[#374151] z-10">
+                        <tr>
+                            <th class="py-2.5 px-4">Số căn</th>
+                            <th class="py-2.5 px-4">Tòa · Tầng</th>
+                            <th class="py-2.5 px-4">Diện tích</th>
+                            <th class="py-2.5 px-4">Cư trú</th>
+                            <th class="py-2.5 px-4 text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="statusApartmentTableBody" class="divide-y divide-[#E5E7EB] text-[13px] text-[#374151]">
+                        @foreach (($apartments ?? []) as $apt)
+                            @if (! in_array($apt->Status, ['SUSPENDED', 'INACTIVE'], true))
+                                @php
+                                    $bldId = $apt->floor?->BuildingId ?? '';
+                                    $bldName = $apt->floor?->building?->BuildingName ?? '—';
+                                    $floorNum = $apt->floor?->FloorNumber ?? '—';
+                                @endphp
+                                <tr
+                                    class="status-apt-row hover:bg-[#F8FAF8] transition-colors"
+                                    data-apt-id="{{ $apt->ApartmentId }}"
+                                    data-apt-number="{{ $apt->ApartmentNumber }}"
+                                    data-building-id="{{ $bldId }}"
+                                    data-selected="0"
+                                >
+                                    <td class="py-2.5 px-4 font-bold text-[#111827] font-mono">{{ $apt->ApartmentNumber }}</td>
+                                    <td class="py-2.5 px-4 text-[#6B7280]">{{ $bldName }} · Tầng {{ $floorNum }}</td>
+                                    <td class="py-2.5 px-4 font-mono text-[#6B7280]">{{ number_format((float) $apt->Area, 1) }} m²</td>
+                                    <td class="py-2.5 px-4 status-apt-badge-cell">
+                                        <span class="inline-block px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-gray-100 text-[#6B7280]">Chưa ở</span>
+                                    </td>
+                                    <td class="py-2.5 px-4 text-right">
+                                        <button
+                                            type="button"
+                                            onclick="toggleResidentStatusApartment({{ $apt->ApartmentId }})"
+                                            class="status-apt-toggle-btn h-[30px] px-3 rounded-[6px] text-[12px] font-semibold transition-colors cursor-pointer bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white"
+                                        >
+                                            Vào ở
+                                        </button>
+                                    </td>
+                                </tr>
+                            @endif
+                        @endforeach
+                    </tbody>
+                </table>
+                <div id="statusAptEmptyState" class="hidden py-10 text-center text-[13px] text-[#6B7280]">
+                    Không tìm thấy căn hộ nào phù hợp với bộ lọc.
                 </div>
+            </div>
 
-                <!-- Chọn căn hộ khi chuyển sang Đang cư trú -->
-                <div id="statusResidentApartmentWrap" class="hidden">
-                    <label for="statusResidentApartmentId" class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                        Căn hộ tiếp nhận <span class="text-rose-600">*</span>
-                    </label>
-                    <input type="hidden" id="statusResidentApartmentId" name="apartment_id" value="">
-                    <div class="flex items-center gap-2">
-                        <div
-                            id="statusResidentApartmentDisplay"
-                            class="flex-1 h-[40px] px-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#6B7280] flex items-center truncate"
-                        >
-                            Chưa chọn căn hộ...
-                        </div>
-                        <button
-                            type="button"
-                            onclick="openApartmentPickerModal('statusResidentApartmentId', 'statusResidentApartmentDisplay', 'Chưa chọn căn hộ...', { multiple: true })"
-                            class="h-[40px] px-4 bg-[#E4EFE9] hover:bg-[#D1E5DB] text-[#0E4D3C] rounded-[8px] font-semibold text-[13px] transition-colors cursor-pointer shrink-0"
-                        >
-                            Chọn căn hộ
-                        </button>
-                    </div>
+            <!-- Live Summary Bar -->
+            <div class="px-6 py-2.5 bg-[#F8FAF8] border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-[12.5px] shrink-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="statusSummaryText" class="text-[#374151] font-medium">Chưa chọn căn hộ nào</span>
+                    <span id="statusSummaryBadge" class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-gray-100 text-[#6B7280]">
+                        Đã rời đi (INACTIVE)
+                    </span>
                 </div>
-
-                <!-- Chọn các căn hộ muốn rời đi khi chuyển sang Đã rời đi -->
-                <div id="statusResidentLeaveApartmentsWrap" class="hidden">
-                    <label class="block text-[12px] font-semibold text-[#374151] mb-1.5">
-                        Chọn căn hộ muốn rời đi <span class="text-rose-600">*</span>
-                    </label>
-                    <div id="statusResidentLeaveApartmentsList" class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] max-h-[140px] overflow-y-auto">
-                    </div>
-                    <p class="mt-1 text-[11.5px] text-[#6B7280]">Bỏ chọn căn hộ nếu cư dân vẫn tiếp tục ở lại căn đó.</p>
-                </div>
-
-                <!-- Chú thích nghiệp vụ -->
-                <div class="p-3.5 bg-[#F8FAF8] border border-[#E5E7EB] text-[13px] text-[#6B7280] rounded-[8px]">
-                    <span class="font-semibold text-[#374151]">Quy tắc vận hành:</span> Cập nhật quan hệ cư trú của cư dân đối với căn hộ. Khi cư dân chuyển đi (INACTIVE), hệ thống sẽ cập nhật ngày kết thúc cư trú và hủy các phân quyền quản lý liên quan đến căn hộ.
-                </div>
+                <button
+                    type="button"
+                    id="statusClearAllBtn"
+                    onclick="clearAllStatusApartments()"
+                    class="text-[12px] font-semibold text-rose-700 hover:underline cursor-pointer"
+                >
+                    Ngưng ở tất cả
+                </button>
             </div>
 
             <!-- Modal Footer Actions -->
-            <div class="px-6 py-4 bg-[#F2F6F4] border-t border-[#E5E7EB] flex items-center justify-between rounded-b-[16px]">
+            <div class="px-6 py-4 bg-[#F2F6F4] border-t border-[#E5E7EB] flex items-center justify-between rounded-b-[16px] shrink-0">
                 <button
                     type="button"
                     onclick="closeStatusResidentModal()"
@@ -141,102 +165,153 @@
 </div>
 
 <script>
+    let statusSelectedApartmentIds = [];
+
     function openStatusResidentModal(idOrData) {
         const residentData = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.residentsMap?.[idOrData] || {});
         const modal = document.getElementById('statusResidentModal');
         const form = document.getElementById('statusResidentForm');
         const subtitle = document.getElementById('statusResidentModalSubtitle');
-        const currentStatusBox = document.getElementById('statusResidentCurrentStatus');
-        const expectedSelect = document.getElementById('statusResidentExpectedStatus');
 
         if (!modal || !form) return;
 
         form.action = '/residents/' + residentData.userId + '/status';
-        
+
         const isCurrentlyActive = residentData.residenceStatus === 'ACTIVE';
         subtitle.textContent = (residentData.fullName || 'Cư dân') + ' · Căn hộ ' + (residentData.apartmentNumber || '—') + ' · ' + (isCurrentlyActive ? 'Đang cư trú' : 'Đã rời đi');
-        currentStatusBox.textContent = isCurrentlyActive ? 'Đang cư trú' : 'Đã rời đi';
-        
-        // Default expected status to the opposite or matching
-        expectedSelect.value = isCurrentlyActive ? 'INACTIVE' : 'ACTIVE';
-        renderLeaveApartmentsList(residentData);
-        toggleStatusApartmentField();
+
+        const rawIds = residentData.apartmentIds ?? residentData.apartmentId ?? '';
+        statusSelectedApartmentIds = Array.isArray(rawIds)
+            ? rawIds.map(v => Number(v)).filter(Boolean)
+            : String(rawIds).split(',').map(s => Number(s.trim())).filter(Boolean);
+
+        const searchInput = document.getElementById('statusAptSearchInput');
+        const bldFilter = document.getElementById('statusAptBuildingFilter');
+        const stateFilter = document.getElementById('statusAptStateFilter');
+        if (searchInput) searchInput.value = '';
+        if (bldFilter) bldFilter.value = '';
+        if (stateFilter) stateFilter.value = '';
+
+        syncStatusApartmentUI();
+        filterStatusApartmentRows();
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
     }
 
-    function renderLeaveApartmentsList(residentData) {
-        const listEl = document.getElementById('statusResidentLeaveApartmentsList');
-        if (!listEl) return;
-
-        const rawIds = residentData.apartmentIds ?? residentData.apartmentId ?? '';
-        const aptIds = Array.isArray(rawIds)
-            ? rawIds.map(v => Number(v)).filter(Boolean)
-            : String(rawIds).split(',').map(s => Number(s.trim())).filter(Boolean);
-        const aptNums = String(residentData.apartmentNumber || '')
-            .split(',')
-            .map(s => s.trim())
-            .filter(s => s && s !== '—');
-
-        if (aptIds.length === 0) {
-            listEl.innerHTML = '<div class="col-span-full text-[12.5px] text-[#6B7280]">Không có căn hộ đang cư trú.</div>';
-            return;
+    function toggleResidentStatusApartment(aptId) {
+        const id = Number(aptId);
+        const idx = statusSelectedApartmentIds.indexOf(id);
+        if (idx >= 0) {
+            statusSelectedApartmentIds.splice(idx, 1);
+        } else {
+            statusSelectedApartmentIds.push(id);
         }
-
-        listEl.innerHTML = aptIds.map((id, idx) => {
-            const label = aptNums[idx] ? ('Căn ' + aptNums[idx]) : ('Căn #' + id);
-            return `
-                <label class="flex items-center gap-2 px-2.5 py-1.5 bg-white border border-[#E5E7EB] rounded-[6px] text-[12.5px] font-medium text-[#111827] cursor-pointer hover:border-[#0E4D3C]">
-                    <input type="checkbox" name="leave_apartment_ids[]" value="${id}" checked class="rounded border-gray-300 text-[#0E4D3C] focus:ring-[#0E4D3C]">
-                    <span class="truncate">${label}</span>
-                </label>
-            `;
-        }).join('');
+        syncStatusApartmentUI();
+        filterStatusApartmentRows();
     }
 
-    function toggleStatusApartmentField() {
-        const expectedSelect = document.getElementById('statusResidentExpectedStatus');
-        const wrap = document.getElementById('statusResidentApartmentWrap');
-        const leaveWrap = document.getElementById('statusResidentLeaveApartmentsWrap');
-        const leaveList = document.getElementById('statusResidentLeaveApartmentsList');
-        const input = document.getElementById('statusResidentApartmentId');
-        const display = document.getElementById('statusResidentApartmentDisplay');
+    function clearAllStatusApartments() {
+        statusSelectedApartmentIds = [];
+        syncStatusApartmentUI();
+        filterStatusApartmentRows();
+    }
 
-        if (leaveWrap && expectedSelect) {
-            const hasCheckboxes = leaveList && leaveList.querySelectorAll('input[type="checkbox"]').length > 0;
-            leaveWrap.classList.toggle('hidden', expectedSelect.value !== 'INACTIVE' || !hasCheckboxes);
+    function syncStatusApartmentUI() {
+        const rows = document.querySelectorAll('.status-apt-row');
+        const selectedNumbers = [];
+
+        rows.forEach(row => {
+            const aptId = Number(row.dataset.aptId);
+            const isSelected = statusSelectedApartmentIds.includes(aptId);
+            row.dataset.selected = isSelected ? '1' : '0';
+
+            const badgeCell = row.querySelector('.status-apt-badge-cell');
+            const btn = row.querySelector('.status-apt-toggle-btn');
+
+            if (isSelected) {
+                selectedNumbers.push(row.dataset.aptNumber || ('#' + aptId));
+                row.classList.add('bg-[#E4EFE9]/40');
+                if (badgeCell) {
+                    badgeCell.innerHTML = '<span class="inline-block px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]">Đang ở</span>';
+                }
+                if (btn) {
+                    btn.textContent = 'Ngưng ở';
+                    btn.className = 'status-apt-toggle-btn h-[30px] px-3 rounded-[6px] text-[12px] font-semibold transition-colors cursor-pointer bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200';
+                }
+            } else {
+                row.classList.remove('bg-[#E4EFE9]/40');
+                if (badgeCell) {
+                    badgeCell.innerHTML = '<span class="inline-block px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-gray-100 text-[#6B7280]">Chưa ở</span>';
+                }
+                if (btn) {
+                    btn.textContent = 'Vào ở';
+                    btn.className = 'status-apt-toggle-btn h-[30px] px-3 rounded-[6px] text-[12px] font-semibold transition-colors cursor-pointer bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white';
+                }
+            }
+        });
+
+        const expectedInput = document.getElementById('statusResidentExpectedStatus');
+        const idsInput = document.getElementById('statusResidentApartmentIds');
+        const summaryText = document.getElementById('statusSummaryText');
+        const summaryBadge = document.getElementById('statusSummaryBadge');
+        const clearBtn = document.getElementById('statusClearAllBtn');
+
+        const hasAny = statusSelectedApartmentIds.length > 0;
+        if (expectedInput) expectedInput.value = hasAny ? 'ACTIVE' : 'INACTIVE';
+        if (idsInput) idsInput.value = statusSelectedApartmentIds.join(',');
+
+        if (summaryText) {
+            summaryText.textContent = hasAny
+                ? `Đã chọn ${selectedNumbers.length} căn: ${selectedNumbers.join(', ')}`
+                : 'Chưa chọn căn hộ nào';
         }
-
-        if (!expectedSelect || !wrap || !input) return;
-
-        if (expectedSelect.value === 'ACTIVE') {
-            wrap.classList.remove('hidden');
-            input.setAttribute('required', 'required');
-        } else {
-            wrap.classList.add('hidden');
-            input.removeAttribute('required');
-            input.value = '';
-            if (display) {
-                display.textContent = 'Chưa chọn căn hộ...';
-                display.classList.remove('text-[#111827]', 'font-medium');
-                display.classList.add('text-[#6B7280]');
+        if (summaryBadge) {
+            if (hasAny) {
+                summaryBadge.textContent = 'Đang cư trú (ACTIVE)';
+                summaryBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-[#E4EFE9] text-[#0E4D3C]';
+            } else {
+                summaryBadge.textContent = 'Đã rời đi (INACTIVE)';
+                summaryBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11.5px] font-semibold bg-gray-100 text-[#6B7280]';
             }
         }
+        if (clearBtn) {
+            clearBtn.classList.toggle('hidden', !hasAny);
+        }
     }
 
-    document.getElementById('statusResidentExpectedStatus')?.addEventListener('change', toggleStatusApartmentField);
+    function filterStatusApartmentRows() {
+        const search = (document.getElementById('statusAptSearchInput')?.value || '').trim().toLowerCase();
+        const bld = document.getElementById('statusAptBuildingFilter')?.value || '';
+        const state = document.getElementById('statusAptStateFilter')?.value || '';
+        const rows = document.querySelectorAll('.status-apt-row');
+        const emptyEl = document.getElementById('statusAptEmptyState');
+
+        let visibleCount = 0;
+        rows.forEach(row => {
+            const num = (row.dataset.aptNumber || '').toLowerCase();
+            const rowBld = row.dataset.buildingId || '';
+            const isSelected = row.dataset.selected === '1';
+
+            const matchSearch = !search || num.includes(search);
+            const matchBld = !bld || rowBld === bld;
+            const matchState = !state || (state === 'ACTIVE' && isSelected) || (state === 'NONE' && !isSelected);
+
+            const visible = matchSearch && matchBld && matchState;
+            row.classList.toggle('hidden', !visible);
+            if (visible) visibleCount++;
+        });
+
+        if (emptyEl) {
+            emptyEl.classList.toggle('hidden', visibleCount > 0);
+        }
+    }
 
     function closeStatusResidentModal() {
         const modal = document.getElementById('statusResidentModal');
-        if (!modal) return;
-        modal.classList.remove('flex');
-        modal.classList.add('hidden');
-    }
-
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            closeStatusResidentModal();
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
-    });
+    }
 </script>

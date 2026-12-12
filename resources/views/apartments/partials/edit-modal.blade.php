@@ -136,8 +136,9 @@
                         </div>
 
                         <div id="editModalResidentsList">
-                            @if (isset($editApartment) && $editApartment->residents->isNotEmpty())
-                                @foreach ($editApartment->residents as $res)
+                            @php $activeEditResidents = isset($editApartment) ? $editApartment->residents->where('Status', 'ACTIVE') : collect(); @endphp
+                            @if ($activeEditResidents->isNotEmpty())
+                                @foreach ($activeEditResidents as $res)
                                     <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
                                         <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
                                             {{ $res->user->FullName ?? '—' }}
@@ -146,8 +147,8 @@
                                             {{ $res->StartDate ? \Carbon\Carbon::parse($res->StartDate)->format('d/m/Y') : '—' }}
                                         </div>
                                         <div class="w-[130px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                                            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[4px] {{ $res->Status === 'ACTIVE' ? 'bg-[#e6f5ec] text-[#16734b]' : 'bg-gray-100 text-[#52697c]' }}">
-                                                {{ $res->Status }}
+                                            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[4px] bg-[#e6f5ec] text-[#16734b]">
+                                                Đang cư trú
                                             </span>
                                         </div>
                                         <div class="flex-1 px-3 h-full flex items-center">
@@ -346,8 +347,9 @@
 
         const resList = document.getElementById('editModalResidentsList');
         if (resList) {
-            if (data.residents && data.residents.length > 0) {
-                resList.innerHTML = data.residents.map(r => `
+            const activeResidents = (data.residents || []).filter(r => r.status === 'ACTIVE');
+            if (activeResidents.length > 0) {
+                resList.innerHTML = activeResidents.map(r => `
                     <div class="border-b last:border-b-0 border-[#d9e4ec] flex h-[44px] items-center text-[13px] text-[#334b5d]">
                         <div class="w-[200px] min-w-[200px] px-3 border-r border-[#d9e4ec] h-full flex items-center font-medium">
                             ${escapeEditAptHtml(r.name || '—')}
@@ -356,8 +358,8 @@
                             ${escapeEditAptHtml(r.startDate || '—')}
                         </div>
                         <div class="w-[130px] min-w-[130px] px-3 border-r border-[#d9e4ec] h-full flex items-center">
-                            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[4px] ${r.status === 'ACTIVE' ? 'bg-[#e6f5ec] text-[#16734b]' : 'bg-gray-100 text-[#52697c]'}">
-                                ${escapeEditAptHtml(r.status || 'ACTIVE')}
+                            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[4px] bg-[#e6f5ec] text-[#16734b]">
+                                Đang cư trú
                             </span>
                         </div>
                         <div class="flex-1 px-3 h-full flex items-center">

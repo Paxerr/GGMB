@@ -132,7 +132,7 @@
                         </div>
 
                         <div>
-                            @forelse ($apartment->residents as $res)
+                            @forelse ($apartment->residents->where('Status', 'ACTIVE') as $res)
                                 <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[44px] items-center text-[13px] text-[#374151]">
                                     <div class="w-[200px] min-w-[200px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium">
                                         {{ $res->user->FullName ?? '—' }}
@@ -141,8 +141,8 @@
                                         {{ $res->StartDate ? \Carbon\Carbon::parse($res->StartDate)->format('d/m/Y') : '01/01/2024' }}
                                     </div>
                                     <div class="w-[140px] min-w-[140px] px-3 border-r border-[#E5E7EB] h-full flex items-center">
-                                        <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] {{ $res->Status === 'ACTIVE' ? 'bg-[#E4EFE9] text-[#0E4D3C]' : 'bg-gray-100 text-[#6B7280]' }}">
-                                            {{ $res->Status }}
+                                        <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] bg-[#E4EFE9] text-[#0E4D3C]">
+                                            Đang cư trú
                                         </span>
                                     </div>
                                     <div class="flex-1 px-3 h-full flex items-center">
