@@ -8,9 +8,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-[26px] font-bold text-[#111827] tracking-tight">Thông báo</h1>
-            <p class="text-[13.5px] text-[#6B7280] mt-1">
-                Thông báo chung toàn khu, theo tòa/tầng và thông báo riêng từng căn hộ của bạn.
-            </p>
         </div>
 
         <div class="inline-flex items-center bg-white border border-[#E5E7EB] rounded-[10px] p-1 gap-1 self-start">
@@ -86,3 +83,4 @@
     </div>
 </div>
 @endsection
+

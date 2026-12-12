@@ -151,7 +151,6 @@
         <div class="bg-white border border-[#E5E7EB] rounded-[18px] overflow-hidden shadow-2xs" id="invoiceTabs">
             <div class="px-5 py-3.5 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F9FAFB]">
                 <div class="text-[13px] font-bold text-[#111827]">Danh sách hóa đơn ({{ $invoices->count() }})</div>
-                <div class="text-[12px] text-[#6B7280]">Chọn một hóa đơn để xem chi tiết & thanh toán</div>
             </div>
             <div class="overflow-x-auto max-h-[640px] overflow-y-auto">
             <table class="w-full text-left border-collapse">

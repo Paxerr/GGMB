@@ -43,9 +43,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-[26px] font-bold text-[#111827] tracking-tight">Yêu cầu hỗ trợ</h1>
-            <p class="text-[13.5px] text-[#6B7280] mt-1">
-                Theo dõi tình trạng xử lý và trao đổi trực tiếp với ban quản lý.
-            </p>
         </div>
 
         <button
