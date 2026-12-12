@@ -97,8 +97,8 @@
 
                 <!-- Danh sách cư dân -->
                 <div id="drawer-residents-list">
-                    @if (isset($selectedApartment) && $selectedApartment->residents->isNotEmpty())
-                        @foreach ($selectedApartment->residents as $res)
+                    @if (isset($selectedApartment) && $selectedApartment->residents->where('Status', 'ACTIVE')->isNotEmpty())
+                        @foreach ($selectedApartment->residents->where('Status', 'ACTIVE') as $res)
                             <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[44px] items-center text-[13px] text-[#374151]">
                                 <div class="w-[260px] min-w-[260px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827]">
                                     {{ $res->user->FullName ?? '—' }}
