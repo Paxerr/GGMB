@@ -137,8 +137,9 @@ class DashboardTest extends TestCase
         $response->assertSee('Chờ xử lý');
         $response->assertSee('Đang xử lý');
         $response->assertSee('Đã xử lý');
+        $response->assertSee('Đã đóng');
         $response->assertSee('Đã hủy');
-        $response->assertSee('Hoàn tất trong tháng này: 2');
+        $response->assertSee('Đóng trong tháng này: 1');
         $response->assertSeeInOrder(['Kỳ 12/2025', 'Kỳ 01/2026', 'Kỳ 02/2026', 'Kỳ 03/2026']);
         $response->assertSee('Kỳ thanh toán gần nhất: <strong class="text-[#111827] font-mono">03/2026</strong>', false);
         $response->assertDontSee('6.880.000 đ');

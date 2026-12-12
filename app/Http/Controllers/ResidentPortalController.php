@@ -304,8 +304,6 @@ class ResidentPortalController extends Controller
         if ($filterStatus !== '' && in_array($filterStatus, ['WAITING', 'ASSIGNED', 'PROCESSING', 'RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
             if ($filterStatus === 'PROCESSING') {
                 $myTicketsQuery->whereIn('Status', ['ASSIGNED', 'PROCESSING']);
-            } elseif ($filterStatus === 'RESOLVED') {
-                $myTicketsQuery->whereIn('Status', ['RESOLVED', 'CLOSED']);
             } else {
                 $myTicketsQuery->where('Status', $filterStatus);
             }

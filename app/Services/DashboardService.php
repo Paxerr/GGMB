@@ -39,7 +39,14 @@ class DashboardService
             $totalTickets = Ticket::where('IsDeleted', false)->count();
             $waitingTickets = Ticket::where('IsDeleted', false)->where('Status', 'WAITING')->count();
             $processingTickets = Ticket::where('IsDeleted', false)->whereIn('Status', ['ASSIGNED', 'PROCESSING'])->count();
-            $completedTickets = Ticket::where('IsDeleted', false)->whereIn('Status', ['RESOLVED', 'CLOSED'])->count();
+            $resolvedTickets = Ticket::where('IsDeleted', false)->where('Status', 'RESOLVED')->count();
+            $closedTickets = Ticket::where('IsDeleted', false)->where('Status', 'CLOSED')->count();
+            $closedTicketsThisMonth = Ticket::where('IsDeleted', false)
+                ->where('Status', 'CLOSED')
+                ->whereMonth('ResolvedAt', now()->month)
+                ->whereYear('ResolvedAt', now()->year)
+                ->count();
+            $completedTickets = $resolvedTickets + $closedTickets;
             $completedTicketsThisMonth = Ticket::where('IsDeleted', false)
                 ->whereIn('Status', ['RESOLVED', 'CLOSED'])
                 ->whereMonth('ResolvedAt', now()->month)
@@ -116,6 +123,9 @@ class DashboardService
                 'totalTickets' => $totalTickets,
                 'waitingTickets' => $waitingTickets,
                 'processingTickets' => $processingTickets,
+                'resolvedTickets' => $resolvedTickets,
+                'closedTickets' => $closedTickets,
+                'closedTicketsThisMonth' => $closedTicketsThisMonth,
                 'completedTickets' => $completedTickets,
                 'completedTicketsThisMonth' => $completedTicketsThisMonth,
                 'cancelledTickets' => $cancelledTickets,

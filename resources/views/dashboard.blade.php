@@ -285,7 +285,7 @@
                 <span>→</span>
             </a>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 ggmb-stagger">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 ggmb-stagger">
             <a href="{{ route('tickets.index', ['status' => 'WAITING']) }}" class="ggmb-card-hover p-4 bg-[#f8faf8] border border-[#e5e7eb] rounded-[12px] block">
                 <div class="flex items-center justify-between">
                     <span class="text-[12px] font-medium text-[#6b7280]">Chờ xử lý</span>
@@ -302,13 +302,21 @@
                 <div class="text-[24px] font-extrabold font-mono text-[#111827] mt-1">{{ $processingTickets }}</div>
                 <div class="text-[11.5px] text-[#115e43] font-medium mt-0.5">Đã giao / Đang thực hiện</div>
             </a>
-            <a href="{{ route('tickets.index', ['status' => 'RESOLVED,CLOSED']) }}" class="ggmb-card-hover p-4 bg-[#f8faf8] border border-[#e5e7eb] rounded-[12px] block">
+            <a href="{{ route('tickets.index', ['status' => 'RESOLVED']) }}" class="ggmb-card-hover p-4 bg-[#f8faf8] border border-[#e5e7eb] rounded-[12px] block">
                 <div class="flex items-center justify-between">
                     <span class="text-[12px] font-medium text-[#6b7280]">Đã xử lý</span>
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                 </div>
-                <div class="text-[24px] font-extrabold font-mono text-[#111827] mt-1">{{ $completedTickets }}</div>
-                <div class="text-[11.5px] text-[#6b7280] mt-0.5">Hoàn tất trong tháng này: {{ $completedTicketsThisMonth }}</div>
+                <div class="text-[24px] font-extrabold font-mono text-[#111827] mt-1">{{ $resolvedTickets ?? 0 }}</div>
+                <div class="text-[11.5px] text-emerald-700 font-medium mt-0.5">Chờ nghiệm thu &amp; đóng</div>
+            </a>
+            <a href="{{ route('tickets.index', ['status' => 'CLOSED']) }}" class="ggmb-card-hover p-4 bg-[#f8faf8] border border-[#e5e7eb] rounded-[12px] block">
+                <div class="flex items-center justify-between">
+                    <span class="text-[12px] font-medium text-[#6b7280]">Đã đóng</span>
+                    <span class="w-2 h-2 rounded-full bg-[#0e4d3c]"></span>
+                </div>
+                <div class="text-[24px] font-extrabold font-mono text-[#111827] mt-1">{{ $closedTickets ?? 0 }}</div>
+                <div class="text-[11.5px] text-[#6b7280] mt-0.5">Đóng trong tháng này: {{ $closedTicketsThisMonth ?? 0 }}</div>
             </a>
             <a href="{{ route('tickets.index', ['status' => 'CANCELLED']) }}" class="ggmb-card-hover p-4 bg-[#f8faf8] border border-[#e5e7eb] rounded-[12px] block">
                 <div class="flex items-center justify-between">

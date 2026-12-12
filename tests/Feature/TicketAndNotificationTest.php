@@ -60,6 +60,24 @@ class TicketAndNotificationTest extends TestCase
             'IsDeleted' => false,
         ]);
 
+        Ticket::create([
+            'CreatedByUserId' => $this->user->UserId,
+            'Subject' => 'Phiếu đã xử lý chờ nghiệm thu',
+            'Description' => 'Mô tả phiếu đã xử lý.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'RESOLVED',
+            'IsDeleted' => false,
+        ]);
+
+        Ticket::create([
+            'CreatedByUserId' => $this->user->UserId,
+            'Subject' => 'Phiếu đã đóng hoàn tất',
+            'Description' => 'Mô tả phiếu đã đóng.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'CLOSED',
+            'IsDeleted' => false,
+        ]);
+
         $response = $this->actingAs($this->user)->get(route('tickets.index'));
 
         $response->assertStatus(200);
@@ -67,9 +85,20 @@ class TicketAndNotificationTest extends TestCase
         $response->assertSee('Chờ xử lý');
         $response->assertSee('Đang xử lý');
         $response->assertSee('Đã xử lý');
+        $response->assertSee('Đã đóng');
         $response->assertSee('Đã hủy');
         $response->assertSee('Không xem được thông báo phí');
         $response->assertSee('Đối chiếu tiền điện kỳ 02/2026');
+
+        $this->actingAs($this->user)->get(route('tickets.index', ['status' => 'CLOSED']))
+            ->assertStatus(200)
+            ->assertSee('Phiếu đã đóng hoàn tất')
+            ->assertDontSee('Phiếu đã xử lý chờ nghiệm thu');
+
+        $this->actingAs($this->user)->get(route('tickets.index', ['status' => 'RESOLVED']))
+            ->assertStatus(200)
+            ->assertSee('Phiếu đã xử lý chờ nghiệm thu')
+            ->assertDontSee('Phiếu đã đóng hoàn tất');
     }
 
     public function test_ticket_actions_redirect_successfully(): void

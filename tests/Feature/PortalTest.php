@@ -426,8 +426,14 @@ class PortalTest extends TestCase
         $this->actingAs($otherResident)->get("/portal/tickets/{$bqlTicket->TicketId}")
             ->assertStatus(403);
 
-        // Không cho cư dân phản hồi vào phiếu đã CLOSED
+        // Không cho cư dân phản hồi vào phiếu đã CLOSED & bộ lọc trạng thái CLOSED tách biệt với RESOLVED
         $ticket->update(['Status' => 'CLOSED']);
+        $this->actingAs($this->resident)->get('/portal/tickets?status=CLOSED')
+            ->assertStatus(200)
+            ->assertSee('Báo rò rỉ nước phòng tắm');
+        $this->actingAs($this->resident)->get('/portal/tickets?status=RESOLVED')
+            ->assertStatus(200)
+            ->assertDontSee('Báo rò rỉ nước phòng tắm');
         $this->actingAs($this->resident)->postJson("/portal/tickets/{$ticket->TicketId}/reply", [
             'reply_content' => 'Thử gửi phản hồi khi đã đóng',
         ])->assertStatus(400);
