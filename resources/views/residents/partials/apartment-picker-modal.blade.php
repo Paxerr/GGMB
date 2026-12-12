@@ -164,13 +164,13 @@
             confirmBtn.textContent = `Xác nhận chọn (${Object.keys(selected).length})`;
         }
         document.querySelectorAll('.picker-apt-row').forEach(row => {
-            const onclickAttr = row.getAttribute('onclick') || '';
-            const m = onclickAttr.match(/selectApartmentFromPicker\((\d+)/);
+            const btn = row.querySelector('button');
+            const onclickAttr = (btn ? btn.getAttribute('onclick') : null) || row.getAttribute('onclick') || '';
+            const m = onclickAttr.match(/selectApartmentFromPicker\('?(\d+)'?/);
             const id = m ? m[1] : null;
             const isSelected = multiple && id && Boolean(selected[id]);
             row.classList.toggle('bg-[#E4EFE9]', isSelected);
 
-            const btn = row.querySelector('button');
             if (btn) {
                 btn.textContent = isSelected ? 'Hủy' : 'Chọn';
                 btn.classList.toggle('bg-[#0E4D3C]', !isSelected);
@@ -191,8 +191,8 @@
         if (multiple && inputId) {
             const existingVal = document.getElementById(inputId)?.value || '';
             existingVal.split(',').map(s => s.trim()).filter(Boolean).forEach(id => {
-                const row = document.querySelector(`.picker-apt-row[onclick*="selectApartmentFromPicker(${id},"]`);
-                const m = row ? (row.getAttribute('onclick') || '').match(/selectApartmentFromPicker\(\d+,\s*'([^']*)'/) : null;
+                const btn = document.querySelector(`.picker-apt-row button[onclick*="selectApartmentFromPicker('${id}'"]`);
+                const m = btn ? (btn.getAttribute('onclick') || '').match(/selectApartmentFromPicker\('?\d+'?,\s*'([^']*)'/) : null;
                 selected[id] = m ? m[1] : `Căn #${id}`;
             });
         }
