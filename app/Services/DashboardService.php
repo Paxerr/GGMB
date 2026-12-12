@@ -12,6 +12,10 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardService
 {
+    public function __construct(
+        private readonly TicketService $ticketService
+    ) {}
+
     /**
      * Lấy dữ liệu thống kê tổng quan vận hành thực tế từ cơ sở dữ liệu (cache 60s).
      *
@@ -19,6 +23,8 @@ class DashboardService
      */
     public function getOverviewStats(bool $forceRefresh = false): array
     {
+        $this->ticketService->autoCloseStaleResolvedTicketsIfDue();
+
         if ($forceRefresh) {
             Cache::forget('dashboard_stats');
         }

@@ -255,8 +255,10 @@ class ResidentPortalController extends Controller
     /**
      * Gửi yêu cầu hỗ trợ Cổng cư dân (SCR-PORTAL-03).
      */
-    public function tickets(Request $request): View
+    public function tickets(Request $request, TicketService $ticketService): View
     {
+        $ticketService->autoCloseStaleResolvedTicketsIfDue();
+
         $user = $this->getCurrentResident();
 
         $activeResidencies = ApartmentResident::with('apartment.floor.building')

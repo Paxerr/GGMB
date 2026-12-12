@@ -25,6 +25,10 @@ class TicketService
 {
     public const int DEFAULT_COLUMN_VISIBLE = 5;
 
+    public const int AUTO_CLOSE_RESOLVED_DAYS = 3;
+
+    private const string AUTO_CLOSE_CACHE_KEY = 'tickets_auto_close_checked';
+
     public function __construct(
         private readonly NotificationService $notificationService
     ) {}
@@ -112,6 +116,8 @@ class TicketService
      */
     public function getBoardData(array $filters): array
     {
+        $this->autoCloseStaleResolvedTicketsIfDue();
+
         $totalAll = Ticket::where('IsDeleted', false)->count();
 
         $query = Ticket::query()
@@ -265,6 +271,8 @@ class TicketService
      */
     public function getAssignedTasksForTechnician(User $tech, array $filters = []): array
     {
+        $this->autoCloseStaleResolvedTicketsIfDue();
+
         $baseQuery = Ticket::query()
             ->where('IsDeleted', false)
             ->whereHas('assignment', function ($q) use ($tech): void {
@@ -697,6 +705,101 @@ class TicketService
             'status' => $targetStatus,
             'label' => $label,
         ];
+    }
+
+    /**
+     * Tự động đóng các yêu cầu ở trạng thái RESOLVED sau $days ngày không có phản hồi mới.
+     */
+    public function autoCloseStaleResolvedTickets(int $days = self::AUTO_CLOSE_RESOLVED_DAYS): int
+    {
+        $days = max(1, $days);
+        $cutoff = now()->subDays($days);
+
+        $staleTickets = Ticket::query()
+            ->where('IsDeleted', false)
+            ->where('Status', 'RESOLVED')
+            ->where(function ($q) use ($cutoff): void {
+                $q->where('ResolvedAt', '<=', $cutoff)
+                    ->orWhere(function ($fallback) use ($cutoff): void {
+                        $fallback->whereNull('ResolvedAt')
+                            ->where('UpdatedAt', '<=', $cutoff);
+                    });
+            })
+            ->whereDoesntHave('responses', function ($q) use ($cutoff): void {
+                $q->where('CreatedAt', '>', $cutoff);
+            })
+            ->get();
+
+        if ($staleTickets->isEmpty()) {
+            return 0;
+        }
+
+        $systemManagerId = User::where('Role', 'MANAGER')
+            ->where('IsDeleted', false)
+            ->orderBy('UserId')
+            ->value('UserId');
+
+        $closedCount = 0;
+
+        foreach ($staleTickets as $ticket) {
+            DB::transaction(function () use ($ticket, $days, $cutoff, $systemManagerId, &$closedCount): void {
+                $locked = Ticket::where('TicketId', $ticket->TicketId)
+                    ->where('IsDeleted', false)
+                    ->where('Status', 'RESOLVED')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $locked || $locked->responses()->where('CreatedAt', '>', $cutoff)->exists()) {
+                    return;
+                }
+
+                $locked->update([
+                    'Status' => 'CLOSED',
+                    'ResolvedAt' => $locked->ResolvedAt ?? now(),
+                ]);
+
+                $actorUserId = $systemManagerId ? (int) $systemManagerId : ($locked->CreatedByUserId ? (int) $locked->CreatedByUserId : null);
+
+                if ($actorUserId !== null) {
+                    TicketResponse::create([
+                        'TicketId' => $locked->TicketId,
+                        'RespondedByUserId' => $actorUserId,
+                        'Content' => "[Tự động đóng] Hệ thống tự động đóng yêu cầu sau {$days} ngày đã xử lý và không có phản hồi mới.",
+                        'CreatedAt' => now(),
+                    ]);
+
+                    if ($locked->CreatedByUserId && (int) $locked->CreatedByUserId !== $actorUserId) {
+                        $this->notificationService->notifyUser(
+                            senderUserId: $actorUserId,
+                            recipientUserId: (int) $locked->CreatedByUserId,
+                            title: "Tự động đóng yêu cầu #{$locked->TicketId}",
+                            content: "Yêu cầu #{$locked->TicketId} ({$locked->Subject}) đã được hệ thống tự động đóng sau {$days} ngày đã xử lý và không phát sinh phản hồi mới.",
+                            targetType: $locked->ApartmentId ? 'APARTMENT' : 'USER',
+                        );
+                    }
+                }
+
+                $closedCount++;
+            });
+        }
+
+        if ($closedCount > 0) {
+            Cache::forget('dashboard_stats');
+        }
+
+        return $closedCount;
+    }
+
+    /**
+     * Chạy kiểm tra tự động đóng phiếu định kỳ tối đa 1 lần/phút khi có truy cập web (phòng trường hợp môi trường dev không bật cron).
+     */
+    public function autoCloseStaleResolvedTicketsIfDue(): int
+    {
+        if (! Cache::add(self::AUTO_CLOSE_CACHE_KEY, true, 60)) {
+            return 0;
+        }
+
+        return $this->autoCloseStaleResolvedTickets();
     }
 
     /**
