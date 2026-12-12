@@ -126,7 +126,7 @@ class InvoiceController extends Controller
             $key = $mr->ApartmentId.'|'.$mr->BillingPeriod;
             $code = strtoupper((string) ($mr->feeType?->Code ?? ''));
             $usage = max(0, (float) ($mr->Consumption ?? ((float) $mr->CurrentReading - (float) $mr->PreviousReading)));
-            if ($code === 'ELECTRIC') {
+            if (in_array($code, ['ELECTRIC', 'ELEC'], true)) {
                 $meterReadingsByAptPeriod[$key]['electric'] = $usage;
             } elseif ($code === 'WATER') {
                 $meterReadingsByAptPeriod[$key]['water'] = $usage;

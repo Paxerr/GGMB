@@ -19,7 +19,7 @@ class UpdateAccountRequest extends FormRequest
             'Phone' => $this->input('Phone') ?? $this->input('phone'),
             'Email' => $this->input('Email') ?? $this->input('email'),
             'CitizenId' => $this->input('CitizenId') ?? $this->input('citizen_id'),
-            'Role' => $this->input('Role') ?? $this->input('role'),
+            'Role' => ($role = ($this->input('Role') ?? $this->input('role'))) ? strtoupper(trim((string) $role)) : null,
             'Department' => $this->input('Department') ?? $this->input('department'),
             'Password' => $this->input('Password') ?? $this->input('password'),
         ]);
@@ -35,7 +35,7 @@ class UpdateAccountRequest extends FormRequest
             'Phone' => ['nullable', 'string', 'max:20'],
             'Email' => ['nullable', 'email', 'max:255'],
             'CitizenId' => ['nullable', 'string', 'max:20'],
-            'Role' => ['nullable', 'string'],
+            'Role' => ['nullable', 'string', 'in:MANAGER,SUPPORT,TECHNICIAN'],
             'Department' => ['nullable', 'string', 'max:100'],
             'Password' => ['nullable', 'string', 'min:6'],
         ];
@@ -50,6 +50,7 @@ class UpdateAccountRequest extends FormRequest
             'FullName.required' => 'Vui lòng nhập họ và tên.',
             'Password.min' => 'Mật khẩu mới phải có ít nhất 6 ký tự.',
             'Email.email' => 'Địa chỉ email không đúng định dạng.',
+            'Role.in' => 'Không thể chuyển tài khoản nhân sự sang vai trò Cư dân.',
         ];
     }
 }

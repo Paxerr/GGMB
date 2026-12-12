@@ -369,27 +369,33 @@ class TechPortalController extends Controller
     /**
      * Lưu chỉ số điện nước đã ghi nhận.
      */
-    public function utilitiesStore(StoreTechUtilityRequest $request): RedirectResponse|JsonResponse
+    public function utilitiesStore(StoreTechUtilityRequest $request, \App\Services\UtilityService $utilityService): RedirectResponse|JsonResponse
     {
         $tech = $this->getCurrentTech();
         $dto = TechUtilityDTO::fromRequest($request, $tech->UserId);
 
-        foreach ($dto->readings as $r) {
-            MeterReading::updateOrCreate(
-                [
-                    'ApartmentId' => $r['apartment_id'],
-                    'FeeTypeId' => $r['fee_type_id'],
-                    'BillingPeriod' => $r['billing_period'],
-                ],
-                [
-                    'RecordedByUserId' => $dto->recordedByUserId,
-                    'PreviousReading' => $r['previous_reading'],
-                    'CurrentReading' => $r['current_reading'],
-                    'Consumption' => $r['consumption'],
-                    'RecordedAt' => now(),
-                ]
-            );
-        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($dto, $utilityService): void {
+            foreach ($dto->readings as $r) {
+                $utilityService->ensurePeriodNotPaid((int) $r['apartment_id'], (string) $r['billing_period']);
+
+                $reading = MeterReading::updateOrCreate(
+                    [
+                        'ApartmentId' => $r['apartment_id'],
+                        'FeeTypeId' => $r['fee_type_id'],
+                        'BillingPeriod' => $r['billing_period'],
+                    ],
+                    [
+                        'RecordedByUserId' => $dto->recordedByUserId,
+                        'PreviousReading' => $r['previous_reading'],
+                        'CurrentReading' => $r['current_reading'],
+                        'Consumption' => $r['consumption'],
+                        'RecordedAt' => now(),
+                    ]
+                );
+
+                $utilityService->syncUnpaidInvoice($reading);
+            }
+        });
 
         $feeTypeId = (int) ($request->input('fee_type_id') ?? ($dto->readings[0]['fee_type_id'] ?? 1));
         $feeType = FeeType::find($feeTypeId);
