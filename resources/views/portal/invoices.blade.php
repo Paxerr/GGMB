@@ -157,13 +157,15 @@
             <p class="mt-1.5 text-[13px] text-[#6B7280]">Khi Ban quản lý phát hành thông báo phí mới, hóa đơn sẽ hiển thị tại đây.</p>
         </div>
     @else
-    <!-- Invoice List Table -->
-    <div class="bg-white border border-[#E5E7EB] rounded-[18px] overflow-hidden shadow-2xs" id="invoiceTabs">
-        <div class="px-5 py-3.5 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F9FAFB]">
-            <div class="text-[13px] font-bold text-[#111827]">Danh sách hóa đơn ({{ $invoices->count() }})</div>
-            <div class="text-[12px] text-[#6B7280]">Chọn một hóa đơn để xem chi tiết & thanh toán</div>
-        </div>
-        <div class="overflow-x-auto max-h-[320px] overflow-y-auto">
+    <!-- Main 2-column layout: Left = Invoice List, Right = Detail + Payment -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- Left: Invoice List Table (7 cols on xl) -->
+        <div class="xl:col-span-7 bg-white border border-[#E5E7EB] rounded-[18px] overflow-hidden shadow-2xs" id="invoiceTabs">
+            <div class="px-5 py-3.5 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F9FAFB]">
+                <div class="text-[13px] font-bold text-[#111827]">Danh sách hóa đơn ({{ $invoices->count() }})</div>
+                <div class="text-[12px] text-[#6B7280]">Chọn một hóa đơn để xem chi tiết & thanh toán</div>
+            </div>
+            <div class="overflow-x-auto max-h-[640px] overflow-y-auto">
             <table class="w-full text-left border-collapse">
                 <thead class="bg-[#F9FAFB] sticky top-0 z-10 border-b border-[#E5E7EB] text-[11.5px] font-semibold uppercase tracking-wider text-[#6B7280]">
                     <tr>
@@ -215,10 +217,10 @@
         </div>
     </div>
 
-    <!-- Main 2-column layout -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
-        <!-- Left: Thông báo phí (8 cols on xl) -->
-        <div class="xl:col-span-8 bg-white border border-[#E5E7EB] rounded-[18px] p-6 sm:p-8 shadow-xs">
+        <!-- Right: Detail + Thanh toán với ban quản lý (5 cols on xl) -->
+        <div class="xl:col-span-5 space-y-6">
+        <!-- Thông báo phí -->
+        <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-6 sm:p-7 shadow-xs">
             <!-- Invoice Header -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 sm:pb-7 border-b border-[#F3F4F6] gap-4">
                 <div>
@@ -303,8 +305,6 @@
             </div>
         </div>
 
-        <!-- Right: Thanh toán với ban quản lý (4 cols on xl) -->
-        <div class="xl:col-span-4 space-y-6">
             <!-- Box hướng dẫn chuyển khoản -->
             <div class="bg-white border border-[#E5E7EB] rounded-[18px] p-6 sm:p-7 shadow-xs space-y-5">
                 <div class="flex items-center gap-2.5 pb-4 border-b border-[#F3F4F6]">
