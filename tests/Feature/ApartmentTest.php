@@ -136,7 +136,8 @@ class ApartmentTest extends TestCase
         $response->assertSee('CƯ DÂN · ApartmentResident → User');
         $response->assertSee('Nguyễn An');
         $response->assertSee('XE THUỘC CĂN HỘ · Vehicle');
-        $response->assertSee('29A-10001 / MOTORBIKE');
+        $response->assertSee('29A-10001');
+        $response->assertSee('Xe máy');
         $response->assertSee('ĐIỆN / NƯỚC');
         $response->assertSee('Đóng');
         $response->assertSee('Chỉnh sửa');
