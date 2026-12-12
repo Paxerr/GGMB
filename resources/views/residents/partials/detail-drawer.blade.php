@@ -96,10 +96,6 @@
                         <span class="text-[15px] font-bold text-[#0E4D3C]" id="drawerApartment">—</span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-[#6B7280]">Tòa nhà / Tầng</span>
-                        <span class="font-medium text-[#111827]" id="drawerLocation">—</span>
-                    </div>
-                    <div class="flex items-center justify-between">
                         <span class="text-[#6B7280]">Ngày bắt đầu cư trú</span>
                         <span class="font-medium text-[#111827]" id="drawerStartDate">—</span>
                     </div>
