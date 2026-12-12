@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\Apartment;
 use App\Models\ApartmentResident;
 use App\Models\Building;
+use App\Models\FeeType;
 use App\Models\Floor;
 use App\Models\Invoice;
+use App\Models\MeterReading;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -136,7 +138,8 @@ class ApartmentTest extends TestCase
         $response->assertSee('CƯ DÂN · ApartmentResident → User');
         $response->assertSee('Nguyễn An');
         $response->assertSee('XE THUỘC CĂN HỘ · Vehicle');
-        $response->assertSee('29A-10001 / MOTORBIKE');
+        $response->assertSee('29A-10001');
+        $response->assertSee('Xe máy');
         $response->assertSee('ĐIỆN / NƯỚC');
         $response->assertSee('Đóng');
         $response->assertSee('Chỉnh sửa');
@@ -592,5 +595,170 @@ class ApartmentTest extends TestCase
             'Status' => 'ACTIVE',
             'IsDeleted' => false,
         ]);
+
+        // Thêm cư dân vào căn hộ trống mà không đổi tay Status -> tự động chuyển sang OCCUPIED và lưu thành công
+        $vacantApt = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0113',
+            'Status' => 'VACANT',
+        ]);
+        $secondResident = User::factory()->resident()->create([
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        $this->putJson('/apartments/'.$vacantApt->ApartmentId, [
+            'ApartmentNumber' => '0113',
+            'Status' => 'VACANT',
+            'AddResidentUserId' => $secondResident->UserId,
+        ])->assertStatus(200)->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('Apartment', [
+            'ApartmentId' => $vacantApt->ApartmentId,
+            'Status' => 'OCCUPIED',
+        ]);
+        $this->assertDatabaseHas('ApartmentResident', [
+            'ApartmentId' => $vacantApt->ApartmentId,
+            'UserId' => $secondResident->UserId,
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+    }
+
+    /**
+     * Kiểm tra các quy tắc nghiệp vụ: bảo toàn Area, chặn tạo OCCUPIED/tầng đã xóa,
+     * lọc gộp VACANT/AVAILABLE, tự chuyển VACANT khi khai trừ cư dân cuối, soft-delete xe khi confirm_evict,
+     * và chọn đúng kỳ chỉ số điện/nước mới nhất theo MM/YYYY.
+     */
+    public function test_apartment_business_rules_area_preservation_status_aliases_and_latest_meter_period(): void
+    {
+        $building = Building::factory()->create();
+        $floor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 2]);
+        $deletedFloor = Floor::factory()->create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 9, 'IsDeleted' => true]);
+
+        // 1. Không cho tạo căn hộ mới với Status = OCCUPIED hoặc vào tầng đã xóa mềm
+        $this->postJson('/apartments', [
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0201',
+            'Status' => 'OCCUPIED',
+        ])->assertStatus(422)->assertJsonValidationErrors(['Status']);
+
+        $this->postJson('/apartments', [
+            'FloorId' => $deletedFloor->FloorId,
+            'ApartmentNumber' => '0901',
+            'Status' => 'VACANT',
+        ])->assertStatus(422)->assertJsonValidationErrors(['FloorId']);
+
+        // 2. Bảo toàn Area nếu request update không gửi trường Area; chặn gắn nhân sự không phải RESIDENT
+        $apt = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0202',
+            'Area' => 75.5,
+            'Status' => 'AVAILABLE',
+        ]);
+
+        $this->putJson('/apartments/'.$apt->ApartmentId, [
+            'ApartmentNumber' => '0202',
+            'Status' => 'VACANT',
+            'Description' => 'Cập nhật không gửi Area',
+        ])->assertStatus(200);
+
+        $this->assertEquals(75.5, (float) $apt->fresh()->Area);
+
+        $this->putJson('/apartments/'.$apt->ApartmentId, [
+            'ApartmentNumber' => '0202',
+            'Status' => 'VACANT',
+            'AddResidentUserId' => $this->adminUser->UserId,
+        ])->assertStatus(422)->assertJsonValidationErrors(['AddResidentUserId']);
+
+        // 3. Lọc VACANT trả về cả AVAILABLE, lọc SUSPENDED trả về cả INACTIVE
+        $aptAvailable = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0203',
+            'Status' => 'AVAILABLE',
+        ]);
+        $aptInactive = Apartment::factory()->create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0204',
+            'Status' => 'INACTIVE',
+        ]);
+
+        $this->get('/apartments?status=VACANT')
+            ->assertStatus(200)
+            ->assertSee($aptAvailable->ApartmentNumber)
+            ->assertDontSee($aptInactive->ApartmentNumber);
+
+        $this->get('/apartments?status=SUSPENDED')
+            ->assertStatus(200)
+            ->assertSee($aptInactive->ApartmentNumber)
+            ->assertDontSee($aptAvailable->ApartmentNumber);
+
+        // 4. Khai trừ cư dân cuối cùng tự chuyển căn hộ OCCUPIED -> VACANT
+        $residentUser = User::factory()->resident()->create(['Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $apt->update(['Status' => 'OCCUPIED']);
+        $ar = ApartmentResident::factory()->create([
+            'ApartmentId' => $apt->ApartmentId,
+            'UserId' => $residentUser->UserId,
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        $this->deleteJson('/apartments/'.$apt->ApartmentId.'/residents/'.$ar->ApartmentResidentId)
+            ->assertStatus(200);
+        $this->assertSame('VACANT', $apt->fresh()->Status);
+
+        // 5. confirm_evict đặt đồng bộ cả IsDeleted = true và DeletedAt cho Vehicle
+        $apt->update(['Status' => 'OCCUPIED']);
+        ApartmentResident::factory()->create([
+            'ApartmentId' => $apt->ApartmentId,
+            'UserId' => $residentUser->UserId,
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+        $veh = Vehicle::factory()->create([
+            'ApartmentId' => $apt->ApartmentId,
+            'LicensePlate' => '51G-88888',
+            'VehicleType' => 'CAR',
+            'IsDeleted' => false,
+        ]);
+
+        $this->patchJson('/apartments/'.$apt->ApartmentId.'/status', [
+            'Status' => 'VACANT',
+            'confirm_evict' => true,
+        ])->assertStatus(200);
+
+        $this->assertSoftDeleted('Vehicle', ['VehicleId' => $veh->VehicleId]);
+        $this->assertDatabaseHas('Vehicle', [
+            'VehicleId' => $veh->VehicleId,
+            'IsDeleted' => 1,
+        ]);
+
+        // 6. Drawer chọn đúng kỳ chỉ số mới nhất theo MM/YYYY (02/2026 thay vì 12/2025)
+        $elecFee = FeeType::factory()->create(['Name' => 'Tiền điện', 'Code' => 'ELECTRIC']);
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $elecFee->FeeTypeId,
+            'BillingPeriod' => '12/2025',
+            'PreviousReading' => 100,
+            'CurrentReading' => 150,
+            'Consumption' => 50,
+            'RecordedByUserId' => $this->adminUser->UserId,
+            'RecordedAt' => now()->subMonths(2),
+        ]);
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $elecFee->FeeTypeId,
+            'BillingPeriod' => '02/2026',
+            'PreviousReading' => 200,
+            'CurrentReading' => 275,
+            'Consumption' => 75,
+            'RecordedByUserId' => $this->adminUser->UserId,
+            'RecordedAt' => now(),
+        ]);
+
+        $this->get('/apartments?selected_id='.$apt->ApartmentId)
+            ->assertStatus(200)
+            ->assertSee('Kỳ 02/2026')
+            ->assertSee('+75 kWh');
     }
 }

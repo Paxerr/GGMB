@@ -172,7 +172,9 @@
                 $drawerPeriod = null;
                 $drawerMeterParts = [];
                 if (isset($selectedApartment) && $selectedApartment->meterReadings->isNotEmpty()) {
-                    $drawerPeriod = $selectedApartment->meterReadings->sortByDesc('BillingPeriod')->first()?->BillingPeriod;
+                    $drawerPeriod = $selectedApartment->meterReadings
+                        ->sortByDesc(fn ($m) => \App\Services\ApartmentService::billingPeriodSortKey($m->BillingPeriod))
+                        ->first()?->BillingPeriod;
                     $periodReadings = $drawerPeriod
                         ? $selectedApartment->meterReadings->where('BillingPeriod', $drawerPeriod)
                         : $selectedApartment->meterReadings;

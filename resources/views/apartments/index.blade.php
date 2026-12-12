@@ -244,6 +244,7 @@
         foreach ($apt->residents as $res) {
             $residentsList[] = [
                 'id' => $res->ApartmentResidentId,
+                'userId' => $res->UserId,
                 'name' => $res->user->FullName ?? '—',
                 'startDate' => $res->StartDate ? \Carbon\Carbon::parse($res->StartDate)->format('d/m/Y') : '—',
                 'status' => $res->Status ?? 'ACTIVE',
@@ -261,23 +262,33 @@
             ];
         }
 
-        $meterParts = [];
         $meterPeriod = '—';
+        $electricMeter = null;
+        $waterMeter = null;
         if ($apt->meterReadings->isNotEmpty()) {
-            $latestPeriod = $apt->meterReadings->sortByDesc('BillingPeriod')->first()?->BillingPeriod;
+            $latestPeriod = $apt->meterReadings
+                ->sortByDesc(fn ($m) => \App\Services\ApartmentService::billingPeriodSortKey($m->BillingPeriod))
+                ->first()?->BillingPeriod;
             $meterPeriod = $latestPeriod ?? '—';
             $periodReadings = $latestPeriod ? $apt->meterReadings->where('BillingPeriod', $latestPeriod) : $apt->meterReadings;
 
             $elec = $periodReadings->first(fn ($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'điện'));
             $water = $periodReadings->first(fn ($m) => str_contains(mb_strtolower($m->feeType->Name ?? ''), 'nước'));
             if ($elec) {
-                $meterParts[] = 'Điện: '.(int) $elec->PreviousReading.' → '.(int) $elec->CurrentReading.' = '.(int) $elec->Consumption;
+                $electricMeter = [
+                    'prev' => (int) $elec->PreviousReading,
+                    'curr' => (int) $elec->CurrentReading,
+                    'consumption' => (int) $elec->Consumption,
+                ];
             }
             if ($water) {
-                $meterParts[] = 'Nước: '.(int) $water->PreviousReading.' → '.(int) $water->CurrentReading.' = '.(int) $water->Consumption;
+                $waterMeter = [
+                    'prev' => (int) $water->PreviousReading,
+                    'curr' => (int) $water->CurrentReading,
+                    'consumption' => (int) $water->Consumption,
+                ];
             }
         }
-        $meterSummary = count($meterParts) > 0 ? implode(' / ', $meterParts) : 'Chưa có chỉ số điện/nước.';
 
         $unpaid = $apt->invoices->whereIn('Status', ['UNPAID', 'OVERDUE']);
         if ($unpaid->isNotEmpty()) {
@@ -302,7 +313,8 @@
             'residents' => $residentsList,
             'vehicles' => $vehiclesList,
             'meterPeriod' => $meterPeriod,
-            'meterSummary' => $meterSummary,
+            'electricMeter' => $electricMeter,
+            'waterMeter' => $waterMeter,
             'debtNote' => $debtNote,
             'hasDebt' => $unpaid->isNotEmpty(),
             'auditInfo' => 'CreatedAt: '.($apt->CreatedAt ?? '—').' · UpdatedAt: '.($apt->UpdatedAt ?? '—').' · IsDeleted: '.(! empty($apt->IsDeleted) ? 'TRUE' : 'FALSE'),
@@ -312,6 +324,15 @@
 
 <script>
     window.apartmentsMap = @json($apartmentsJson);
+
+    function escapeAptDrawerHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     function openApartmentDrawer(apartmentId) {
         const data = window.apartmentsMap ? window.apartmentsMap[apartmentId] : null;
@@ -333,10 +354,10 @@
             resContainer.innerHTML = data.residents.map(r => `
                 <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[44px] items-center text-[13px] text-[#374151]">
                     <div class="w-[260px] min-w-[260px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827]">
-                        ${r.name || '—'}
+                        ${escapeAptDrawerHtml(r.name || '—')}
                     </div>
                     <div class="w-[190px] min-w-[190px] px-3 border-r border-[#E5E7EB] h-full flex items-center text-[#6B7280]">
-                        ${r.startDate || '—'}
+                        ${escapeAptDrawerHtml(r.startDate || '—')}
                     </div>
                     <div class="flex-1 px-3 h-full flex items-center">
                         <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] ${r.status === 'ACTIVE' ? 'bg-[#E4EFE9] text-[#0E4D3C]' : 'bg-gray-100 text-[#6B7280]'}">
@@ -355,15 +376,74 @@
 
         const vehContainer = document.getElementById('drawer-vehicles-list');
         if (data.vehicles && data.vehicles.length > 0) {
-            vehContainer.textContent = data.vehicles.map(v => `${v.plate} / ${v.typeLabel}`).join(' · ');
+            vehContainer.innerHTML = `
+                <div class="bg-[#F8FAF8] border-b border-[#E5E7EB] flex h-[38px] items-center text-[12px] font-semibold text-[#6B7280]">
+                    <div class="w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center">Biển số</div>
+                    <div class="flex-1 px-3 h-full flex items-center">Loại phương tiện</div>
+                </div>
+                ${data.vehicles.map(v => `
+                    <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[42px] items-center text-[13px] text-[#374151]">
+                        <div class="w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-mono font-semibold text-[#111827]">
+                            ${escapeAptDrawerHtml(v.plate)}
+                        </div>
+                        <div class="flex-1 px-3 h-full flex items-center">
+                            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] bg-[#E4EFE9] text-[#0E4D3C]">
+                                ${escapeAptDrawerHtml(v.typeLabel || v.type || '—')}
+                            </span>
+                        </div>
+                    </div>
+                `).join('')}
+            `;
         } else {
-            vehContainer.textContent = 'Không có phương tiện đăng ký';
+            vehContainer.innerHTML = `
+                <div class="p-4 text-center text-[13px] text-[#6B7280]">
+                    Không có phương tiện đăng ký
+                </div>
+            `;
         }
 
         const meterTitle = document.getElementById('drawer-meter-title');
         const meterReadings = document.getElementById('drawer-meter-readings');
-        meterTitle.textContent = data.meterPeriod && data.meterPeriod !== '—' ? `ĐIỆN / NƯỚC · ${data.meterPeriod}` : 'ĐIỆN / NƯỚC';
-        meterReadings.textContent = data.meterSummary;
+        meterTitle.textContent = data.meterPeriod && data.meterPeriod !== '—' ? `ĐIỆN / NƯỚC · Kỳ ${data.meterPeriod}` : 'ĐIỆN / NƯỚC';
+        if (data.electricMeter || data.waterMeter) {
+            let cardsHtml = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">';
+            if (data.electricMeter) {
+                cardsHtml += `
+                    <div class="p-3 bg-white border border-[#E5E7EB] rounded-[8px]">
+                        <div class="flex items-center justify-between text-[12px] mb-1.5">
+                            <span class="font-semibold text-[#0E4D3C]">Điện (kWh)</span>
+                            <span class="font-mono font-bold text-[#0E4D3C]">+${Number(data.electricMeter.consumption)} kWh</span>
+                        </div>
+                        <div class="text-[12.5px] text-[#6B7280] font-mono">
+                            Cũ: <span class="text-[#111827] font-medium">${Number(data.electricMeter.prev)}</span>
+                            · Mới: <span class="text-[#111827] font-medium">${Number(data.electricMeter.curr)}</span>
+                        </div>
+                    </div>
+                `;
+            }
+            if (data.waterMeter) {
+                cardsHtml += `
+                    <div class="p-3 bg-white border border-[#E5E7EB] rounded-[8px]">
+                        <div class="flex items-center justify-between text-[12px] mb-1.5">
+                            <span class="font-semibold text-sky-700">Nước (m³)</span>
+                            <span class="font-mono font-bold text-sky-700">+${Number(data.waterMeter.consumption)} m³</span>
+                        </div>
+                        <div class="text-[12.5px] text-[#6B7280] font-mono">
+                            Cũ: <span class="text-[#111827] font-medium">${Number(data.waterMeter.prev)}</span>
+                            · Mới: <span class="text-[#111827] font-medium">${Number(data.waterMeter.curr)}</span>
+                        </div>
+                    </div>
+                `;
+            }
+            cardsHtml += '</div>';
+            meterReadings.innerHTML = cardsHtml;
+        } else {
+            meterReadings.innerHTML = `
+                <div class="p-4 border border-[#E5E7EB] rounded-[8px] bg-white text-center text-[13px] text-[#6B7280]">
+                    Chưa có chỉ số điện/nước.
+                </div>
+            `;
+        }
 
         const debtNote = document.getElementById('drawer-debt-note');
         if (data.hasDebt) {
