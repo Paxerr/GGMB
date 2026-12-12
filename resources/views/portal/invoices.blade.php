@@ -157,25 +157,62 @@
             <p class="mt-1.5 text-[13px] text-[#6B7280]">Khi Ban quản lý phát hành thông báo phí mới, hóa đơn sẽ hiển thị tại đây.</p>
         </div>
     @else
-    <!-- Period Tabs -->
-    <div class="flex flex-wrap items-center gap-2 border-b border-[#E5E7EB] pb-4 pt-1" id="invoiceTabs">
-        <span class="text-[12.5px] font-semibold text-[#6B7280] mr-2">Chọn kỳ phí:</span>
-        @foreach($invoices as $inv)
-            @php $isActive = $firstInvoice && $inv->InvoiceId === $firstInvoice->InvoiceId; @endphp
-            <button
-                type="button"
-                onclick="switchInvoice({{ $inv->InvoiceId }})"
-                id="tab-inv-{{ $inv->InvoiceId }}"
-                data-invoice-tab="{{ $inv->InvoiceId }}"
-                class="px-4 py-2 rounded-[10px] border {{ $isActive ? 'border-[#0E4D3C] bg-[#E4EFE9] text-[#0E4D3C] font-bold shadow-2xs' : 'border-transparent bg-white text-[#6B7280] hover:text-[#111827] hover:border-[#E5E7EB] font-medium' }} text-[13px] transition-all cursor-pointer flex items-center gap-2"
-            >
-                <span>#{{ $inv->InvoiceId }} · {{ $inv->BillingPeriod }}</span>
-                <span class="sr-only">THÔNG BÁO PHÍ · {{ $inv->BillingPeriod }}</span>
-                @if($isActive)
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]" data-active-dot></span>
-                @endif
-            </button>
-        @endforeach
+    <!-- Invoice List Table -->
+    <div class="bg-white border border-[#E5E7EB] rounded-[18px] overflow-hidden shadow-2xs" id="invoiceTabs">
+        <div class="px-5 py-3.5 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F9FAFB]">
+            <div class="text-[13px] font-bold text-[#111827]">Danh sách hóa đơn ({{ $invoices->count() }})</div>
+            <div class="text-[12px] text-[#6B7280]">Chọn một hóa đơn để xem chi tiết & thanh toán</div>
+        </div>
+        <div class="overflow-x-auto max-h-[320px] overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-[#F9FAFB] sticky top-0 z-10 border-b border-[#E5E7EB] text-[11.5px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                    <tr>
+                        <th class="px-5 py-2.5">Mã HĐ</th>
+                        <th class="px-4 py-2.5">Căn hộ</th>
+                        <th class="px-4 py-2.5">Kỳ phí</th>
+                        <th class="px-4 py-2.5">Hạn TT</th>
+                        <th class="px-4 py-2.5 text-right">Tổng tiền</th>
+                        <th class="px-5 py-2.5 text-right">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#F3F4F6] text-[13px]">
+                    @foreach($invoices as $inv)
+                        @php
+                            $isActive = $firstInvoice && $inv->InvoiceId === $firstInvoice->InvoiceId;
+                            $invAptNum = $inv->apartment?->ApartmentNumber ?? '—';
+                            $invDue = $inv->DueDate ? \Carbon\Carbon::parse($inv->DueDate)->format('d/m/Y') : '—';
+                            $invStatusBadge = match ($inv->Status) {
+                                'PAID' => ['Đã thanh toán', 'bg-[#E4EFE9] text-[#0E4D3C]'],
+                                'PENDING_RECONCILIATION' => ['Chờ đối soát', 'bg-blue-50 text-blue-700'],
+                                'OVERDUE' => ['Quá hạn', 'bg-red-50 text-red-700'],
+                                'CANCELLED' => ['Đã hủy', 'bg-gray-100 text-[#6B7280]'],
+                                default => ['Chờ thanh toán', 'bg-amber-50 text-[#B45309]'],
+                            };
+                        @endphp
+                        <tr
+                            onclick="switchInvoice({{ $inv->InvoiceId }}); document.getElementById('invMainTitle')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });"
+                            id="tab-inv-{{ $inv->InvoiceId }}"
+                            data-invoice-tab="{{ $inv->InvoiceId }}"
+                            class="cursor-pointer transition-colors {{ $isActive ? 'bg-[#E4EFE9]/60 font-semibold' : 'hover:bg-[#F9FAFB]' }}"
+                        >
+                            <td class="px-5 py-3 font-mono text-[#111827]">#{{ $inv->InvoiceId }}</td>
+                            <td class="px-4 py-3 font-semibold text-[#0E4D3C]">Căn {{ $invAptNum }}</td>
+                            <td class="px-4 py-3 text-[#374151]">
+                                {{ $inv->BillingPeriod }}
+                                <span class="sr-only">THÔNG BÁO PHÍ · {{ $inv->BillingPeriod }}</span>
+                            </td>
+                            <td class="px-4 py-3 text-[#6B7280] font-mono text-[12.5px]">{{ $invDue }}</td>
+                            <td class="px-4 py-3 text-right font-mono font-bold text-[#111827]">{{ number_format((float) $inv->TotalAmount, 0, ',', '.') }} đ</td>
+                            <td class="px-5 py-3 text-right">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-[11.5px] font-semibold {{ $invStatusBadge[1] }}">
+                                    {{ $invStatusBadge[0] }}
+                                </span>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <!-- Main 2-column layout -->
