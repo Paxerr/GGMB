@@ -365,14 +365,24 @@ class ResidentController extends Controller
             $apartmentIds = [(int) $request->validated('apartment_id')];
         }
 
-        DB::transaction(function () use ($resident, $newStatus, $apartmentIds): void {
-            $resident->update(['Status' => $newStatus]);
+        $leaveApartmentIds = collect($request->validated('leave_apartment_ids', []))
+            ->map(fn ($v) => (int) $v)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
 
+        DB::transaction(function () use ($resident, $newStatus, $apartmentIds, $leaveApartmentIds): void {
             if ($newStatus === 'INACTIVE') {
-                $activeResidencies = ApartmentResident::where('UserId', $resident->UserId)
+                $activeQuery = ApartmentResident::where('UserId', $resident->UserId)
                     ->where('Status', 'ACTIVE')
-                    ->where('IsDeleted', false)
-                    ->get();
+                    ->where('IsDeleted', false);
+
+                if (! empty($leaveApartmentIds)) {
+                    $activeQuery->whereIn('ApartmentId', $leaveApartmentIds);
+                }
+
+                $activeResidencies = $activeQuery->get();
 
                 foreach ($activeResidencies as $residency) {
                     $residency->update([
@@ -390,7 +400,15 @@ class ResidentController extends Controller
                         \App\Models\Vehicle::where('ApartmentId', $residency->ApartmentId)->delete();
                     }
                 }
+
+                $hasRemainingActive = ApartmentResident::where('UserId', $resident->UserId)
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->exists();
+
+                $resident->update(['Status' => $hasRemainingActive ? 'ACTIVE' : 'INACTIVE']);
             } elseif (! empty($apartmentIds)) {
+                $resident->update(['Status' => $newStatus]);
                 $oldActiveResidencies = ApartmentResident::where('UserId', $resident->UserId)
                     ->where('Status', 'ACTIVE')
                     ->where('IsDeleted', false)
