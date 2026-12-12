@@ -118,9 +118,15 @@ class ResidentController extends Controller
             ->where('IsDeleted', false)
             ->firstOrFail();
 
-        $activeResidency = $resident->apartmentResidents instanceof Collection
-            ? $resident->apartmentResidents->firstWhere('Status', 'ACTIVE')
-            : null;
+        $activeResidencies = $resident->apartmentResidents instanceof Collection
+            ? $resident->apartmentResidents->where('Status', 'ACTIVE')->values()
+            : collect();
+        $activeResidency = $activeResidencies->first();
+        $activeApartments = $activeResidencies
+            ->map(fn ($r) => $r->apartment?->ApartmentNumber)
+            ->filter()
+            ->unique()
+            ->implode(', ');
 
         if (request()->wantsJson()) {
             return response()->json([
@@ -129,7 +135,7 @@ class ResidentController extends Controller
                 'citizen_id' => $resident->CitizenId,
                 'phone' => $resident->Phone,
                 'email' => $resident->Email,
-                'apartment_number' => $activeResidency?->apartment?->ApartmentNumber ?? '—',
+                'apartment_number' => $activeApartments !== '' ? $activeApartments : '—',
                 'building_name' => $activeResidency?->apartment?->floor?->building?->BuildingName ?? '—',
                 'floor_number' => $activeResidency?->apartment?->floor?->FloorNumber ?? '—',
                 'start_date' => $activeResidency?->StartDate ? Carbon::parse($activeResidency->StartDate)->format('d/m/Y') : '—',
