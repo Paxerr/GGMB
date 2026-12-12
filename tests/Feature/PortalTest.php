@@ -325,11 +325,29 @@ class PortalTest extends TestCase
         $showRes->assertSee('Chuông cửa bấm không kêu từ sáng nay.');
         $showRes->assertSee('Đã nhận phiếu và chuẩn bị dụng cụ kiểm tra chuông cửa.');
 
-        // Kỹ thuật viên không thể mở phiếu được giao cho người khác
+        // Kỹ thuật viên không thể mở, cập nhật, phản hồi hoặc hủy phiếu được giao cho người khác
         $forbiddenRes = $this->actingAs($this->tech)->get("/tech/tasks/{$otherTicket->TicketId}");
         $forbiddenRes->assertStatus(403);
 
-        // Kỹ thuật viên không thể cập nhật kết quả cho phiếu đã CLOSED
+        $this->actingAs($this->tech)->postJson("/tech/tasks/{$otherTicket->TicketId}/complete", [
+            'status' => 'RESOLVED',
+            'content' => 'Thử hoàn thành phiếu người khác',
+        ])->assertStatus(403);
+
+        $this->actingAs($this->tech)->postJson("/tech/tasks/{$otherTicket->TicketId}/reply", [
+            'content' => 'Thử phản hồi phiếu người khác',
+        ])->assertStatus(403);
+
+        $this->actingAs($this->tech)->postJson("/tech/tasks/{$otherTicket->TicketId}/cancel", [
+            'reason' => 'Thử hủy phiếu người khác',
+        ])->assertStatus(403);
+
+        $this->assertDatabaseHas('Ticket', [
+            'TicketId' => $otherTicket->TicketId,
+            'Status' => 'ASSIGNED',
+        ]);
+
+        // Kỹ thuật viên không thể cập nhật kết quả hoặc phản hồi cho phiếu đã CLOSED
         $myTicket->update(['Status' => 'CLOSED', 'ResolvedAt' => now()]);
 
         // Phiếu CLOSED không được hiển thị trong mục Chờ nghiệm thu (RESOLVED), mà chỉ hiển thị ở Đã đóng (CLOSED)
@@ -346,6 +364,10 @@ class PortalTest extends TestCase
             'content' => 'Thử cập nhật phiếu đã đóng',
         ]);
         $closedCompleteRes->assertStatus(422);
+
+        $this->actingAs($this->tech)->postJson("/tech/tasks/{$myTicket->TicketId}/reply", [
+            'content' => 'Thử phản hồi phiếu đã đóng',
+        ])->assertStatus(422);
     }
 
     public function test_resident_ticket_detail_renders_real_data_enforces_ownership_and_normalizes_categories(): void
@@ -379,6 +401,37 @@ class PortalTest extends TestCase
         $ownRes->assertSee('Báo rò rỉ nước phòng tắm');
         $ownRes->assertSee('Ống thoát sàn phòng tắm bị rò nước xuống tầng dưới.');
         $ownRes->assertSee('Kỹ thuật đã tới kiểm tra và đang thay gioăng cao su.');
+
+        // Trang tạo ticket cư dân render được danh sách $myTickets thật không lỗi 500
+        $this->actingAs($this->resident)->get('/portal/tickets/create')
+            ->assertStatus(200)
+            ->assertSee('Báo rò rỉ nước phòng tắm');
+
+        // Phiếu do BQL tạo cho căn hộ của cư dân vẫn được cư dân căn hộ đó xem, cư dân khác bị 403
+        $manager = User::where('Role', 'MANAGER')->firstOrFail();
+        $bqlTicket = Ticket::create([
+            'CreatedByUserId' => $manager->UserId,
+            'ApartmentId' => 1,
+            'Subject' => 'Kiểm tra hệ thống báo cháy định kỳ căn 0101',
+            'Description' => 'BQL tạo phiếu hỗ trợ kiểm tra đầu báo khói.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'ASSIGNED',
+            'CreatedAt' => now(),
+            'IsDeleted' => false,
+        ]);
+
+        $this->actingAs($this->resident)->get("/portal/tickets/{$bqlTicket->TicketId}")
+            ->assertStatus(200)
+            ->assertSee('Kiểm tra hệ thống báo cháy định kỳ căn 0101');
+        $this->actingAs($otherResident)->get("/portal/tickets/{$bqlTicket->TicketId}")
+            ->assertStatus(403);
+
+        // Không cho cư dân phản hồi vào phiếu đã CLOSED
+        $ticket->update(['Status' => 'CLOSED']);
+        $this->actingAs($this->resident)->postJson("/portal/tickets/{$ticket->TicketId}/reply", [
+            'reply_content' => 'Thử gửi phản hồi khi đã đóng',
+        ])->assertStatus(400);
+        $ticket->update(['Status' => 'PROCESSING']);
 
         // Cư dân khác không được xem hoặc gửi phản hồi vào phiếu này -> 403
         $this->actingAs($otherResident)->get("/portal/tickets/{$ticket->TicketId}")->assertStatus(403);

@@ -99,7 +99,8 @@ class TechPortalController extends Controller
     public function taskComplete(CompleteTaskRequest $request, string|int $id, TicketService $ticketService): RedirectResponse|JsonResponse
     {
         $tech = $this->getCurrentTech();
-        $ticket = Ticket::where('IsDeleted', false)->findOrFail((int) $id);
+        $enforceOwnership = auth()->user()?->Role === 'TECHNICIAN';
+        $ticket = $ticketService->getTaskDetailForTechnician((int) $id, $tech, $enforceOwnership);
 
         if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
             if ($request->expectsJson() || $request->ajax()) {
@@ -149,16 +150,26 @@ class TechPortalController extends Controller
     /**
      * Kỹ thuật gửi tin nhắn trao đổi / phản hồi trong ticket.
      */
-    public function taskReply(Request $request, string|int $id): RedirectResponse|JsonResponse
+    public function taskReply(Request $request, string|int $id, TicketService $ticketService): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'content' => ['required', 'string', 'max:2000'],
         ]);
 
         $tech = $this->getCurrentTech();
-        $ticket = Ticket::where('IsDeleted', false)->findOrFail((int) $id);
+        $enforceOwnership = auth()->user()?->Role === 'TECHNICIAN';
+        $ticket = $ticketService->getTaskDetailForTechnician((int) $id, $tech, $enforceOwnership);
 
-        \App\Models\TicketResponse::create([
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            $msg = 'Không thể gửi phản hồi cho phiếu đã đóng hoặc đã hủy.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return back()->with('error', $msg);
+        }
+
+        TicketResponse::create([
             'TicketId' => $ticket->TicketId,
             'RespondedByUserId' => $tech->UserId,
             'Content' => trim($validated['content']),
@@ -179,10 +190,11 @@ class TechPortalController extends Controller
     /**
      * Kỹ thuật hủy ticket khi không thể xử lý / trùng lặp.
      */
-    public function taskCancel(Request $request, string|int $id): RedirectResponse|JsonResponse
+    public function taskCancel(Request $request, string|int $id, TicketService $ticketService): RedirectResponse|JsonResponse
     {
         $tech = $this->getCurrentTech();
-        $ticket = Ticket::where('IsDeleted', false)->findOrFail((int) $id);
+        $enforceOwnership = auth()->user()?->Role === 'TECHNICIAN';
+        $ticket = $ticketService->getTaskDetailForTechnician((int) $id, $tech, $enforceOwnership);
 
         if (in_array($ticket->Status, ['RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
             $msg = 'Không thể hủy yêu cầu đã xử lý hoặc đã hủy.';
@@ -196,10 +208,10 @@ class TechPortalController extends Controller
         $ticket->update(['Status' => 'CANCELLED']);
         $reason = trim((string) $request->input('reason', ''));
         if ($reason !== '') {
-            \App\Models\TicketResponse::create([
+            TicketResponse::create([
                 'TicketId' => $ticket->TicketId,
                 'RespondedByUserId' => $tech->UserId,
-                'Content' => '[Hủy yêu cầu] ' . $reason,
+                'Content' => '[Hủy yêu cầu] '.$reason,
                 'CreatedAt' => now(),
             ]);
         }
@@ -297,6 +309,7 @@ class TechPortalController extends Controller
             }
 
             $latest = $previousReadingRecord ?? $byFee->first();
+
             return [
                 'prev' => $latest ? (float) $latest->CurrentReading : $fallback,
                 'current' => null,

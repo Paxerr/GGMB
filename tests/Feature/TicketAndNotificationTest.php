@@ -766,4 +766,33 @@ class TicketAndNotificationTest extends TestCase
         $page2->assertSee('Nhắc phí riêng căn hộ (đã cập nhật)');
         $page2->assertSee("Căn {$apt1->ApartmentNumber}");
     }
+
+    public function test_manager_ticket_reply_returns_drawer_keys(): void
+    {
+        $ticket = Ticket::create([
+            'CreatedByUserId' => $this->user->UserId,
+            'Subject' => 'Kiểm tra phản hồi AJAX',
+            'Description' => 'Xác minh payload drawer.',
+            'Category' => 'TECHNICAL',
+            'Status' => 'PROCESSING',
+            'IsDeleted' => false,
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson(route('tickets.reply', $ticket->TicketId), [
+            'content' => 'BQL đã tiếp nhận và đang xử lý.',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'response' => [
+                    'role_label' => 'Ban quản lý',
+                    'content' => 'BQL đã tiếp nhận và đang xử lý.',
+                ],
+            ])
+            ->assertJsonStructure([
+                'success',
+                'response' => ['id', 'author', 'role', 'role_label', 'time', 'created_at', 'content'],
+            ]);
+    }
 }

@@ -6,6 +6,7 @@ use App\DTOs\TechTaskDTO;
 use App\DTOs\TicketDTO;
 use App\Exceptions\BusinessException;
 use App\Models\Apartment;
+use App\Models\ApartmentResident;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketAttachment;
@@ -380,7 +381,16 @@ class TicketService
             ->findOrFail($ticketId);
 
         if ($enforceOwnership && (int) $ticket->CreatedByUserId !== (int) $resident->UserId) {
-            abort(403, 'Bạn chỉ có quyền xem và trao đổi trên yêu cầu do chính mình gửi.');
+            $belongsToResidentApartment = $ticket->ApartmentId !== null
+                && ApartmentResident::where('UserId', $resident->UserId)
+                    ->where('ApartmentId', $ticket->ApartmentId)
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->exists();
+
+            if (! $belongsToResidentApartment) {
+                abort(403, 'Bạn chỉ có quyền xem và trao đổi trên yêu cầu của mình hoặc căn hộ đang cư trú.');
+            }
         }
 
         return $ticket;
@@ -584,8 +594,8 @@ class TicketService
      */
     public function addResponse(Ticket $ticket, User $author, string $content): array
     {
-        if ($ticket->Status === 'CANCELLED') {
-            throw new BusinessException("Không thể gửi phản hồi cho yêu cầu #{$ticket->TicketId} đã bị hủy.");
+        if (in_array($ticket->Status, ['CLOSED', 'CANCELLED'], true)) {
+            throw new BusinessException("Không thể gửi phản hồi cho yêu cầu #{$ticket->TicketId} đã đóng hoặc đã hủy.");
         }
 
         $response = TicketResponse::create([

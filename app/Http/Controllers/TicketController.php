@@ -9,8 +9,11 @@ use App\Http\Requests\Ticket\CancelTicketRequest;
 use App\Http\Requests\Ticket\StoreTicketRequest;
 use App\Http\Requests\Ticket\UpdateTicketRequest;
 use App\Http\Requests\Ticket\VerifyTicketRequest;
+use App\Models\Notification;
+use App\Models\NotificationRecipient;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
+use App\Models\TicketResponse;
 use App\Models\User;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
@@ -295,17 +298,17 @@ class TicketController extends Controller
         if ($actionInput === 'REOPEN') {
             $notes = trim((string) ($request->validated('notes') ?? ''));
             if ($notes !== '') {
-                \App\Models\TicketResponse::create([
+                TicketResponse::create([
                     'TicketId' => $ticket->TicketId,
                     'RespondedByUserId' => (int) (auth()->id() ?? 1),
-                    'Content' => '[Trả lại xử lý] ' . $notes,
+                    'Content' => '[Trả lại xử lý] '.$notes,
                     'CreatedAt' => now(),
                 ]);
             }
 
             $assignedTechId = $ticket->assignment?->AssignedToUserId;
             if ($assignedTechId) {
-                $notification = \App\Models\Notification::create([
+                $notification = Notification::create([
                     'Title' => "Yêu cầu #{$ticket->TicketId} cần xử lý lại",
                     'Content' => $notes !== '' ? $notes : "Yêu cầu #{$ticket->TicketId} đã được trả lại xử lý.",
                     'TargetType' => 'INDIVIDUAL',
@@ -313,7 +316,7 @@ class TicketController extends Controller
                     'CreatedAt' => now(),
                     'IsDeleted' => false,
                 ]);
-                \App\Models\NotificationRecipient::create([
+                NotificationRecipient::create([
                     'NotificationId' => $notification->NotificationId,
                     'UserId' => $assignedTechId,
                     'IsRead' => false,
@@ -323,16 +326,16 @@ class TicketController extends Controller
         } elseif ($actionInput === 'CLOSE') {
             $notes = trim((string) ($request->validated('notes') ?? ''));
             if ($notes !== '') {
-                \App\Models\TicketResponse::create([
+                TicketResponse::create([
                     'TicketId' => $ticket->TicketId,
                     'RespondedByUserId' => (int) (auth()->id() ?? 1),
-                    'Content' => '[Nghiệm thu & đóng] ' . $notes,
+                    'Content' => '[Nghiệm thu & đóng] '.$notes,
                     'CreatedAt' => now(),
                 ]);
             }
 
             if ($ticket->CreatedByUserId) {
-                $notification = \App\Models\Notification::create([
+                $notification = Notification::create([
                     'Title' => "Yêu cầu #{$ticket->TicketId} đã được nghiệm thu & đóng",
                     'Content' => $notes !== '' ? $notes : "Yêu cầu #{$ticket->TicketId} đã hoàn tất và đóng.",
                     'TargetType' => 'INDIVIDUAL',
@@ -340,7 +343,7 @@ class TicketController extends Controller
                     'CreatedAt' => now(),
                     'IsDeleted' => false,
                 ]);
-                \App\Models\NotificationRecipient::create([
+                NotificationRecipient::create([
                     'NotificationId' => $notification->NotificationId,
                     'UserId' => $ticket->CreatedByUserId,
                     'IsRead' => false,
@@ -400,7 +403,7 @@ class TicketController extends Controller
         $user = auth()->user();
         $userId = (int) ($user?->UserId ?? 1);
 
-        $response = \App\Models\TicketResponse::create([
+        $response = TicketResponse::create([
             'TicketId' => $ticket->TicketId,
             'RespondedByUserId' => $userId,
             'Content' => trim($validated['content']),
@@ -410,14 +413,21 @@ class TicketController extends Controller
         $roleLabel = match ($user?->Role ?? '') {
             'MANAGER' => 'Ban quản lý',
             'SUPPORT' => 'Hỗ trợ cư dân',
-            'TECH' => 'Kỹ thuật',
+            'TECHNICIAN', 'TECH' => 'Kỹ thuật',
             default => 'Ban quản lý',
         };
 
+        $formattedTime = $response->CreatedAt
+            ? $response->CreatedAt->format('d/m/Y H:i')
+            : now()->format('d/m/Y H:i');
+
         $item = [
+            'id' => $response->TicketResponseId,
             'author' => $user?->FullName ?? 'Ban quản lý',
             'role' => $roleLabel,
-            'time' => $response->CreatedAt ? $response->CreatedAt->format('d/m/Y H:i') : now()->format('d/m/Y H:i'),
+            'role_label' => $roleLabel,
+            'time' => $formattedTime,
+            'created_at' => $formattedTime,
             'content' => $response->Content,
         ];
 

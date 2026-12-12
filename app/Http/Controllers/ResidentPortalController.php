@@ -351,16 +351,33 @@ class ResidentPortalController extends Controller
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::with('apartment.floor.building')
+        $activeResidencies = ApartmentResident::with('apartment.floor.building')
             ->where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
             ->where('IsDeleted', false)
-            ->first();
+            ->get();
+
+        $apartments = $activeResidencies->pluck('apartment')->filter()->values();
+        $activeResidency = $activeResidencies->first();
+        $activeApartmentIds = $apartments->pluck('ApartmentId')->filter()->unique()->values();
+
+        $myTickets = Ticket::with(['apartment'])
+            ->where('IsDeleted', false)
+            ->where(function ($q) use ($user, $activeApartmentIds): void {
+                $q->where('CreatedByUserId', $user->UserId);
+                if ($activeApartmentIds->isNotEmpty()) {
+                    $q->orWhereIn('ApartmentId', $activeApartmentIds);
+                }
+            })
+            ->orderByDesc('TicketId')
+            ->get();
 
         return view('portal.tickets.create', [
             'user' => $user,
             'apartment' => $activeResidency?->apartment,
+            'apartments' => $apartments,
             'apartmentId' => $activeResidency?->ApartmentId,
+            'myTickets' => $myTickets,
         ]);
     }
 
