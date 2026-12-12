@@ -43,11 +43,11 @@ class ResidentPortalController extends Controller
     /**
      * Trang chủ Cổng cư dân (SCR-PORTAL-01).
      */
-    public function dashboard(): View
+    public function dashboard(Request $request): View
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::with([
+        $activeResidencies = ApartmentResident::with([
             'apartment.floor.building',
             'apartment.vehicles' => fn ($q) => $q->where('IsDeleted', false),
             'apartment.residents' => fn ($q) => $q->where('Status', 'ACTIVE')->where('IsDeleted', false),
@@ -55,12 +55,17 @@ class ResidentPortalController extends Controller
             ->where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
             ->where('IsDeleted', false)
-            ->first();
+            ->get();
+
+        $requestedAptId = $request->filled('apartment_id') ? (int) $request->query('apartment_id') : null;
+        $activeResidency = ($requestedAptId ? $activeResidencies->firstWhere('ApartmentId', $requestedAptId) : null)
+            ?? $activeResidencies->first();
 
         $apartment = $activeResidency?->apartment;
+        $activeApartmentIds = $activeResidencies->pluck('ApartmentId')->filter()->unique()->values();
 
-        $unpaidInvoices = $apartment
-            ? Invoice::where('ApartmentId', $apartment->ApartmentId)
+        $unpaidInvoices = $activeApartmentIds->isNotEmpty()
+            ? Invoice::whereIn('ApartmentId', $activeApartmentIds)
                 ->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE'])
                 ->get()
             : collect([]);
@@ -149,29 +154,39 @@ class ResidentPortalController extends Controller
     /**
      * Hóa đơn & thanh toán Cổng cư dân (SCR-PORTAL-02).
      */
-    public function invoices(): View
+    public function invoices(Request $request): View
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::with(['apartment.floor.building'])
+        $activeResidencies = ApartmentResident::with(['apartment.floor.building'])
             ->where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
-            ->first();
+            ->where('IsDeleted', false)
+            ->get();
 
-        $apartment = $activeResidency?->apartment;
+        $apartments = $activeResidencies->pluck('apartment')->filter()->values();
+        $activeApartmentIds = $apartments->pluck('ApartmentId')->filter()->unique()->values();
+        $selectedApartmentId = $request->filled('apartment_id') ? (int) $request->query('apartment_id') : null;
+        $apartment = ($selectedApartmentId ? $apartments->firstWhere('ApartmentId', $selectedApartmentId) : null)
+            ?? $apartments->first();
 
-        $invoices = $apartment
-            ? Invoice::with(['items.feeType'])
-                ->where('ApartmentId', $apartment->ApartmentId)
-                ->orderByDesc('BillingPeriod')
-                ->get()
-            : collect([]);
+        $invoicesQuery = Invoice::with(['items.feeType', 'apartment.floor.building'])
+            ->whereIn('ApartmentId', $activeApartmentIds)
+            ->orderByDesc('BillingPeriod')
+            ->orderByDesc('InvoiceId');
 
+        if ($selectedApartmentId && $activeApartmentIds->contains($selectedApartmentId)) {
+            $invoicesQuery->where('ApartmentId', $selectedApartmentId);
+        }
+
+        $invoices = $activeApartmentIds->isNotEmpty() ? $invoicesQuery->get() : collect([]);
         $debtTotal = $invoices->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE'])->sum('TotalAmount');
 
         return view('portal.invoices', [
             'user' => $user,
             'apartment' => $apartment,
+            'apartments' => $apartments,
+            'selectedApartmentId' => $selectedApartmentId,
             'invoices' => $invoices,
             'debtTotal' => $debtTotal,
         ]);
