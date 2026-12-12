@@ -12,13 +12,13 @@ use App\Models\FeeType;
 use App\Models\Floor;
 use App\Models\MeterReading;
 use App\Models\Ticket;
-use App\Models\TicketResponse;
 use App\Models\User;
 use App\Services\TicketService;
+use App\Services\UtilityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TechPortalController extends Controller
@@ -114,32 +114,13 @@ class TechPortalController extends Controller
         }
 
         $dto = TechTaskDTO::fromRequest($request, $ticket->TicketId, $tech->UserId);
-
-        $ticket->update([
-            'Status' => $dto->status,
-            'ResolvedAt' => $dto->status === 'RESOLVED' ? now() : null,
-        ]);
-
-        if (! empty($dto->content)) {
-            TicketResponse::create([
-                'TicketId' => $ticket->TicketId,
-                'RespondedByUserId' => $tech->UserId,
-                'Content' => $dto->content,
-                'CreatedAt' => now(),
-            ]);
-        }
-
-        if ($request->hasFile('result_image')) {
-            $ticketService->storeAttachment($ticket, $request->file('result_image'), $tech->UserId);
-        }
-
-        Cache::forget('dashboard_stats');
+        $updatedTicket = $ticketService->completeTaskForTechnician($ticket, $tech, $dto, $request->file('result_image'));
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
                 'message' => "Đã cập nhật kết quả xử lý yêu cầu #{$ticket->TicketId} thành công!",
-                'data' => $ticket,
+                'data' => $updatedTicket,
             ]);
         }
 
@@ -169,12 +150,7 @@ class TechPortalController extends Controller
             return back()->with('error', $msg);
         }
 
-        TicketResponse::create([
-            'TicketId' => $ticket->TicketId,
-            'RespondedByUserId' => $tech->UserId,
-            'Content' => trim($validated['content']),
-            'CreatedAt' => now(),
-        ]);
+        $ticketService->addResponse($ticket, $tech, $validated['content']);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -196,27 +172,8 @@ class TechPortalController extends Controller
         $enforceOwnership = auth()->user()?->Role === 'TECHNICIAN';
         $ticket = $ticketService->getTaskDetailForTechnician((int) $id, $tech, $enforceOwnership);
 
-        if (in_array($ticket->Status, ['RESOLVED', 'CLOSED', 'CANCELLED'], true)) {
-            $msg = 'Không thể hủy yêu cầu đã xử lý hoặc đã hủy.';
-            if ($request->expectsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'message' => $msg], 422);
-            }
-
-            return back()->with('error', $msg);
-        }
-
-        $ticket->update(['Status' => 'CANCELLED']);
         $reason = trim((string) $request->input('reason', ''));
-        if ($reason !== '') {
-            TicketResponse::create([
-                'TicketId' => $ticket->TicketId,
-                'RespondedByUserId' => $tech->UserId,
-                'Content' => '[Hủy yêu cầu] '.$reason,
-                'CreatedAt' => now(),
-            ]);
-        }
-
-        Cache::forget('dashboard_stats');
+        $ticketService->cancelTicket($ticket, $tech, $reason, allowResolved: false);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -369,12 +326,12 @@ class TechPortalController extends Controller
     /**
      * Lưu chỉ số điện nước đã ghi nhận.
      */
-    public function utilitiesStore(StoreTechUtilityRequest $request, \App\Services\UtilityService $utilityService): RedirectResponse|JsonResponse
+    public function utilitiesStore(StoreTechUtilityRequest $request, UtilityService $utilityService): RedirectResponse|JsonResponse
     {
         $tech = $this->getCurrentTech();
         $dto = TechUtilityDTO::fromRequest($request, $tech->UserId);
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($dto, $utilityService): void {
+        DB::transaction(function () use ($dto, $utilityService): void {
             foreach ($dto->readings as $r) {
                 $utilityService->ensurePeriodNotPaid((int) $r['apartment_id'], (string) $r['billing_period']);
 

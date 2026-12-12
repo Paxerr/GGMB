@@ -540,17 +540,41 @@ class TicketService
     }
 
     /**
-     * Hủy yêu cầu hỗ trợ (chặn hủy phiếu đã đóng).
+     * Hủy yêu cầu hỗ trợ (chặn hủy phiếu đã đóng hoặc đã hủy).
      */
-    public function cancelTicket(Ticket $ticket): Ticket
-    {
+    public function cancelTicket(
+        Ticket $ticket,
+        ?User $actor = null,
+        ?string $reason = null,
+        bool $allowResolved = true
+    ): Ticket {
         if ($ticket->Status === 'CLOSED') {
-            throw new BusinessException('Không thể hủy yêu cầu đã hoàn tất và đóng.');
+            throw new BusinessException('Không thể hủy yêu cầu đã hoàn tất và đóng.', 422);
         }
 
-        $ticket->update([
-            'Status' => 'CANCELLED',
-        ]);
+        if ($ticket->Status === 'CANCELLED') {
+            throw new BusinessException('Yêu cầu này đã được hủy trước đó.', 422);
+        }
+
+        if (! $allowResolved && $ticket->Status === 'RESOLVED') {
+            throw new BusinessException('Không thể hủy yêu cầu đã xử lý hoặc đã hủy.', 422);
+        }
+
+        DB::transaction(function () use ($ticket, $actor, $reason): void {
+            $ticket->update([
+                'Status' => 'CANCELLED',
+            ]);
+
+            $trimmedReason = trim((string) ($reason ?? ''));
+            if ($actor !== null && $trimmedReason !== '') {
+                TicketResponse::create([
+                    'TicketId' => $ticket->TicketId,
+                    'RespondedByUserId' => $actor->UserId,
+                    'Content' => '[Hủy yêu cầu] '.$trimmedReason,
+                    'CreatedAt' => now(),
+                ]);
+            }
+        });
 
         Cache::forget('dashboard_stats');
 
@@ -596,9 +620,9 @@ class TicketService
     }
 
     /**
-     * Lưu phản hồi mới của Quản lý / nhân sự vào bảng TicketResponse.
+     * Lưu phản hồi mới của Quản lý / nhân sự / cư dân vào bảng TicketResponse.
      *
-     * @return array{id: int, content: string, author: string, role_label: string, created_at: string}
+     * @return array{id: int, content: string, author: string, role: string, role_label: string, time: string, created_at: string}
      */
     public function addResponse(Ticket $ticket, User $author, string $content): array
     {
@@ -613,14 +637,26 @@ class TicketService
             'CreatedAt' => now(),
         ]);
 
+        $roleLabel = match (strtoupper((string) ($author->Role ?? ''))) {
+            'MANAGER', 'ADMIN' => 'Ban quản lý',
+            'SUPPORT' => 'Hỗ trợ cư dân',
+            'TECHNICIAN', 'TECH' => 'Kỹ thuật',
+            'RESIDENT' => 'Cư dân',
+            default => $author->role_label ?? 'Ban quản lý',
+        };
+
+        $formattedTime = $response->CreatedAt
+            ? Carbon::parse($response->CreatedAt)->format('d/m/Y H:i')
+            : now()->format('d/m/Y H:i');
+
         return [
             'id' => $response->TicketResponseId,
             'content' => $response->Content,
             'author' => $author->FullName ?? 'Ban quản lý',
-            'role_label' => $author->role_label ?? '',
-            'created_at' => $response->CreatedAt
-                ? Carbon::parse($response->CreatedAt)->format('d/m/Y H:i')
-                : now()->format('d/m/Y H:i'),
+            'role' => $roleLabel,
+            'role_label' => $roleLabel,
+            'time' => $formattedTime,
+            'created_at' => $formattedTime,
         ];
     }
 

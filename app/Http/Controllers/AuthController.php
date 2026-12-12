@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Services\AuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    public function __construct(
+        private readonly AuthService $authService
+    ) {}
+
     /**
      * Hiển thị giao diện đăng nhập GGMB.
      */
@@ -43,14 +43,7 @@ class AuthController extends Controller
         ], $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            $user = Auth::user();
-            $role = strtoupper((string) ($user->Role ?? ''));
-
-            $targetRoute = match ($role) {
-                'RESIDENT' => route('portal.dashboard'),
-                'TECHNICIAN' => route('tech.dashboard'),
-                default => route('dashboard'),
-            };
+            $targetRoute = route($this->authService->resolveHomeRouteName(Auth::user()));
 
             return redirect()->intended($targetRoute);
         }
@@ -82,61 +75,25 @@ class AuthController extends Controller
             'identifier.required' => 'Vui lòng nhập Email hoặc Số điện thoại liên kết.',
         ]);
 
-        $channel = $validated['channel'];
-        $identifier = trim($validated['identifier']);
+        $result = $this->authService->initiatePasswordReset(
+            $validated['channel'],
+            $validated['identifier']
+        );
 
-        $query = User::query()
-            ->where('IsDeleted', false)
-            ->where('Status', 'ACTIVE');
-
-        if ($channel === 'email') {
-            if (! filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
-                return back()->withErrors([
-                    'identifier' => 'Địa chỉ Email không đúng định dạng.',
-                ])->withInput();
-            }
-            $query->where('Email', $identifier);
-        } else {
-            $normalizedPhone = preg_replace('/\s+/', '', $identifier);
-            $query->where('Phone', $normalizedPhone);
-            $identifier = $normalizedPhone;
-        }
-
-        $user = $query->first();
-
-        if (! $user) {
+        if (! $result['ok']) {
             return back()->withErrors([
-                'identifier' => $channel === 'email'
-                    ? 'Không tìm thấy tài khoản hoạt động nào liên kết với Email này.'
-                    : 'Không tìm thấy tài khoản hoạt động nào liên kết với Số điện thoại này.',
+                'identifier' => $result['error'] ?? 'Không thể gửi mã xác nhận.',
             ])->withInput();
         }
 
-        $otp = (string) random_int(100000, 999999);
-        $token = Str::random(40);
-
-        Cache::put("password_reset_otp:{$token}", [
-            'user_id' => $user->UserId,
-            'channel' => $channel,
-            'identifier' => $identifier,
-            'otp_hash' => Hash::make($otp),
-            'attempts' => 0,
-        ], now()->addMinutes(10));
-
-        Log::info('GGMB Password Reset OTP generated', [
-            'user_id' => $user->UserId,
-            'channel' => $channel,
-            'target' => $identifier,
-            'otp' => $otp,
-        ]);
-
-        $maskedTarget = $this->maskTarget($channel, $identifier);
+        $channel = $result['channel'];
+        $maskedTarget = $result['masked'];
 
         $request->session()->put([
-            'password_reset_token' => $token,
+            'password_reset_token' => $result['token'],
             'password_reset_channel' => $channel,
             'password_reset_masked' => $maskedTarget,
-            'password_reset_identifier' => $identifier,
+            'password_reset_identifier' => $result['identifier'],
         ]);
 
         $flashData = [
@@ -146,7 +103,7 @@ class AuthController extends Controller
         ];
 
         if (app()->environment(['local', 'testing']) || config('mail.default') === 'log') {
-            $flashData['demo_otp'] = $otp;
+            $flashData['demo_otp'] = $result['otp'];
         }
 
         return redirect()->route('password.reset.form')->with($flashData);
@@ -159,7 +116,7 @@ class AuthController extends Controller
     {
         $token = $request->session()->get('password_reset_token');
 
-        if (! $token || ! Cache::has("password_reset_otp:{$token}")) {
+        if (! $this->authService->hasValidResetToken(is_string($token) ? $token : null)) {
             return redirect()->route('password.request')->withErrors([
                 'identifier' => 'Phiên đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu mã mới.',
             ]);
@@ -178,10 +135,7 @@ class AuthController extends Controller
     public function resetPassword(Request $request): RedirectResponse
     {
         $token = $request->session()->get('password_reset_token');
-        $cacheKey = $token ? "password_reset_otp:{$token}" : null;
-        $record = $cacheKey ? Cache::get($cacheKey) : null;
-
-        if (! $record) {
+        if (! $this->authService->hasValidResetToken(is_string($token) ? $token : null)) {
             return redirect()->route('password.request')->withErrors([
                 'identifier' => 'Mã xác nhận đã hết hạn hoặc không tồn tại. Vui lòng gửi lại mã mới.',
             ]);
@@ -198,51 +152,27 @@ class AuthController extends Controller
             'password.confirmed' => 'Xác nhận mật khẩu mới không khớp.',
         ]);
 
-        if (($record['attempts'] ?? 0) >= 5) {
-            Cache::forget($cacheKey);
-            $request->session()->forget([
-                'password_reset_token',
-                'password_reset_channel',
-                'password_reset_masked',
-                'password_reset_identifier',
-            ]);
+        $result = $this->authService->verifyOtpAndResetPassword(
+            is_string($token) ? $token : null,
+            $validated['otp'],
+            $validated['password']
+        );
 
-            return redirect()->route('password.request')->withErrors([
-                'identifier' => 'Bạn đã nhập sai mã xác nhận quá 5 lần. Vui lòng yêu cầu mã mới.',
-            ]);
-        }
+        if (! $result['ok']) {
+            if (! empty($result['expired'])) {
+                $this->forgetResetSession($request);
 
-        if (! Hash::check($validated['otp'], $record['otp_hash'])) {
-            $record['attempts'] = ($record['attempts'] ?? 0) + 1;
-            Cache::put($cacheKey, $record, now()->addMinutes(10));
+                return redirect()->route('password.request')->withErrors([
+                    $result['field'] ?? 'identifier' => $result['error'] ?? 'Phiên đặt lại mật khẩu đã hết hạn.',
+                ]);
+            }
 
             return back()->withErrors([
-                'otp' => 'Mã xác nhận không chính xác. Vui lòng kiểm tra lại.',
+                $result['field'] ?? 'otp' => $result['error'] ?? 'Mã xác nhận không chính xác.',
             ]);
         }
 
-        $user = User::where('UserId', $record['user_id'])
-            ->where('IsDeleted', false)
-            ->first();
-
-        if (! $user) {
-            Cache::forget($cacheKey);
-
-            return redirect()->route('password.request')->withErrors([
-                'identifier' => 'Tài khoản không tồn tại hoặc đã bị xóa.',
-            ]);
-        }
-
-        $user->PasswordHash = $validated['password'];
-        $user->save();
-
-        Cache::forget($cacheKey);
-        $request->session()->forget([
-            'password_reset_token',
-            'password_reset_channel',
-            'password_reset_masked',
-            'password_reset_identifier',
-        ]);
+        $this->forgetResetSession($request);
 
         return redirect()->route('login')->with('status', 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.');
     }
@@ -261,26 +191,15 @@ class AuthController extends Controller
     }
 
     /**
-     * Che một phần Email hoặc Số điện thoại để hiển thị an toàn.
+     * Xóa dữ liệu phiên đặt lại mật khẩu khỏi session.
      */
-    private function maskTarget(string $channel, string $target): string
+    private function forgetResetSession(Request $request): void
     {
-        if ($channel === 'phone') {
-            $len = strlen($target);
-            if ($len <= 4) {
-                return str_repeat('*', $len);
-            }
-
-            return substr($target, 0, 3).str_repeat('*', max(2, $len - 6)).substr($target, -3);
-        }
-
-        [$local, $domain] = array_pad(explode('@', $target, 2), 2, '');
-        if ($local === '' || $domain === '') {
-            return $target;
-        }
-
-        $visible = substr($local, 0, min(2, strlen($local)));
-
-        return $visible.str_repeat('*', max(3, strlen($local) - 2)).'@'.$domain;
+        $request->session()->forget([
+            'password_reset_token',
+            'password_reset_channel',
+            'password_reset_masked',
+            'password_reset_identifier',
+        ]);
     }
 }
