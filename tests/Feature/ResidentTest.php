@@ -36,7 +36,7 @@ class ResidentTest extends TestCase
         return [$apt1, $apt2];
     }
 
-    public function test_manager_can_create_resident_with_multiple_apartments(): void
+    public function test_quan_ly_tiep_nhan_cu_dan_o_nhieu_can_ho_cung_luc(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         [$apt1, $apt2] = $this->seedTwoApartments();
@@ -67,7 +67,7 @@ class ResidentTest extends TestCase
         $this->assertSame('OCCUPIED', $apt2->fresh()->Status);
     }
 
-    public function test_resident_can_leave_specific_apartment_and_stay_active_in_remaining_apartment(): void
+    public function test_cu_dan_roi_tung_can_ho_van_giu_dang_cu_tru_o_can_con_lai(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         [$apt1, $apt2] = $this->seedTwoApartments();
@@ -110,7 +110,7 @@ class ResidentTest extends TestCase
         $this->assertSame('VACANT', $apt2->fresh()->Status);
     }
 
-    public function test_reactivating_resident_requires_at_least_one_apartment_and_supports_multi_select(): void
+    public function test_chuyen_lai_trang_thai_dang_cu_tru_bat_buoc_chon_it_nhat_mot_can(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         [$apt1, $apt2] = $this->seedTwoApartments();
@@ -132,3 +132,4 @@ class ResidentTest extends TestCase
         $this->assertSame('OCCUPIED', $apt2->fresh()->Status);
     }
 }
+

@@ -11,14 +11,14 @@ class AuthAndAccountTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_is_redirected_to_login_when_accessing_protected_routes(): void
+    public function test_chua_dang_nhap_bi_chuyen_ve_trang_login(): void
     {
         $this->get('/accounts')->assertRedirect('/login');
         $this->get('/portal')->assertRedirect('/login');
         $this->get('/tech/tasks')->assertRedirect('/login');
     }
 
-    public function test_active_user_can_login_and_inactive_or_wrong_password_fails(): void
+    public function test_dang_nhap_dung_mat_khau_thanh_cong_va_sai_hoac_khoa_that_bai(): void
     {
         $manager = User::factory()->create([
             'UserName' => 'mgr_login',
@@ -58,7 +58,7 @@ class AuthAndAccountTest extends TestCase
         $this->assertAuthenticatedAs($manager);
     }
 
-    public function test_rbac_blocks_resident_and_technician_from_account_management(): void
+    public function test_phan_quyen_chan_cu_dan_va_ky_thuat_vien_vao_quan_tri_tai_khoan(): void
     {
         $resident = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         $tech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
@@ -67,7 +67,7 @@ class AuthAndAccountTest extends TestCase
         $this->actingAs($tech)->get('/accounts')->assertStatus(403);
     }
 
-    public function test_manager_can_create_and_update_staff_account_but_cannot_set_role_to_resident(): void
+    public function test_quan_ly_tao_sua_tai_khoan_nhan_vien_va_chan_chuyen_xuong_cu_dan(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
 

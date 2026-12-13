@@ -15,7 +15,7 @@ class VehicleAndFeeRateTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_manager_can_register_update_and_cancel_vehicle(): void
+    public function test_quan_ly_dang_ky_va_huy_phuong_tien_thanh_cong(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         $building = Building::create(['BuildingName' => 'Tòa A', 'Address' => 'Hà Nội', 'IsDeleted' => false]);
@@ -52,7 +52,7 @@ class VehicleAndFeeRateTest extends TestCase
         $this->assertTrue((bool) $vehicle->fresh()->IsDeleted);
     }
 
-    public function test_manager_can_create_fee_type_and_toggle_active_status(): void
+    public function test_quan_ly_tao_bieu_phi_va_bat_tat_trang_thai(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
 
@@ -79,3 +79,4 @@ class VehicleAndFeeRateTest extends TestCase
         $this->assertTrue((bool) $fee->fresh()->IsActive);
     }
 }
+

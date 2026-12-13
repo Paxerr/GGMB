@@ -38,7 +38,7 @@ class TicketAndNotificationTest extends TestCase
         return [$building, $floor, $apt, $resident];
     }
 
-    public function test_ticket_assign_move_reply_and_verify_guards(): void
+    public function test_phan_cong_chuyen_trang_thai_phan_hoi_va_nghiem_thu_dong_yeu_cau(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         $tech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
@@ -95,7 +95,7 @@ class TicketAndNotificationTest extends TestCase
         ])->assertStatus(400);
     }
 
-    public function test_notifications_target_exact_scope_and_return_recipients_count(): void
+    public function test_gui_thong_bao_dung_pham_vi_va_dem_chinh_xac_so_nguoi_nhan(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         [$building, $floor, $apt1] = $this->seedApartmentWithResident();
@@ -130,3 +130,4 @@ class TicketAndNotificationTest extends TestCase
         ]);
     }
 }
+

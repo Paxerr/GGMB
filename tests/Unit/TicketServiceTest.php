@@ -20,7 +20,7 @@ class TicketServiceTest extends TestCase
     }
 
     #[DataProvider('categoryNormalizationProvider')]
-    public function test_normalize_category_maps_codes_and_aliases(?string $input, string $expected): void
+    public function test_chuan_hoa_danh_muc_tra_ve_dung_ma(?string $input, string $expected): void
     {
         // Act
         $actual = $this->service->normalizeCategory($input);
@@ -50,7 +50,7 @@ class TicketServiceTest extends TestCase
     }
 
     #[DataProvider('statusLabelProvider')]
-    public function test_get_status_label_returns_expected_vietnamese_label(string $status, string $expected): void
+    public function test_lay_nhan_trang_thai_tra_ve_tieng_viet(string $status, string $expected): void
     {
         // Act
         $actual = $this->service->getStatusLabel($status);
@@ -75,7 +75,7 @@ class TicketServiceTest extends TestCase
         ];
     }
 
-    public function test_get_category_label_returns_vietnamese_label(): void
+    public function test_lay_nhan_danh_muc_tra_ve_tieng_viet(): void
     {
         // Act & Assert
         $this->assertSame('Kỹ thuật', $this->service->getCategoryLabel('TECHNICAL'));

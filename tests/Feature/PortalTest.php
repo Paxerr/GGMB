@@ -52,7 +52,7 @@ class PortalTest extends TestCase
         return [$building, $floor, $apt1, $apt2, $resident];
     }
 
-    public function test_resident_portal_supports_multi_apartment_dashboard_invoices_and_reconciliation(): void
+    public function test_cong_cu_dan_ho_tro_nhieu_can_ho_va_gui_doi_chieu_thanh_toan(): void
     {
         [, , $apt1, $apt2, $resident] = $this->seedMultiApartmentResident();
 
@@ -79,7 +79,7 @@ class PortalTest extends TestCase
         $this->assertSame('RECONCILING', $inv2->fresh()->Status);
     }
 
-    public function test_resident_portal_notifications_tab_deduplicates_floor_notices_and_labels_apartment_notices(): void
+    public function test_tab_thong_bao_cu_dan_gop_thong_bao_tang_va_giu_nhan_phong(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         [, $floor, $apt1, , $resident] = $this->seedMultiApartmentResident();
@@ -132,7 +132,7 @@ class PortalTest extends TestCase
         $res->assertSee('Căn 0101');
     }
 
-    public function test_resident_portal_tickets_shows_all_active_apartment_tickets_and_supports_filters(): void
+    public function test_trang_yeu_cau_cu_dan_hien_thi_theo_cac_can_dang_o_va_loc_duoc(): void
     {
         [, , $apt1, $apt2, $resident] = $this->seedMultiApartmentResident();
         $roommate = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
@@ -169,7 +169,7 @@ class PortalTest extends TestCase
             ->assertDontSee('Sửa đèn 0101');
     }
 
-    public function test_tech_portal_enforces_assignment_scope_and_blocks_closed_task_completion(): void
+    public function test_ky_thuat_vien_chi_xem_duoc_phieu_cua_minh_va_chan_sua_phieu_da_dong(): void
     {
         [, , $apt1, , $resident] = $this->seedMultiApartmentResident();
         $tech1 = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);

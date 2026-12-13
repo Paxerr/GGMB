@@ -48,7 +48,7 @@ class UtilityAndInvoiceTest extends TestCase
         return [$apt, $electric, $rate];
     }
 
-    public function test_correcting_meter_reading_updates_unpaid_invoice_and_blocks_paid_invoice(): void
+    public function test_sua_chi_so_dien_nuoc_dong_bo_hoa_don_chua_thu_va_chan_ky_da_thanh_toan(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         [$apt, $electric, $rate] = $this->seedUtilityFixtures();
@@ -105,7 +105,7 @@ class UtilityAndInvoiceTest extends TestCase
         $this->assertEquals(70, (float) $reading->fresh()->Consumption);
     }
 
-    public function test_manager_can_create_collect_and_reject_invoice_payment(): void
+    public function test_quan_ly_lap_hoa_don_chan_trung_ky_va_thu_tien_thanh_cong(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         [$apt, $electric] = $this->seedUtilityFixtures();
