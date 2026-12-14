@@ -102,7 +102,7 @@ class AuthController extends Controller
                 : "Mã xác nhận 6 chữ số đã được gửi tới SĐT {$maskedTarget}.",
         ];
 
-        if (app()->environment(['local', 'testing']) || config('mail.default') === 'log') {
+        if (app()->environment(['local', 'testing']) && isset($result['otp'])) {
             $flashData['demo_otp'] = $result['otp'];
         }
 

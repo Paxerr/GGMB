@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\DTOs\TechTaskDTO;
 use App\DTOs\TechUtilityDTO;
+use App\Exceptions\BusinessException;
 use App\Http\Requests\Tech\CompleteTaskRequest;
 use App\Http\Requests\Tech\StoreTechUtilityRequest;
 use App\Models\Apartment;
@@ -334,6 +335,33 @@ class TechPortalController extends Controller
             foreach ($dto->readings as $r) {
                 $utilityService->ensurePeriodNotPaid((int) $r['apartment_id'], (string) $r['billing_period']);
 
+                $existingReading = MeterReading::where('ApartmentId', $r['apartment_id'])
+                    ->where('FeeTypeId', $r['fee_type_id'])
+                    ->where('BillingPeriod', $r['billing_period'])
+                    ->first();
+
+                if ($existingReading) {
+                    $previousReading = (float) $existingReading->PreviousReading;
+                } else {
+                    $latestPrior = MeterReading::where('ApartmentId', $r['apartment_id'])
+                        ->where('FeeTypeId', $r['fee_type_id'])
+                        ->where('BillingPeriod', '!=', $r['billing_period'])
+                        ->orderByDesc('RecordedAt')
+                        ->orderByDesc('MeterReadingId')
+                        ->first();
+
+                    $previousReading = $latestPrior
+                        ? (float) $latestPrior->CurrentReading
+                        : max(0.0, (float) $r['previous_reading']);
+                }
+
+                $currentReading = (float) $r['current_reading'];
+                if ($currentReading < $previousReading) {
+                    throw new BusinessException("Chỉ số mới ({$currentReading}) không được nhỏ hơn chỉ số cũ ({$previousReading}).");
+                }
+
+                $consumption = max(0.0, $currentReading - $previousReading);
+
                 $reading = MeterReading::updateOrCreate(
                     [
                         'ApartmentId' => $r['apartment_id'],
@@ -342,9 +370,9 @@ class TechPortalController extends Controller
                     ],
                     [
                         'RecordedByUserId' => $dto->recordedByUserId,
-                        'PreviousReading' => $r['previous_reading'],
-                        'CurrentReading' => $r['current_reading'],
-                        'Consumption' => $r['consumption'],
+                        'PreviousReading' => $previousReading,
+                        'CurrentReading' => $currentReading,
+                        'Consumption' => $consumption,
                         'RecordedAt' => now(),
                     ]
                 );

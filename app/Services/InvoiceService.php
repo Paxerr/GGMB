@@ -87,7 +87,7 @@ class InvoiceService
             ['path' => LengthAwarePaginator::resolveCurrentPath(), 'query' => $queryParams]
         );
 
-        $debtQuery = Invoice::whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE']);
+        $debtQuery = Invoice::whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING']);
         $debtCount = $debtQuery->count();
         $debtTotal = (float) $debtQuery->sum('TotalAmount');
 
@@ -259,6 +259,8 @@ class InvoiceService
         }
 
         $createdInvoice = DB::transaction(function () use ($dto): Invoice {
+            $apartment = Apartment::findOrFail($dto->apartmentId);
+            $today = now()->toDateString();
             $serverTotal = 0.0;
             $resolvedItems = [];
 
@@ -272,6 +274,11 @@ class InvoiceService
                 }
 
                 $rate = FeeRate::where('FeeTypeId', $feeType->FeeTypeId)
+                    ->where('EffectiveFrom', '<=', $today)
+                    ->where(function ($q) use ($today): void {
+                        $q->whereNull('EffectiveTo')
+                            ->orWhere('EffectiveTo', '>=', $today);
+                    })
                     ->orderByDesc('EffectiveFrom')
                     ->orderByDesc('FeeRateId')
                     ->first();
@@ -280,7 +287,7 @@ class InvoiceService
                     throw new BusinessException("Loại phí {$feeType->Name} chưa có đơn giá hiệu lực.");
                 }
 
-                $qty = max(0, (float) $item['quantity']);
+                $qty = $this->resolveServerQuantity($apartment, $feeType, $dto->billingPeriod, (float) $item['quantity']);
                 $unitPrice = (float) $rate->UnitPrice;
                 $amount = round($qty * $unitPrice);
                 $serverTotal += $amount;
@@ -397,6 +404,49 @@ class InvoiceService
      *
      * @param  array<int, string>  $codes
      */
+    /**
+     * Tính số lượng chuẩn từ dữ liệu DB theo loại phí (không tin số lượng do client gửi lên).
+     */
+    private function resolveServerQuantity(Apartment $apartment, FeeType $feeType, string $billingPeriod, float $fallbackQty): float
+    {
+        $code = strtoupper((string) $feeType->Code);
+
+        if (in_array($code, ['ELECTRIC', 'ELEC', 'WATER'], true)) {
+            $reading = MeterReading::where('ApartmentId', $apartment->ApartmentId)
+                ->where('FeeTypeId', $feeType->FeeTypeId)
+                ->where('BillingPeriod', $billingPeriod)
+                ->first();
+
+            if (! $reading) {
+                return 0.0;
+            }
+
+            $consumption = $reading->Consumption ?? ((float) $reading->CurrentReading - (float) $reading->PreviousReading);
+
+            return max(0.0, (float) $consumption);
+        }
+
+        if (in_array($code, ['MANAGEMENT', 'MGMT'], true)) {
+            return max(0.0, (float) ($apartment->Area ?? 0));
+        }
+
+        if (in_array($code, ['PARKING_MOTO', 'PARKING', 'MOTORBIKE'], true)) {
+            return (float) Vehicle::where('ApartmentId', $apartment->ApartmentId)
+                ->where('IsDeleted', false)
+                ->where('VehicleType', 'MOTORBIKE')
+                ->count();
+        }
+
+        if ($code === 'PARKING_CAR') {
+            return (float) Vehicle::where('ApartmentId', $apartment->ApartmentId)
+                ->where('IsDeleted', false)
+                ->where('VehicleType', 'CAR')
+                ->count();
+        }
+
+        return max(0.0, $fallbackQty);
+    }
+
     private function resolveCurrentUnitPrice(array $codes, float $fallback): float
     {
         $today = now()->toDateString();

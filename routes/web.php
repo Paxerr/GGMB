@@ -147,6 +147,10 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/profile', [ResidentPortalController::class, 'profileUpdate'])->name('profile.update');
     });
 
+    // Tệp đính kèm yêu cầu hỗ trợ (authenticated + kiểm tra quyền trong controller)
+    Route::get('/tickets/attachments/{attachmentId}/download', [TicketController::class, 'downloadAttachment'])
+        ->name('tickets.attachments.download');
+
     // Cổng kỹ thuật (Technician Portal)
     Route::prefix('tech')->name('tech.')->middleware(['role:TECHNICIAN'])->group(function (): void {
         Route::get('/', [TechPortalController::class, 'tasks'])->name('dashboard');

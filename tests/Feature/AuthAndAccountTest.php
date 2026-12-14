@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class AuthAndAccountTest extends TestCase
@@ -113,5 +114,34 @@ class AuthAndAccountTest extends TestCase
 
         $this->actingAs($manager)->get('/portal')->assertStatus(403);
         $this->actingAs($manager)->get('/tech/tasks')->assertStatus(403);
+    }
+
+    public function test_quen_mat_khau_khong_lo_demo_otp_khi_moi_truong_production(): void
+    {
+        Mail::fake();
+        config(['mail.default' => 'log']);
+
+        User::factory()->create([
+            'Email' => 'resident_otp@example.com',
+            'Role' => 'RESIDENT',
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        app()->detectEnvironment(fn (): string => 'production');
+
+        try {
+            $response = $this->withSession(['_token' => 'test-csrf-token'])
+                ->post('/forgot-password/send-code', [
+                    '_token' => 'test-csrf-token',
+                    'channel' => 'email',
+                    'identifier' => 'resident_otp@example.com',
+                ]);
+
+            $response->assertRedirect(route('password.reset.form'));
+            $response->assertSessionMissing('demo_otp');
+        } finally {
+            app()->detectEnvironment(fn (): string => 'testing');
+        }
     }
 }

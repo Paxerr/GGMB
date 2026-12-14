@@ -136,7 +136,7 @@
                         </div>
                     @endif
 
-                    @if (session('demo_otp'))
+                    @if (! app()->isProduction() && session('demo_otp'))
                         <div class="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[12.5px] rounded-[10px] flex items-center justify-between">
                             <span>Mã OTP thử nghiệm:</span>
                             <strong class="font-mono text-[15px] tracking-widest">{{ session('demo_otp') }}</strong>

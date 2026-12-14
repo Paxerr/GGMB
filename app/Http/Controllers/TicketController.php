@@ -8,13 +8,18 @@ use App\Http\Requests\Ticket\CancelTicketRequest;
 use App\Http\Requests\Ticket\StoreTicketRequest;
 use App\Http\Requests\Ticket\UpdateTicketRequest;
 use App\Http\Requests\Ticket\VerifyTicketRequest;
+use App\Models\ApartmentResident;
 use App\Models\Ticket;
+use App\Models\TicketAttachment;
 use App\Models\User;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TicketController extends Controller
 {
@@ -219,5 +224,60 @@ class TicketController extends Controller
 
         return redirect()->route('tickets.index')
             ->with('success', "Đã hủy yêu cầu #{$ticket->TicketId}.");
+    }
+
+    /**
+     * Tải hoặc xem tệp đính kèm ticket có kiểm tra quyền truy cập.
+     */
+    public function downloadAttachment(Request $request, int $attachmentId): StreamedResponse
+    {
+        /** @var User|null $user */
+        $user = $request->user();
+        if (! $user) {
+            abort(401);
+        }
+
+        $attachment = TicketAttachment::with('ticket.assignment')
+            ->where('IsDeleted', false)
+            ->findOrFail($attachmentId);
+
+        $ticket = $attachment->ticket;
+        if (! $ticket || $ticket->IsDeleted) {
+            abort(404);
+        }
+
+        $role = strtoupper((string) $user->Role);
+        $isStaff = in_array($role, ['MANAGER', 'SUPPORT', 'ADMIN'], true);
+        $isAssignedTech = $role === 'TECHNICIAN' && (int) ($ticket->assignment?->AssignedToUserId ?? 0) === (int) $user->UserId;
+        $isResidentOwner = $role === 'RESIDENT' && (
+            (int) $ticket->CreatedByUserId === (int) $user->UserId
+            || ($ticket->ApartmentId && ApartmentResident::where('UserId', $user->UserId)
+                ->where('ApartmentId', $ticket->ApartmentId)
+                ->where('Status', 'ACTIVE')
+                ->exists())
+        );
+
+        if (! $isStaff && ! $isAssignedTech && ! $isResidentOwner) {
+            abort(403, 'Bạn không có quyền truy cập tệp đính kèm này.');
+        }
+
+        $path = trim((string) $attachment->FilePath);
+        if (Str::startsWith($path, 'private:')) {
+            $diskPath = Str::after($path, 'private:');
+            if (! Storage::disk('local')->exists($diskPath)) {
+                abort(404);
+            }
+
+            return Storage::disk('local')->response($diskPath, $attachment->FileName);
+        }
+
+        if (Str::startsWith($path, '/storage/')) {
+            $diskPath = ltrim(Str::after($path, '/storage/'), '/');
+            if (Storage::disk('public')->exists($diskPath)) {
+                return Storage::disk('public')->response($diskPath, $attachment->FileName);
+            }
+        }
+
+        abort(404);
     }
 }

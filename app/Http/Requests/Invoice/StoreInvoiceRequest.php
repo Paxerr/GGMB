@@ -32,6 +32,7 @@ class StoreInvoiceRequest extends FormRequest
             'BillingPeriod' => ['required', 'string', 'max:7'],
             'DueDate' => ['required', 'date'],
             'items' => ['required', 'array', 'min:1'],
+            'items.*.selected' => ['nullable'],
             'items.*.fee_type_id' => ['required', 'integer', 'exists:FeeType,FeeTypeId'],
             'items.*.quantity' => ['required', 'numeric', 'min:0'],
         ];
