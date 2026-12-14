@@ -7,8 +7,11 @@ use App\Models\ApartmentResident;
 use App\Models\Building;
 use App\Models\Floor;
 use App\Models\Ticket;
+use App\Models\TicketAttachment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TicketAndNotificationTest extends TestCase
@@ -129,5 +132,35 @@ class TicketAndNotificationTest extends TestCase
             'recipients_count' => 1,
         ]);
     }
-}
 
+    public function test_tep_dinh_kem_ticket_luu_private_va_chan_truy_cap_trai_phep(): void
+    {
+        Storage::fake('local');
+
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $otherResident = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$building, $floor, $apt, $owner] = $this->seedApartmentWithResident();
+
+        $file = UploadedFile::fake()->image('evidence.jpg');
+
+        $this->actingAs($owner)->post('/portal/tickets', [
+            'ApartmentId' => $apt->ApartmentId,
+            'Category' => 'PLUMBING',
+            'Subject' => 'Rò rỉ nước bồn rửa',
+            'Description' => 'Có hình ảnh đính kèm.',
+            'attachment' => $file,
+        ])->assertRedirect();
+
+        $attachment = TicketAttachment::latest('TicketAttachmentId')->firstOrFail();
+        $this->assertStringStartsWith('private:', (string) $attachment->FilePath);
+
+        $downloadUrl = route('tickets.attachments.download', ['attachmentId' => $attachment->TicketAttachmentId]);
+
+        $this->actingAs($otherResident)->get($downloadUrl)->assertStatus(403);
+        $this->actingAs($owner)->get($downloadUrl)->assertStatus(200);
+        $this->actingAs($manager)->get($downloadUrl)->assertStatus(200);
+
+        auth()->logout();
+        $this->get($downloadUrl)->assertRedirect('/login');
+    }
+}

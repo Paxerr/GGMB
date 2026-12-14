@@ -25,7 +25,8 @@ readonly class InvoiceDTO
         $items = [];
 
         foreach ($rawItems as $item) {
-            if (isset($item['selected']) && (! $item['selected'] || $item['selected'] === '0')) {
+            $selected = $item['selected'] ?? null;
+            if (! in_array($selected, ['1', 1, true, 'true', 'on'], true)) {
                 continue;
             }
             $qty = max(0, (float) ($item['quantity'] ?? $item['qty'] ?? 1));

@@ -69,7 +69,7 @@ class ResidentPortalController extends Controller
 
         $unpaidInvoices = $activeApartmentIds->isNotEmpty()
             ? Invoice::whereIn('ApartmentId', $activeApartmentIds)
-                ->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE'])
+                ->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING'])
                 ->get()
             : collect([]);
 
@@ -200,7 +200,7 @@ class ResidentPortalController extends Controller
         }
 
         $invoices = $activeApartmentIds->isNotEmpty() ? $invoicesQuery->get() : collect([]);
-        $debtTotal = $invoices->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE'])->sum('TotalAmount');
+        $debtTotal = $invoices->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING'])->sum('TotalAmount');
 
         return view('portal.invoices', [
             'user' => $user,

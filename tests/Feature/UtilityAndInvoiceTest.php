@@ -110,6 +110,17 @@ class UtilityAndInvoiceTest extends TestCase
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         [$apt, $electric] = $this->seedUtilityFixtures();
 
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '03/2026',
+            'PreviousReading' => 0,
+            'CurrentReading' => 100,
+            'Consumption' => 100,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+
         $this->actingAs($manager)->postJson('/invoices', [
             'ApartmentId' => $apt->ApartmentId,
             'BillingPeriod' => '03/2026',
@@ -117,6 +128,7 @@ class UtilityAndInvoiceTest extends TestCase
             'TotalAmount' => 350000,
             'items' => [
                 [
+                    'selected' => '1',
                     'fee_type_id' => $electric->FeeTypeId,
                     'quantity' => 100,
                     'unit_price' => 3500,
@@ -137,6 +149,7 @@ class UtilityAndInvoiceTest extends TestCase
             'TotalAmount' => 350000,
             'items' => [
                 [
+                    'selected' => '1',
                     'fee_type_id' => $electric->FeeTypeId,
                     'quantity' => 100,
                     'unit_price' => 3500,
@@ -159,6 +172,17 @@ class UtilityAndInvoiceTest extends TestCase
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         [$apt, $electric] = $this->seedUtilityFixtures();
 
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '04/2026',
+            'PreviousReading' => 0,
+            'CurrentReading' => 100,
+            'Consumption' => 100,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+
         // Client cố tình gửi giá 1đ và tổng 1đ -> Server phải tự tính 100 * 3500 = 350000
         $this->actingAs($manager)->postJson('/invoices', [
             'ApartmentId' => $apt->ApartmentId,
@@ -167,6 +191,7 @@ class UtilityAndInvoiceTest extends TestCase
             'TotalAmount' => 1,
             'items' => [
                 [
+                    'selected' => '1',
                     'fee_type_id' => $electric->FeeTypeId,
                     'quantity' => 100,
                     'unit_price' => 1,
@@ -198,5 +223,140 @@ class UtilityAndInvoiceTest extends TestCase
                 ],
             ],
         ])->assertStatus(422);
+    }
+
+    public function test_bo_chon_checkbox_khoan_phi_khong_bi_tinh_vao_hoa_don(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        $water = FeeType::create(['Code' => 'WATER', 'Name' => 'Nước sinh hoạt', 'Unit' => 'm3', 'IsActive' => true]);
+        FeeRate::create([
+            'FeeTypeId' => $water->FeeTypeId,
+            'UnitPrice' => 18000,
+            'EffectiveFrom' => now()->subYear()->toDateString(),
+        ]);
+
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '06/2026',
+            'PreviousReading' => 0,
+            'CurrentReading' => 50,
+            'Consumption' => 50,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $water->FeeTypeId,
+            'BillingPeriod' => '06/2026',
+            'PreviousReading' => 0,
+            'CurrentReading' => 10,
+            'Consumption' => 10,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '06/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'TotalAmount' => 355000,
+            'items' => [
+                [
+                    'selected' => '1',
+                    'fee_type_id' => $electric->FeeTypeId,
+                    'quantity' => 50,
+                ],
+                [
+                    // Không có 'selected' (mô phỏng checkbox bị bỏ tick nhưng hidden input vẫn gửi)
+                    'fee_type_id' => $water->FeeTypeId,
+                    'quantity' => 10,
+                ],
+            ],
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $invoice = Invoice::where('ApartmentId', $apt->ApartmentId)
+            ->where('BillingPeriod', '06/2026')
+            ->firstOrFail();
+
+        $this->assertEquals(175000, (float) $invoice->TotalAmount);
+        $this->assertCount(1, $invoice->items);
+    }
+
+    public function test_lap_hoa_don_tu_lay_so_luong_tu_db_va_bo_qua_don_gia_tuong_lai(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        // Biểu phí tương lai không được phép áp dụng hôm nay
+        FeeRate::create([
+            'FeeTypeId' => $electric->FeeTypeId,
+            'UnitPrice' => 99999,
+            'EffectiveFrom' => now()->addMonth()->toDateString(),
+        ]);
+
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '07/2026',
+            'PreviousReading' => 10,
+            'CurrentReading' => 90,
+            'Consumption' => 80,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+
+        // Client cố tình gửi quantity = 1 để gian lận -> server phải lấy 80 từ DB * 3500 = 280000
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '07/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'TotalAmount' => 3500,
+            'items' => [
+                [
+                    'selected' => '1',
+                    'fee_type_id' => $electric->FeeTypeId,
+                    'quantity' => 1,
+                ],
+            ],
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $invoice = Invoice::where('ApartmentId', $apt->ApartmentId)
+            ->where('BillingPeriod', '07/2026')
+            ->firstOrFail();
+
+        $this->assertEquals(280000, (float) $invoice->TotalAmount);
+    }
+
+    public function test_ky_thuat_vien_khong_the_sua_chi_so_cu_tu_request(): void
+    {
+        $tech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '08/2026',
+            'PreviousReading' => 100,
+            'CurrentReading' => 150,
+            'Consumption' => 50,
+            'RecordedByUserId' => $tech->UserId,
+            'RecordedAt' => now()->subDay(),
+        ]);
+
+        // Client gửi previous_reading = 50, current_reading = 120 (< 150 trong DB) -> bị chặn 400
+        $this->actingAs($tech)->postJson('/tech/utilities', [
+            'readings' => [
+                [
+                    'apartment_id' => $apt->ApartmentId,
+                    'fee_type_id' => $electric->FeeTypeId,
+                    'previous_reading' => 50,
+                    'current_reading' => 120,
+                    'billing_period' => '09/2026',
+                ],
+            ],
+        ])->assertStatus(400);
     }
 }

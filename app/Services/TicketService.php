@@ -882,16 +882,16 @@ class TicketService
     }
 
     /**
-     * Lưu tệp đính kèm của ticket vào public storage và tạo bản ghi TicketAttachment.
+     * Lưu tệp đính kèm của ticket vào private storage và tạo bản ghi TicketAttachment.
      */
     public function storeAttachment(Ticket $ticket, UploadedFile $file, int $uploadedByUserId): TicketAttachment
     {
-        $storedPath = Storage::disk('public')->putFile("tickets/{$ticket->TicketId}", $file);
+        $storedPath = Storage::disk('local')->putFile("tickets/{$ticket->TicketId}", $file);
 
         return TicketAttachment::create([
             'TicketId' => $ticket->TicketId,
             'FileName' => $file->getClientOriginalName(),
-            'FilePath' => '/storage/'.ltrim((string) $storedPath, '/'),
+            'FilePath' => 'private:'.ltrim((string) $storedPath, '/'),
             'ContentType' => $file->getMimeType() ?: ($file->getClientMimeType() ?: 'application/octet-stream'),
             'FileSize' => (int) ($file->getSize() ?: 0),
             'UploadedByUserId' => $uploadedByUserId,
@@ -901,13 +901,17 @@ class TicketService
     }
 
     /**
-     * Chuẩn hóa URL công khai cho tệp đính kèm của ticket.
+     * Chuẩn hóa URL truy cập tệp đính kèm của ticket (ưu tiên route xác thực cho tệp private).
      */
-    public function resolveAttachmentUrl(string $path): string
+    public function resolveAttachmentUrl(string $path, ?int $attachmentId = null): string
     {
         $trimmed = trim($path);
         if ($trimmed === '') {
             return '';
+        }
+
+        if (Str::startsWith($trimmed, 'private:') && $attachmentId !== null) {
+            return route('tickets.attachments.download', ['attachmentId' => $attachmentId]);
         }
 
         if (Str::startsWith($trimmed, ['http://', 'https://'])) {
@@ -950,7 +954,7 @@ class TicketService
         $attachments = $ticket->attachments
             ->map(function (TicketAttachment $attachment): array {
                 $path = trim((string) $attachment->FilePath);
-                $url = $this->resolveAttachmentUrl($path);
+                $url = $this->resolveAttachmentUrl($path, (int) $attachment->TicketAttachmentId);
                 $contentType = (string) ($attachment->ContentType ?? '');
 
                 return [
