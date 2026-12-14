@@ -153,4 +153,50 @@ class UtilityAndInvoiceTest extends TestCase
         $this->assertSame('PAID', $invoice->fresh()->Status);
         $this->assertSame('TRANSFER', $invoice->fresh()->PaymentType);
     }
+
+    public function test_lap_hoa_don_tu_tinh_tien_tu_bieu_phi_khong_tin_gia_tu_client(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        // Client cố tình gửi giá 1đ và tổng 1đ -> Server phải tự tính 100 * 3500 = 350000
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '04/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'TotalAmount' => 1,
+            'items' => [
+                [
+                    'fee_type_id' => $electric->FeeTypeId,
+                    'quantity' => 100,
+                    'unit_price' => 1,
+                    'amount' => 1,
+                ],
+            ],
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $invoice = Invoice::where('ApartmentId', $apt->ApartmentId)
+            ->where('BillingPeriod', '04/2026')
+            ->firstOrFail();
+
+        $this->assertEquals(350000, (float) $invoice->TotalAmount);
+    }
+
+    public function test_ky_thuat_vien_bi_chan_neu_gui_chi_so_moi_nho_hon_chi_so_cu(): void
+    {
+        $tech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        $this->actingAs($tech)->postJson('/tech/utilities', [
+            'readings' => [
+                [
+                    'apartment_id' => $apt->ApartmentId,
+                    'fee_type_id' => $electric->FeeTypeId,
+                    'previous_reading' => 200,
+                    'current_reading' => 100,
+                    'billing_period' => '05/2026',
+                ],
+            ],
+        ])->assertStatus(422);
+    }
 }

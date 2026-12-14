@@ -69,19 +69,20 @@ class AuthService
         $otp = (string) random_int(100000, 999999);
         $token = Str::random(40);
 
+        $expiresAt = now()->addMinutes(self::OTP_TTL_MINUTES);
+
         Cache::put(self::OTP_CACHE_PREFIX.$token, [
             'user_id' => $user->UserId,
             'channel' => $channel,
             'identifier' => $identifier,
             'otp_hash' => Hash::make($otp),
             'attempts' => 0,
-        ], now()->addMinutes(self::OTP_TTL_MINUTES));
+            'expires_at' => $expiresAt->timestamp,
+        ], $expiresAt);
 
         Log::info('GGMB Password Reset OTP generated', [
             'user_id' => $user->UserId,
             'channel' => $channel,
-            'target' => $identifier,
-            'otp' => $otp,
         ]);
 
         return [
@@ -134,7 +135,10 @@ class AuthService
 
         if (! Hash::check($otp, $record['otp_hash'])) {
             $record['attempts'] = ($record['attempts'] ?? 0) + 1;
-            Cache::put($cacheKey, $record, now()->addMinutes(self::OTP_TTL_MINUTES));
+            $expiresAt = isset($record['expires_at'])
+                ? \Carbon\Carbon::createFromTimestamp((int) $record['expires_at'])
+                : now()->addMinutes(self::OTP_TTL_MINUTES);
+            Cache::put($cacheKey, $record, $expiresAt);
 
             return [
                 'ok' => false,
@@ -145,6 +149,7 @@ class AuthService
         }
 
         $user = User::where('UserId', $record['user_id'])
+            ->where('Status', 'ACTIVE')
             ->where('IsDeleted', false)
             ->first();
 

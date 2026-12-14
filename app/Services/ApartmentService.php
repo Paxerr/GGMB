@@ -296,7 +296,7 @@ class ApartmentService
 
         if (in_array($targetStatus, ['SUSPENDED', 'INACTIVE'], true)) {
             $hasUnpaidInvoices = $apartment->invoices()
-                ->whereIn('Status', ['UNPAID', 'OVERDUE'])
+                ->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING'])
                 ->exists();
 
             if ($hasUnpaidInvoices) {

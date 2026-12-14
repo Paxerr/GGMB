@@ -61,6 +61,7 @@ class ResidentService
         if ($buildingId !== null) {
             $query->whereHas('apartmentResidents', function ($q) use ($buildingId): void {
                 $q->where('IsDeleted', false)
+                    ->where('Status', 'ACTIVE')
                     ->whereHas('apartment.floor', function ($fq) use ($buildingId): void {
                         $fq->where('BuildingId', $buildingId);
                     });
@@ -412,7 +413,9 @@ class ResidentService
             ->exists();
 
         if (! $stillOccupied) {
-            Apartment::where('ApartmentId', $apartmentId)->update(['Status' => 'VACANT']);
+            Apartment::where('ApartmentId', $apartmentId)
+                ->where('Status', 'OCCUPIED')
+                ->update(['Status' => 'VACANT']);
 
             if ($removeVehiclesWhenVacant) {
                 Vehicle::where('ApartmentId', $apartmentId)->delete();

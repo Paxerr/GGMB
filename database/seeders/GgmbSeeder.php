@@ -28,6 +28,9 @@ class GgmbSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new \RuntimeException('Không được phép chạy GgmbSeeder (truncate dữ liệu mẫu) trên môi trường production.');
+        }
         // Tắt kiểm tra khóa ngoại để làm sạch và gieo mầm dữ liệu
         Schema::disableForeignKeyConstraints();
 

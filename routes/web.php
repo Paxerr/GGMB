@@ -20,11 +20,11 @@ use Illuminate\Support\Facades\Route;
 // Tuyến đường công khai (Trang chủ Landing Page & Xác thực đăng nhập)
 Route::get('/', [LandingController::class, 'index'])->name('home');
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 Route::get('/forgot-password', [AuthController::class, 'showForgotPasswordForm'])->name('password.request');
-Route::post('/forgot-password/send-code', [AuthController::class, 'sendResetCode'])->name('password.send');
+Route::post('/forgot-password/send-code', [AuthController::class, 'sendResetCode'])->middleware('throttle:5,1')->name('password.send');
 Route::get('/forgot-password/reset', [AuthController::class, 'showResetPasswordForm'])->name('password.reset.form');
-Route::post('/forgot-password/reset', [AuthController::class, 'resetPassword'])->name('password.update');
+Route::post('/forgot-password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.update');
 
 // Tuyến đường yêu cầu đăng nhập
 Route::middleware(['auth'])->group(function (): void {
@@ -107,7 +107,6 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/tickets/{id}/assign', [TicketController::class, 'assign'])->name('tickets.assign');
         Route::post('/tickets/{id}/reply', [TicketController::class, 'reply'])->name('tickets.reply');
         Route::post('/tickets/{id}/verify', [TicketController::class, 'verify'])->name('tickets.verify');
-        Route::post('/tickets/{id}/reply', [TicketController::class, 'reply'])->name('tickets.reply');
         Route::post('/tickets/{id}/cancel', [TicketController::class, 'cancel'])->name('tickets.cancel');
 
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -131,7 +130,7 @@ Route::middleware(['auth'])->group(function (): void {
     });
 
     // Cổng cư dân (Resident Portal)
-    Route::prefix('portal')->name('portal.')->middleware(['role:RESIDENT,MANAGER'])->group(function (): void {
+    Route::prefix('portal')->name('portal.')->middleware(['role:RESIDENT'])->group(function (): void {
         Route::get('/', [ResidentPortalController::class, 'dashboard'])->name('dashboard');
         Route::get('/invoices', [ResidentPortalController::class, 'invoices'])->name('invoices');
         Route::post('/invoices/{id}/confirm-payment', [ResidentPortalController::class, 'confirmInvoicePayment'])->name('invoices.confirm-payment');
@@ -149,7 +148,7 @@ Route::middleware(['auth'])->group(function (): void {
     });
 
     // Cổng kỹ thuật (Technician Portal)
-    Route::prefix('tech')->name('tech.')->middleware(['role:TECHNICIAN,MANAGER'])->group(function (): void {
+    Route::prefix('tech')->name('tech.')->middleware(['role:TECHNICIAN'])->group(function (): void {
         Route::get('/', [TechPortalController::class, 'tasks'])->name('dashboard');
         Route::get('/tasks', [TechPortalController::class, 'tasks'])->name('tasks');
         Route::get('/tasks/{id}', [TechPortalController::class, 'taskShow'])->name('tasks.show');

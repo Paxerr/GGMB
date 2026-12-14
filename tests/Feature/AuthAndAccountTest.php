@@ -106,4 +106,12 @@ class AuthAndAccountTest extends TestCase
 
         $this->assertSame('TECHNICIAN', $staff->fresh()->Role);
     }
+
+    public function test_quan_ly_khong_duoc_gia_danh_vao_cong_cu_dan_hoac_ky_thuat(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+
+        $this->actingAs($manager)->get('/portal')->assertStatus(403);
+        $this->actingAs($manager)->get('/tech/tasks')->assertStatus(403);
+    }
 }

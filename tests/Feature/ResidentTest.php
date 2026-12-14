@@ -131,5 +131,17 @@ class ResidentTest extends TestCase
         $this->assertSame('OCCUPIED', $apt1->fresh()->Status);
         $this->assertSame('OCCUPIED', $apt2->fresh()->Status);
     }
+
+    public function test_tao_cu_dan_thieu_mat_khau_bi_chan_422(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt1] = $this->seedTwoApartments();
+
+        $this->actingAs($manager)->postJson('/residents', [
+            'UserName' => 'no_pass_res',
+            'FullName' => 'Cư Dân Thiếu Pass',
+            'apartment_id' => (string) $apt1->ApartmentId,
+        ])->assertStatus(422)->assertJsonValidationErrors(['Password']);
+    }
 }
 

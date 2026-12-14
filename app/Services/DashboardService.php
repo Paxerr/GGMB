@@ -61,7 +61,7 @@ class DashboardService
             $cancelledTickets = Ticket::where('IsDeleted', false)->where('Status', 'CANCELLED')->count();
             $pendingTickets = Ticket::where('IsDeleted', false)->whereNotIn('Status', ['RESOLVED', 'CLOSED', 'CANCELLED'])->count();
 
-            $debtQuery = Invoice::whereIn('Status', ['UNPAID', 'OVERDUE']);
+            $debtQuery = Invoice::whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING']);
             $debtCount = $debtQuery->count();
             $debtTotal = (float) $debtQuery->sum('TotalAmount');
 

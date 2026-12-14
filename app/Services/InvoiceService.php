@@ -106,17 +106,23 @@ class InvoiceService
             ->toArray();
 
         $vehicleCountsByApt = Vehicle::where('IsDeleted', false)
-            ->selectRaw('ApartmentId, COUNT(*) as cnt')
-            ->groupBy('ApartmentId')
-            ->pluck('cnt', 'ApartmentId')
-            ->toArray();
+            ->get(['ApartmentId', 'VehicleType'])
+            ->groupBy('ApartmentId');
 
-        $apartmentBillingData = $apartments->mapWithKeys(fn (Apartment $apt): array => [
-            $apt->ApartmentId => [
-                'area' => (float) ($apt->Area ?? 0),
-                'vehicles' => (int) ($vehicleCountsByApt[$apt->ApartmentId] ?? 0),
-            ],
-        ])->toArray();
+        $apartmentBillingData = $apartments->mapWithKeys(function (Apartment $apt) use ($vehicleCountsByApt): array {
+            $aptVehicles = $vehicleCountsByApt->get($apt->ApartmentId, collect());
+            $carCount = $aptVehicles->filter(fn ($v) => str_contains(strtoupper((string) $v->VehicleType), 'CAR') || str_contains(mb_strtolower((string) $v->VehicleType), 'ô tô'))->count();
+            $motoCount = $aptVehicles->count() - $carCount;
+
+            return [
+                $apt->ApartmentId => [
+                    'area' => (float) ($apt->Area ?? 0),
+                    'vehicles' => $aptVehicles->count(),
+                    'vehicles_moto' => $motoCount,
+                    'vehicles_car' => $carCount,
+                ],
+            ];
+        })->toArray();
 
         $meterReadingsByAptPeriod = [];
         $allReadings = MeterReading::with('feeType:FeeTypeId,Code')
@@ -152,13 +158,28 @@ class InvoiceService
             'water' => $this->resolveCurrentUnitPrice(['WATER'], 18000),
             'management' => $this->resolveCurrentUnitPrice(['MANAGEMENT', 'MGMT'], 12000),
             'parking' => $this->resolveCurrentUnitPrice(['PARKING_MOTO', 'PARKING', 'MOTORBIKE'], 100000),
+            'parking_car' => $this->resolveCurrentUnitPrice(['PARKING_CAR'], 1200000),
             'internet' => $this->resolveCurrentUnitPrice(['INTERNET'], 200000),
+        ];
+
+        $resolveFeeTypeId = function (array $codes): ?int {
+            return FeeType::whereIn('Code', $codes)->where('IsActive', true)->value('FeeTypeId');
+        };
+
+        $feeTypeIds = [
+            'electric' => $resolveFeeTypeId(['ELECTRIC', 'ELEC']) ?? 1,
+            'water' => $resolveFeeTypeId(['WATER']) ?? 2,
+            'management' => $resolveFeeTypeId(['MANAGEMENT', 'MGMT']) ?? 3,
+            'parking' => $resolveFeeTypeId(['PARKING_MOTO', 'PARKING', 'MOTORBIKE']) ?? 4,
+            'parking_car' => $resolveFeeTypeId(['PARKING_CAR']) ?? 5,
+            'internet' => $resolveFeeTypeId(['INTERNET']) ?? 6,
         ];
 
         return [
             'invoices' => $invoices,
             'periods' => $periods,
             'unitPrices' => $unitPrices,
+            'feeTypeIds' => $feeTypeIds,
             'apartments' => $apartments,
             'existingPeriodsByApt' => $existingPeriodsByApt,
             'apartmentBillingData' => $apartmentBillingData,
@@ -233,22 +254,55 @@ class InvoiceService
             throw new BusinessException("Căn hộ này đã có hóa đơn cho kỳ {$dto->billingPeriod}.");
         }
 
+        if (empty($dto->items)) {
+            throw new BusinessException('Vui lòng chọn ít nhất một khoản phí để lập hóa đơn.');
+        }
+
         $createdInvoice = DB::transaction(function () use ($dto): Invoice {
-            $invoice = Invoice::create($dto->toModelArray());
+            $serverTotal = 0.0;
+            $resolvedItems = [];
 
             foreach ($dto->items as $item) {
-                $feeRateId = FeeRate::where('FeeTypeId', $item['fee_type_id'])
+                $feeType = FeeType::where('FeeTypeId', $item['fee_type_id'])
+                    ->where('IsActive', true)
+                    ->first();
+
+                if (! $feeType) {
+                    throw new BusinessException("Loại phí #{$item['fee_type_id']} không tồn tại hoặc đã ngừng áp dụng.");
+                }
+
+                $rate = FeeRate::where('FeeTypeId', $feeType->FeeTypeId)
                     ->orderByDesc('EffectiveFrom')
                     ->orderByDesc('FeeRateId')
-                    ->value('FeeRateId');
+                    ->first();
 
+                if (! $rate) {
+                    throw new BusinessException("Loại phí {$feeType->Name} chưa có đơn giá hiệu lực.");
+                }
+
+                $qty = max(0, (float) $item['quantity']);
+                $unitPrice = (float) $rate->UnitPrice;
+                $amount = round($qty * $unitPrice);
+                $serverTotal += $amount;
+
+                $resolvedItems[] = [
+                    'FeeTypeId' => $feeType->FeeTypeId,
+                    'FeeRateId' => $rate->FeeRateId,
+                    'Quantity' => $qty,
+                    'UnitPrice' => $unitPrice,
+                    'Amount' => $amount,
+                ];
+            }
+
+            $invoiceData = $dto->toModelArray();
+            $invoiceData['TotalAmount'] = $serverTotal;
+
+            $invoice = Invoice::create($invoiceData);
+
+            foreach ($resolvedItems as $resolved) {
                 InvoiceItem::create([
                     'InvoiceId' => $invoice->InvoiceId,
-                    'FeeTypeId' => $item['fee_type_id'],
-                    'FeeRateId' => $feeRateId,
-                    'Quantity' => $item['quantity'],
-                    'UnitPrice' => $item['unit_price'],
-                    'Amount' => $item['amount'],
+                    ...$resolved,
                 ]);
             }
 

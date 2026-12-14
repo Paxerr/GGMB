@@ -43,7 +43,7 @@ class StoreResidentRequest extends FormRequest
             'EndDate' => ['nullable', 'date', 'after_or_equal:StartDate'],
             'Status' => ['nullable', 'string', 'in:ACTIVE,INACTIVE'],
             'UserName' => ['nullable', 'string', 'max:50', 'alpha_dash', 'unique:User,UserName'],
-            'Password' => ['nullable', 'string', 'min:6'],
+            'Password' => ['required', 'string', 'min:6'],
         ];
     }
 
@@ -54,6 +54,8 @@ class StoreResidentRequest extends FormRequest
     {
         return [
             'FullName.required' => 'Vui lòng nhập họ tên cư dân.',
+            'Password.required' => 'Vui lòng nhập mật khẩu khởi tạo cho cư dân.',
+            'Password.min' => 'Mật khẩu phải có ít nhất 6 ký tự.',
             'ApartmentId.exists' => 'Căn hộ đã chọn không tồn tại.',
             'Email.email' => 'Địa chỉ email không đúng định dạng.',
             'EndDate.after_or_equal' => 'Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.',

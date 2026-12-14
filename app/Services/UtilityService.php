@@ -16,13 +16,16 @@ class UtilityService
      */
     public function ensurePeriodNotPaid(int $apartmentId, string $billingPeriod): void
     {
-        $paidExists = Invoice::where('ApartmentId', $apartmentId)
+        $lockedInvoice = Invoice::where('ApartmentId', $apartmentId)
             ->where('BillingPeriod', $billingPeriod)
-            ->where('Status', 'PAID')
-            ->exists();
+            ->whereIn('Status', ['PAID', 'RECONCILING'])
+            ->first();
 
-        if ($paidExists) {
-            throw new BusinessException("Không thể cập nhật chỉ số kỳ {$billingPeriod} vì hóa đơn của căn hộ này đã thanh toán.");
+        if ($lockedInvoice) {
+            $reason = $lockedInvoice->Status === 'PAID'
+                ? 'đã thanh toán'
+                : 'đang chờ đối soát thanh toán';
+            throw new BusinessException("Không thể cập nhật chỉ số kỳ {$billingPeriod} vì hóa đơn của căn hộ này {$reason}.");
         }
     }
 
@@ -33,7 +36,7 @@ class UtilityService
     {
         $invoice = Invoice::where('ApartmentId', $reading->ApartmentId)
             ->where('BillingPeriod', $reading->BillingPeriod)
-            ->whereNotIn('Status', ['PAID', 'CANCELLED'])
+            ->whereNotIn('Status', ['PAID', 'CANCELLED', 'RECONCILING'])
             ->first();
 
         if (! $invoice) {

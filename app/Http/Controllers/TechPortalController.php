@@ -24,19 +24,18 @@ use Illuminate\View\View;
 class TechPortalController extends Controller
 {
     /**
-     * Lấy thông tin tài khoản kỹ thuật viên hiện tại.
+     * Lấy thông tin tài khoản kỹ thuật viên hiện tại (chặn nếu không phải tài khoản TECHNICIAN).
      */
     protected function getCurrentTech(): User
     {
         /** @var User|null $user */
         $user = auth()->user();
 
-        if ($user && $user->Role === 'TECHNICIAN') {
-            return $user;
+        if (! $user || $user->Role !== 'TECHNICIAN') {
+            abort(403, 'Chỉ tài khoản Kỹ thuật viên mới có quyền truy cập Cổng kỹ thuật.');
         }
 
-        return User::where('Role', 'TECHNICIAN')->where('IsDeleted', false)->first()
-            ?? User::firstOrFail();
+        return $user;
     }
 
     /**
