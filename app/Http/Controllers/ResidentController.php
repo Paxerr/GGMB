@@ -95,9 +95,17 @@ class ResidentController extends Controller
             ->firstOrFail();
 
         $dto = ResidentDTO::fromUpdateRequest($request);
-        $selectedAptIds = $this->residentService->parseApartmentIds((string) ($request->input('ApartmentId') ?? ''));
+        $hasApartmentInput = $request->has('ApartmentId')
+            || $request->has('apartment_id')
+            || $request->has('apartment_ids');
+        $rawAptInput = $request->input('apartment_ids')
+            ?? $request->input('ApartmentId')
+            ?? $request->input('apartment_id');
+        $selectedAptIds = is_array($rawAptInput)
+            ? collect($rawAptInput)->map(fn ($v): int => (int) $v)->filter(fn (int $v): bool => $v > 0)->unique()->values()->all()
+            : $this->residentService->parseApartmentIds((string) ($rawAptInput ?? ''));
 
-        $this->residentService->updateResident($resident, $dto, $selectedAptIds);
+        $this->residentService->updateResident($resident, $dto, $selectedAptIds, $hasApartmentInput);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([

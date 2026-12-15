@@ -14,17 +14,22 @@ class UpdateResidentRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $merged = [
             'FullName' => $this->input('FullName') ?? $this->input('full_name'),
             'CitizenId' => $this->input('CitizenId') ?? $this->input('citizen_id'),
             'Phone' => $this->input('Phone') ?? $this->input('phone'),
             'Email' => $this->input('Email') ?? $this->input('email'),
-            'ApartmentId' => $this->input('ApartmentId') ?? $this->input('apartment_id'),
             'StartDate' => $this->input('StartDate') ?? $this->input('start_date'),
             'EndDate' => $this->input('EndDate') ?? $this->input('end_date'),
             'Status' => $this->input('Status') ?? $this->input('status'),
             'Password' => $this->input('Password') ?? $this->input('password'),
-        ]);
+        ];
+
+        if ($this->exists('ApartmentId') || $this->exists('apartment_id')) {
+            $merged['ApartmentId'] = $this->input('ApartmentId') ?? $this->input('apartment_id');
+        }
+
+        $this->merge($merged);
     }
 
     /**

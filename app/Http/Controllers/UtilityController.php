@@ -47,7 +47,7 @@ class UtilityController extends Controller
 
         // Lọc theo Kỳ ghi
         if ($request->filled('period')) {
-            $query->where('BillingPeriod', trim((string) $request->input('period')));
+            $query->whereIn('BillingPeriod', BillingPeriod::variants((string) $request->input('period')));
         }
 
         $paginated = $query
@@ -87,6 +87,7 @@ class UtilityController extends Controller
             ->select('BillingPeriod')
             ->distinct()
             ->pluck('BillingPeriod')
+            ->map(fn (string $period): string => BillingPeriod::normalize($period))
             ->push(now()->format('m/Y'))
             ->filter()
             ->unique()
@@ -158,11 +159,11 @@ class UtilityController extends Controller
     {
         $aptId = (int) $request->validated('ApartmentId');
         $feeTypeId = (int) $request->validated('FeeTypeId');
-        $period = (string) $request->validated('BillingPeriod');
+        $period = BillingPeriod::normalize((string) $request->validated('BillingPeriod'));
 
         $exists = MeterReading::where('ApartmentId', $aptId)
             ->where('FeeTypeId', $feeTypeId)
-            ->where('BillingPeriod', $period)
+            ->whereIn('BillingPeriod', BillingPeriod::variants($period))
             ->exists();
 
         if ($exists) {

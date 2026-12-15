@@ -221,7 +221,7 @@ class TechPortalController extends Controller
 
         $previousPeriod = now()->subMonth()->format('m/Y');
         $currentPeriod = $request->filled('period')
-            ? trim((string) $request->query('period'))
+            ? BillingPeriod::normalize((string) $request->query('period'))
             : now()->format('m/Y');
 
         $apartmentsQuery = Apartment::where('IsDeleted', false)
@@ -251,11 +251,14 @@ class TechPortalController extends Controller
                 return ['prev' => $fallback, 'curr' => null, 'usage' => 0, 'recorded' => false];
             }
 
-            $targetSortKey = BillingPeriod::toSortKey($period);
+            $normalizedPeriod = BillingPeriod::normalize($period);
+            $targetSortKey = BillingPeriod::toSortKey($normalizedPeriod);
             $byFee = $readings->where('FeeTypeId', $feeId)
                 ->sortByDesc(fn (MeterReading $mr): int => BillingPeriod::toSortKey((string) $mr->BillingPeriod) * 1000000 + (int) $mr->MeterReadingId);
 
-            $currentPeriodReading = $byFee->firstWhere('BillingPeriod', $period);
+            $currentPeriodReading = $byFee->first(
+                fn (MeterReading $mr): bool => BillingPeriod::normalize((string) $mr->BillingPeriod) === $normalizedPeriod
+            );
             $previousReadingRecord = $byFee->first(
                 fn (MeterReading $mr): bool => BillingPeriod::toSortKey((string) $mr->BillingPeriod) < $targetSortKey
             );
@@ -343,7 +346,8 @@ class TechPortalController extends Controller
 
                 $existingReading = MeterReading::where('ApartmentId', $r['apartment_id'])
                     ->where('FeeTypeId', $r['fee_type_id'])
-                    ->where('BillingPeriod', $normalizedPeriod)
+                    ->whereIn('BillingPeriod', BillingPeriod::variants($normalizedPeriod))
+                    ->orderByDesc('MeterReadingId')
                     ->first();
 
                 if ($existingReading) {

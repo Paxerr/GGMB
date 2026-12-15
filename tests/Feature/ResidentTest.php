@@ -190,4 +190,42 @@ class ResidentTest extends TestCase
         $this->assertTrue((bool) $veh2->fresh()->IsDeleted);
         $this->assertSame('LOCKED', $resident->fresh()->Status);
     }
+
+    public function test_bo_chon_toan_bo_can_ho_khi_sua_cu_dan_ngung_cu_tru_va_dong_bo_xe(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt1, $apt2] = $this->seedTwoApartments();
+        $resident = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+
+        $res1 = ApartmentResident::create([
+            'UserId' => $resident->UserId,
+            'ApartmentId' => $apt1->ApartmentId,
+            'StartDate' => now()->toDateString(),
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+        $apt1->update(['Status' => 'OCCUPIED']);
+
+        $veh1 = Vehicle::create(['ApartmentId' => $apt1->ApartmentId, 'LicensePlate' => '29A1-55555', 'VehicleType' => 'MOTORBIKE', 'IsDeleted' => false]);
+
+        // Gửi PUT không truyền apartment_id -> giữ nguyên căn hộ đang ở
+        $this->actingAs($manager)->putJson("/residents/{$resident->UserId}", [
+            'FullName' => 'Nguyễn Văn Giữ Nguyên',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertSame('ACTIVE', $res1->fresh()->Status);
+        $this->assertSame('OCCUPIED', $apt1->fresh()->Status);
+
+        // Chủ động gửi apartment_id rỗng -> ngừng toàn bộ liên kết ACTIVE, giữ lịch sử (IsDeleted=false), căn hộ VACANT, xe soft-delete
+        $this->actingAs($manager)->putJson("/residents/{$resident->UserId}", [
+            'FullName' => 'Nguyễn Văn Rời Hết',
+            'apartment_id' => '',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertSame('INACTIVE', $res1->fresh()->Status);
+        $this->assertFalse((bool) $res1->fresh()->IsDeleted);
+        $this->assertSame('VACANT', $apt1->fresh()->Status);
+        $this->assertTrue((bool) $veh1->fresh()->IsDeleted);
+        $this->assertSame('INACTIVE', $resident->fresh()->Status);
+    }
 }

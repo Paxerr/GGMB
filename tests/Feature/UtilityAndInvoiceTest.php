@@ -588,4 +588,44 @@ class UtilityAndInvoiceTest extends TestCase
         $invoice = Invoice::where('ApartmentId', $apt->ApartmentId)->where('BillingPeriod', $prevPeriod)->firstOrFail();
         $this->assertEquals(230000.0, (float) $invoice->TotalAmount);
     }
+
+    public function test_chuan_hoa_billing_period_01_2026_va_2026_01_duoc_coi_la_cung_ky(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        // Dữ liệu cũ trong DB lưu dưới dạng YYYY-MM ('2026-01')
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '2026-01',
+            'PreviousReading' => 0,
+            'CurrentReading' => 40,
+            'Consumption' => 40,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+
+        // Lập hóa đơn với '2026-01' -> chuẩn hóa lưu thành '01/2026' và tìm đúng MeterReading cũ
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '2026-01',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'items' => [['selected' => '1', 'fee_type_id' => $electric->FeeTypeId, 'quantity' => 1]],
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('Invoice', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '01/2026',
+            'TotalAmount' => 140000,
+        ]);
+
+        // Tạo tiếp hóa đơn với '01/2026' -> bị chặn trùng kỳ (coi là cùng kỳ với 2026-01)
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '01/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'items' => [['selected' => '1', 'fee_type_id' => $electric->FeeTypeId, 'quantity' => 1]],
+        ])->assertStatus(400);
+    }
 }

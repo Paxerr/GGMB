@@ -4,6 +4,7 @@ namespace App\DTOs;
 
 use App\Http\Requests\Utility\CorrectMeterReadingRequest;
 use App\Http\Requests\Utility\StoreFirstTimeReadingRequest;
+use App\Support\BillingPeriod;
 
 readonly class MeterReadingDTO
 {
@@ -27,7 +28,7 @@ readonly class MeterReadingDTO
             apartmentId: (int) $request->validated('ApartmentId'),
             feeTypeId: (int) $request->validated('FeeTypeId'),
             recordedByUserId: $userId,
-            billingPeriod: (string) $request->validated('BillingPeriod'),
+            billingPeriod: BillingPeriod::normalize((string) $request->validated('BillingPeriod')),
             previousReading: $prev,
             currentReading: $curr,
             consumption: $consumption,
@@ -44,7 +45,7 @@ readonly class MeterReadingDTO
             apartmentId: $aptId,
             feeTypeId: $feeTypeId,
             recordedByUserId: $userId,
-            billingPeriod: $period,
+            billingPeriod: BillingPeriod::normalize($period),
             previousReading: $prev,
             currentReading: $curr,
             consumption: $consumption,

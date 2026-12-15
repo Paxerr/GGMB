@@ -20,7 +20,8 @@ class StoreTechUtilityRequest extends FormRequest
         if ($this->has('meters') && is_array($this->input('meters')) && ! $this->has('readings')) {
             $readings = [];
             $feeTypeId = (int) ($this->input('fee_type_id') ?? 0);
-            $period = (string) ($this->input('billing_period') ?? now()->format('m/Y'));
+            $rawPeriod = (string) ($this->input('billing_period') ?? now()->format('m/Y'));
+            $period = BillingPeriod::isValid($rawPeriod) ? BillingPeriod::normalize($rawPeriod) : $rawPeriod;
             $prevMeters = (array) $this->input('prev_meters', []);
 
             foreach ($this->input('meters') as $aptId => $curr) {

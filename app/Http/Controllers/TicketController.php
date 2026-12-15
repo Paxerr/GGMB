@@ -233,8 +233,8 @@ class TicketController extends Controller
     {
         /** @var User|null $user */
         $user = $request->user();
-        if (! $user) {
-            abort(401);
+        if (! $user || $user->IsDeleted || strtoupper((string) $user->Status) !== 'ACTIVE') {
+            abort(403, 'Tài khoản không còn hoạt động.');
         }
 
         $attachment = TicketAttachment::with('ticket.assignment')
@@ -248,14 +248,23 @@ class TicketController extends Controller
 
         $role = strtoupper((string) $user->Role);
         $isStaff = in_array($role, ['MANAGER', 'SUPPORT', 'ADMIN'], true);
-        $isAssignedTech = $role === 'TECHNICIAN' && (int) ($ticket->assignment?->AssignedToUserId ?? 0) === (int) $user->UserId;
-        $isResidentOwner = $role === 'RESIDENT' && (
-            (int) $ticket->CreatedByUserId === (int) $user->UserId
-            || ($ticket->ApartmentId && ApartmentResident::where('UserId', $user->UserId)
-                ->where('ApartmentId', $ticket->ApartmentId)
-                ->where('Status', 'ACTIVE')
-                ->exists())
-        );
+        $isAssignedTech = $role === 'TECHNICIAN'
+            && $ticket->assignment
+            && ! $ticket->assignment->IsDeleted
+            && (int) $ticket->assignment->AssignedToUserId === (int) $user->UserId;
+
+        $isResidentOwner = false;
+        if ($role === 'RESIDENT') {
+            if ($ticket->ApartmentId) {
+                $isResidentOwner = ApartmentResident::where('UserId', $user->UserId)
+                    ->where('ApartmentId', $ticket->ApartmentId)
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->exists();
+            } else {
+                $isResidentOwner = (int) $ticket->CreatedByUserId === (int) $user->UserId;
+            }
+        }
 
         if (! $isStaff && ! $isAssignedTech && ! $isResidentOwner) {
             abort(403, 'Bạn không có quyền truy cập tệp đính kèm này.');
