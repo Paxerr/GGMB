@@ -284,7 +284,21 @@ class ResidentService
                 }
 
                 foreach ($selectedCollection as $aptId) {
-                    if (! $currentIds->contains($aptId)) {
+                    $existing = ApartmentResident::where('UserId', $resident->UserId)
+                        ->where('ApartmentId', $aptId)
+                        ->where('IsDeleted', false)
+                        ->orderByDesc('ApartmentResidentId')
+                        ->first();
+
+                    if ($existing) {
+                        if ($existing->Status !== 'ACTIVE') {
+                            $existing->update([
+                                'Status' => 'ACTIVE',
+                                'StartDate' => $dto->startDate ?? $existing->StartDate ?? now()->toDateString(),
+                                'EndDate' => null,
+                            ]);
+                        }
+                    } else {
                         ApartmentResident::create([
                             'ApartmentId' => $aptId,
                             'UserId' => $resident->UserId,
@@ -293,11 +307,11 @@ class ResidentService
                             'Status' => 'ACTIVE',
                             'IsDeleted' => false,
                         ]);
-
-                        Apartment::where('ApartmentId', $aptId)->update([
-                            'Status' => 'OCCUPIED',
-                        ]);
                     }
+
+                    Apartment::where('ApartmentId', $aptId)->update([
+                        'Status' => 'OCCUPIED',
+                    ]);
                 }
 
                 $hasRemainingActive = ApartmentResident::where('UserId', $resident->UserId)

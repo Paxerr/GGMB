@@ -228,4 +228,52 @@ class ResidentTest extends TestCase
         $this->assertTrue((bool) $veh1->fresh()->IsDeleted);
         $this->assertSame('INACTIVE', $resident->fresh()->Status);
     }
+
+    public function test_validate_apartment_id_va_khong_tao_trung_ban_ghi_khi_cu_dan_quay_lai_can_ho_cu(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt1, $apt2] = $this->seedTwoApartments();
+        $apt2->update(['Status' => 'SUSPENDED']);
+
+        $resident = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+
+        // Gửi ApartmentId không hợp lệ / không tồn tại / SUSPENDED -> bị chặn 422, không lỗi SQL
+        $this->actingAs($manager)->putJson("/residents/{$resident->UserId}", [
+            'FullName' => 'Cư Dân Test',
+            'apartment_id' => 'abc',
+        ])->assertStatus(422)->assertJsonValidationErrors(['ApartmentId']);
+
+        $this->actingAs($manager)->putJson("/residents/{$resident->UserId}", [
+            'FullName' => 'Cư Dân Test',
+            'apartment_id' => '999999',
+        ])->assertStatus(422)->assertJsonValidationErrors(['ApartmentId']);
+
+        $this->actingAs($manager)->putJson("/residents/{$resident->UserId}", [
+            'FullName' => 'Cư Dân Test',
+            'apartment_id' => (string) $apt2->ApartmentId,
+        ])->assertStatus(422)->assertJsonValidationErrors(['ApartmentId']);
+
+        // Gắn căn hộ 1 lần đầu
+        $this->actingAs($manager)->putJson("/residents/{$resident->UserId}", [
+            'FullName' => 'Cư Dân Test',
+            'apartment_id' => (string) $apt1->ApartmentId,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        // Rời căn hộ 1
+        $this->actingAs($manager)->putJson("/residents/{$resident->UserId}", [
+            'FullName' => 'Cư Dân Test',
+            'apartment_id' => '',
+        ])->assertStatus(200);
+
+        // Khóa tài khoản rồi cho quay lại căn hộ 1 -> tái kích hoạt đúng bản ghi cũ (không tạo trùng), tài khoản vẫn LOCKED
+        $resident->update(['Status' => 'LOCKED']);
+        $this->actingAs($manager)->putJson("/residents/{$resident->UserId}", [
+            'FullName' => 'Cư Dân Test',
+            'apartment_id' => (string) $apt1->ApartmentId,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertSame(1, ApartmentResident::where('UserId', $resident->UserId)->where('ApartmentId', $apt1->ApartmentId)->count());
+        $this->assertSame('ACTIVE', ApartmentResident::where('UserId', $resident->UserId)->where('ApartmentId', $apt1->ApartmentId)->value('Status'));
+        $this->assertSame('LOCKED', $resident->fresh()->Status);
+    }
 }
