@@ -8,7 +8,7 @@
 <span class="sr-only">GGMB</span>
 <div class="space-y-6 pb-12">
 
-    <!-- Tiêu đề & Nút tạo phiếu -->
+    <!-- Tiêu đề -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-[26px] leading-[34px] font-bold text-[#111827] tracking-tight">
@@ -17,15 +17,6 @@
             <p class="mt-1 text-[13.5px] text-[#6B7280]">
                 Tiếp nhận phản ánh, sự cố và yêu cầu hỗ trợ; phân công và theo dõi kết quả xử lý.
             </p>
-        </div>
-        <div class="shrink-0">
-            <button
-                type="button"
-                onclick="openCreateTicketModal()"
-                class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold rounded-[10px] shadow-xs transition-all cursor-pointer"
-            >
-                <span>＋</span> Tạo phiếu
-            </button>
         </div>
     </div>
 
