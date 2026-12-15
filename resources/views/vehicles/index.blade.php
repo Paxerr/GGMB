@@ -67,7 +67,6 @@
                     <select
                         id="typeSelect"
                         name="vehicle_type"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả loại xe</option>
@@ -87,7 +86,6 @@
                     <select
                         id="apartmentIdSelect"
                         name="apartment_id"
-                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả căn hộ</option>
@@ -420,6 +418,10 @@
             const hidden = document.getElementById(inst.hiddenId);
             if (!menu || !trigger || !hidden) return;
 
+            if (menu.parentElement !== document.body) {
+                document.body.appendChild(menu);
+            }
+
             menu.innerHTML = '';
             const entries = Object.entries(window.vehicleTypesCatalog || {});
             const currentVal = hidden.value;
@@ -587,17 +589,17 @@
         document.addEventListener('DOMContentLoaded', () => {
             registerDropdown('veh_type_btn', 'veh_type', 'veh_type_text');
             registerDropdown('edit_vehicle_type_btn', 'edit_vehicle_type', 'edit_vehicle_type_text');
-
-            const plateInput = document.getElementById('plateInput');
-            const filterForm = document.getElementById('vehicleFilterForm');
-            let plateTimer = null;
-            if (plateInput && filterForm) {
-                plateInput.addEventListener('input', () => {
-                    clearTimeout(plateTimer);
-                    plateTimer = setTimeout(() => filterForm.submit(), 350);
-                });
-            }
         });
+
+        window.addEventListener('scroll', (e) => {
+            if (!activeInstance) return;
+            const menu = document.getElementById('vehicleTypeDropdownMenu');
+            if (menu && e.target === menu) return;
+            const trigger = document.getElementById(activeInstance.triggerId);
+            if (menu && trigger && !menu.classList.contains('hidden')) {
+                positionMenu(menu, trigger);
+            }
+        }, true);
 
         document.addEventListener('click', (e) => {
             if (!activeInstance) return;

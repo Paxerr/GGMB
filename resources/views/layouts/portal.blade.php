@@ -578,19 +578,28 @@
                 toast.classList.add('bg-white/95', 'border-[#B8D5C7]', 'text-[#0E4D3C]');
             }
 
-            toast.innerHTML = `
-                <div class="flex items-center gap-2.5 min-w-0">
-                    ${iconSvg}
-                    <span class="leading-snug">${message}</span>
-                </div>
-                <button type="button" class="text-gray-400 hover:text-gray-700 cursor-pointer font-bold text-base leading-none p-0.5 rounded transition-colors" aria-label="Đóng">&times;</button>
-            `;
+            const contentWrap = document.createElement('div');
+            contentWrap.className = 'flex items-center gap-2.5 min-w-0';
+            contentWrap.innerHTML = iconSvg;
 
-            toast.querySelector('button').addEventListener('click', () => {
+            const msgSpan = document.createElement('span');
+            msgSpan.className = 'leading-snug';
+            msgSpan.textContent = String(message ?? '');
+            contentWrap.appendChild(msgSpan);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'text-gray-400 hover:text-gray-700 cursor-pointer font-bold text-base leading-none p-0.5 rounded transition-colors';
+            closeBtn.setAttribute('aria-label', 'Đóng');
+            closeBtn.textContent = '×';
+            closeBtn.addEventListener('click', () => {
                 toast.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
                 toast.classList.add('opacity-0', 'translate-y-4', 'scale-95');
                 setTimeout(() => toast.remove(), 250);
             });
+
+            toast.appendChild(contentWrap);
+            toast.appendChild(closeBtn);
 
             container.appendChild(toast);
 
