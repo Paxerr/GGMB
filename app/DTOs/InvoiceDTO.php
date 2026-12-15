@@ -14,7 +14,7 @@ readonly class InvoiceDTO
         public string $billingPeriod,
         public float $totalAmount,
         public string $dueDate,
-        public string $status = 'PENDING',
+        public string $status = 'UNPAID',
         public ?int $createdByUserId = null,
         public array $items = [],
     ) {}
@@ -23,35 +23,28 @@ readonly class InvoiceDTO
     {
         $rawItems = (array) $request->validated('items', []);
         $items = [];
-        $total = 0.0;
 
         foreach ($rawItems as $item) {
-            if (isset($item['selected']) && (! $item['selected'] || $item['selected'] === '0')) {
+            $selected = $item['selected'] ?? null;
+            if (! in_array($selected, ['1', 1, true, 'true', 'on'], true)) {
                 continue;
             }
-            $qty = (float) ($item['quantity'] ?? $item['qty'] ?? 1);
-            $price = (float) ($item['unit_price'] ?? $item['price'] ?? 0);
-            $amount = (float) ($item['amount'] ?? ($qty * $price));
-            $total += $amount;
+            $qty = max(0, (float) ($item['quantity'] ?? $item['qty'] ?? 1));
 
             $items[] = [
                 'fee_type_id' => (int) ($item['fee_type_id'] ?? 1),
                 'quantity' => $qty,
-                'unit_price' => $price,
-                'amount' => $amount,
+                'unit_price' => 0.0,
+                'amount' => 0.0,
             ];
-        }
-
-        if ($request->filled('total_amount')) {
-            $total = (float) $request->validated('total_amount');
         }
 
         return new self(
             apartmentId: (int) $request->validated('ApartmentId'),
             billingPeriod: (string) $request->validated('BillingPeriod'),
-            totalAmount: $total,
+            totalAmount: 0.0,
             dueDate: (string) $request->validated('DueDate'),
-            status: 'PENDING',
+            status: 'UNPAID',
             createdByUserId: $userId,
             items: $items,
         );

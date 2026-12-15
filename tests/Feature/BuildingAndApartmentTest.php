@@ -14,7 +14,7 @@ class BuildingAndApartmentTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_manager_can_create_building_and_floor(): void
+    public function test_quan_ly_tao_toa_nha_va_tang_thanh_cong(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
 
@@ -36,7 +36,7 @@ class BuildingAndApartmentTest extends TestCase
         ]);
     }
 
-    public function test_manager_can_create_apartment_and_show_only_active_residents(): void
+    public function test_tao_can_ho_va_chi_hien_thi_cu_dan_dang_o(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         $building = Building::create(['BuildingName' => 'Tòa A', 'Address' => 'Hà Nội', 'IsDeleted' => false]);

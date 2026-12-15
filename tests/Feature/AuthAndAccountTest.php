@@ -5,20 +5,21 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class AuthAndAccountTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_is_redirected_to_login_when_accessing_protected_routes(): void
+    public function test_chua_dang_nhap_bi_chuyen_ve_trang_login(): void
     {
         $this->get('/accounts')->assertRedirect('/login');
         $this->get('/portal')->assertRedirect('/login');
         $this->get('/tech/tasks')->assertRedirect('/login');
     }
 
-    public function test_active_user_can_login_and_inactive_or_wrong_password_fails(): void
+    public function test_dang_nhap_dung_mat_khau_thanh_cong_va_sai_hoac_khoa_that_bai(): void
     {
         $manager = User::factory()->create([
             'UserName' => 'mgr_login',
@@ -58,7 +59,7 @@ class AuthAndAccountTest extends TestCase
         $this->assertAuthenticatedAs($manager);
     }
 
-    public function test_rbac_blocks_resident_and_technician_from_account_management(): void
+    public function test_phan_quyen_chan_cu_dan_va_ky_thuat_vien_vao_quan_tri_tai_khoan(): void
     {
         $resident = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
         $tech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
@@ -67,7 +68,7 @@ class AuthAndAccountTest extends TestCase
         $this->actingAs($tech)->get('/accounts')->assertStatus(403);
     }
 
-    public function test_manager_can_create_and_update_staff_account_but_cannot_set_role_to_resident(): void
+    public function test_quan_ly_tao_sua_tai_khoan_nhan_vien_va_chan_chuyen_xuong_cu_dan(): void
     {
         $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
 
@@ -105,5 +106,42 @@ class AuthAndAccountTest extends TestCase
         ])->assertStatus(200)->assertJson(['success' => true]);
 
         $this->assertSame('TECHNICIAN', $staff->fresh()->Role);
+    }
+
+    public function test_quan_ly_khong_duoc_gia_danh_vao_cong_cu_dan_hoac_ky_thuat(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+
+        $this->actingAs($manager)->get('/portal')->assertStatus(403);
+        $this->actingAs($manager)->get('/tech/tasks')->assertStatus(403);
+    }
+
+    public function test_quen_mat_khau_khong_lo_demo_otp_khi_moi_truong_production(): void
+    {
+        Mail::fake();
+        config(['mail.default' => 'log']);
+
+        User::factory()->create([
+            'Email' => 'resident_otp@example.com',
+            'Role' => 'RESIDENT',
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        app()->detectEnvironment(fn (): string => 'production');
+
+        try {
+            $response = $this->withSession(['_token' => 'test-csrf-token'])
+                ->post('/forgot-password/send-code', [
+                    '_token' => 'test-csrf-token',
+                    'channel' => 'email',
+                    'identifier' => 'resident_otp@example.com',
+                ]);
+
+            $response->assertRedirect(route('password.reset.form'));
+            $response->assertSessionMissing('demo_otp');
+        } finally {
+            app()->detectEnvironment(fn (): string => 'testing');
+        }
     }
 }

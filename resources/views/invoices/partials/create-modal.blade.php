@@ -130,11 +130,12 @@
 
                         @php
                             $feeItems = [
-                                ['key' => 'electric', 'name' => 'Điện (kWh)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['electric'] ?? 3500],
-                                ['key' => 'water', 'name' => 'Nước (m³)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['water'] ?? 18000],
-                                ['key' => 'management', 'name' => 'Quản lý (m²)', 'qty' => 'Theo diện tích', 'price' => $unitPrices['management'] ?? 12000],
-                                ['key' => 'parking', 'name' => 'Gửi xe (xe/tháng)', 'qty' => 'Theo số xe', 'price' => $unitPrices['parking'] ?? 100000],
-                                ['key' => 'internet', 'name' => 'Internet (tháng)', 'qty' => '1 tháng', 'price' => $unitPrices['internet'] ?? 200000],
+                                ['key' => 'electric', 'fee_type_id' => $feeTypeIds['electric'] ?? 1, 'name' => 'Điện (kWh)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['electric'] ?? 3500],
+                                ['key' => 'water', 'fee_type_id' => $feeTypeIds['water'] ?? 2, 'name' => 'Nước (m³)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['water'] ?? 18000],
+                                ['key' => 'management', 'fee_type_id' => $feeTypeIds['management'] ?? 3, 'name' => 'Quản lý (m²)', 'qty' => 'Theo diện tích', 'price' => $unitPrices['management'] ?? 12000],
+                                ['key' => 'parking', 'fee_type_id' => $feeTypeIds['parking'] ?? 4, 'name' => 'Gửi xe máy (xe/tháng)', 'qty' => 'Theo số xe máy', 'price' => $unitPrices['parking'] ?? 100000],
+                                ['key' => 'parking_car', 'fee_type_id' => $feeTypeIds['parking_car'] ?? 5, 'name' => 'Gửi ô tô (xe/tháng)', 'qty' => 'Theo số ô tô', 'price' => $unitPrices['parking_car'] ?? 1200000],
+                                ['key' => 'internet', 'fee_type_id' => $feeTypeIds['internet'] ?? 6, 'name' => 'Internet (tháng)', 'qty' => '1 tháng', 'price' => $unitPrices['internet'] ?? 200000],
                             ];
                         @endphp
 
@@ -150,7 +151,7 @@
                                         data-unit-price="{{ $f['price'] }}"
                                         onchange="updateTotalInvoiceAmount()"
                                     />
-                                    <input type="hidden" name="items[{{ $idx }}][fee_type_id]" value="{{ $idx + 1 }}">
+                                    <input type="hidden" name="items[{{ $idx }}][fee_type_id]" value="{{ $f['fee_type_id'] }}">
                                     <input type="hidden" name="items[{{ $idx }}][unit_price]" value="{{ $f['price'] }}">
                                     <input type="hidden" class="fee-qty-hidden" name="items[{{ $idx }}][quantity]" value="0">
                                     <input type="hidden" class="fee-amt-hidden" name="items[{{ $idx }}][amount]" value="0">
@@ -274,7 +275,7 @@
                     qtyLabel.className = area > 0 ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
                 }
             } else if (key === 'parking') {
-                const vCount = aptInfo ? Number(aptInfo.vehicles || 0) : 0;
+                const vCount = aptInfo ? Number(aptInfo.vehicles_moto ?? aptInfo.vehicles ?? 0) : 0;
                 const amt = Math.round(vCount * price);
                 cb.disabled = vCount <= 0;
                 cb.checked = vCount > 0;
@@ -282,8 +283,20 @@
                 if (qtyHidden) qtyHidden.value = String(vCount);
                 if (amtHidden) amtHidden.value = String(amt);
                 if (qtyLabel) {
-                    qtyLabel.textContent = aptId ? `${vCount} xe` : 'Theo số xe';
+                    qtyLabel.textContent = aptId ? `${vCount} xe` : 'Theo số xe máy';
                     qtyLabel.className = vCount > 0 ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
+                }
+            } else if (key === 'parking_car') {
+                const cCount = aptInfo ? Number(aptInfo.vehicles_car ?? 0) : 0;
+                const amt = Math.round(cCount * price);
+                cb.disabled = cCount <= 0;
+                cb.checked = cCount > 0;
+                cb.dataset.amount = String(amt);
+                if (qtyHidden) qtyHidden.value = String(cCount);
+                if (amtHidden) amtHidden.value = String(amt);
+                if (qtyLabel) {
+                    qtyLabel.textContent = aptId ? `${cCount} ô tô` : 'Theo số ô tô';
+                    qtyLabel.className = cCount > 0 ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
                 }
             } else if (key === 'internet') {
                 const q = aptId ? 1 : 0;

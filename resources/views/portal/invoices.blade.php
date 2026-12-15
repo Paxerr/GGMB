@@ -172,7 +172,7 @@
                             $invDue = $inv->DueDate ? \Carbon\Carbon::parse($inv->DueDate)->format('d/m/Y') : '—';
                             $invStatusBadge = match ($inv->Status) {
                                 'PAID' => ['Đã thanh toán', 'bg-[#E4EFE9] text-[#0E4D3C]'],
-                                'PENDING_RECONCILIATION' => ['Chờ đối soát', 'bg-blue-50 text-blue-700'],
+                                'RECONCILING' => ['Chờ đối soát', 'bg-blue-50 text-blue-700'],
                                 'OVERDUE' => ['Quá hạn', 'bg-red-50 text-red-700'],
                                 'CANCELLED' => ['Đã hủy', 'bg-gray-100 text-[#6B7280]'],
                                 default => ['Chờ thanh toán', 'bg-amber-50 text-[#B45309]'],

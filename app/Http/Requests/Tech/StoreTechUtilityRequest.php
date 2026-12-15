@@ -50,4 +50,26 @@ class StoreTechUtilityRequest extends FormRequest
             'readings.*.billing_period' => ['nullable', 'string', 'max:7'],
         ];
     }
+
+    public function withValidator(\Illuminate\Validation\Validator $validator): void
+    {
+        $validator->after(function (\Illuminate\Validation\Validator $v): void {
+            $readings = (array) $this->input('readings', []);
+            $seenKeys = [];
+
+            foreach ($readings as $idx => $r) {
+                $prev = (float) ($r['previous_reading'] ?? 0);
+                $curr = (float) ($r['current_reading'] ?? 0);
+                if ($curr < $prev) {
+                    $v->errors()->add("readings.{$idx}.current_reading", 'Chỉ số mới không được nhỏ hơn chỉ số cũ.');
+                }
+
+                $key = ($r['apartment_id'] ?? '') . '|' . ($r['fee_type_id'] ?? '') . '|' . ($r['billing_period'] ?? '');
+                if (isset($seenKeys[$key])) {
+                    $v->errors()->add("readings.{$idx}.apartment_id", 'Trùng lặp căn hộ, loại phí và kỳ ghi chỉ số trong cùng lượt gửi.');
+                }
+                $seenKeys[$key] = true;
+            }
+        });
+    }
 }

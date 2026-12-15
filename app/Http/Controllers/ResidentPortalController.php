@@ -27,19 +27,18 @@ use Illuminate\View\View;
 class ResidentPortalController extends Controller
 {
     /**
-     * Lấy thông tin người dùng cư dân hiện tại (hoặc cư dân mẫu đầu tiên nếu chưa đăng nhập).
+     * Lấy thông tin người dùng cư dân hiện tại (chặn nếu không phải tài khoản RESIDENT).
      */
     protected function getCurrentResident(): User
     {
         /** @var User|null $user */
         $user = auth()->user();
 
-        if ($user && $user->Role === 'RESIDENT') {
-            return $user;
+        if (! $user || $user->Role !== 'RESIDENT') {
+            abort(403, 'Chỉ tài khoản Cư dân mới có quyền truy cập Cổng cư dân.');
         }
 
-        return User::where('Role', 'RESIDENT')->where('IsDeleted', false)->first()
-            ?? User::firstOrFail();
+        return $user;
     }
 
     /**
@@ -70,7 +69,7 @@ class ResidentPortalController extends Controller
 
         $unpaidInvoices = $activeApartmentIds->isNotEmpty()
             ? Invoice::whereIn('ApartmentId', $activeApartmentIds)
-                ->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE'])
+                ->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING'])
                 ->get()
             : collect([]);
 
@@ -201,7 +200,7 @@ class ResidentPortalController extends Controller
         }
 
         $invoices = $activeApartmentIds->isNotEmpty() ? $invoicesQuery->get() : collect([]);
-        $debtTotal = $invoices->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE'])->sum('TotalAmount');
+        $debtTotal = $invoices->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING'])->sum('TotalAmount');
 
         return view('portal.invoices', [
             'user' => $user,

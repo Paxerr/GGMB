@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 class MeterReadingDtoTest extends TestCase
 {
     #[DataProvider('readingValuesProvider')]
-    public function test_from_first_time_request_calculates_consumption(float $previous, float $current, float $expectedConsumption): void
+    public function test_tinh_san_luong_tieu_thu_tu_chi_so_lan_dau(float $previous, float $current, float $expectedConsumption): void
     {
         // Arrange: Test Double (Stub) cho FormRequest
         $payload = [

@@ -1,3 +1,7 @@
+# GGMB — Hệ thống Quản lý Chung cư
+
+[![CI - GGMB Lint & Test](https://github.com/Paxerr/GGMB/actions/workflows/ci.yml/badge.svg)](https://github.com/Paxerr/GGMB/actions/workflows/ci.yml)
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

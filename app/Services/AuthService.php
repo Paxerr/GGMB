@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class AuthService
@@ -69,29 +71,57 @@ class AuthService
         $otp = (string) random_int(100000, 999999);
         $token = Str::random(40);
 
+        $expiresAt = now()->addMinutes(self::OTP_TTL_MINUTES);
+
         Cache::put(self::OTP_CACHE_PREFIX.$token, [
             'user_id' => $user->UserId,
             'channel' => $channel,
             'identifier' => $identifier,
             'otp_hash' => Hash::make($otp),
             'attempts' => 0,
-        ], now()->addMinutes(self::OTP_TTL_MINUTES));
+            'expires_at' => $expiresAt->timestamp,
+        ], $expiresAt);
+
+        if ($channel === 'email') {
+            try {
+                Mail::raw(
+                    "Mã xác nhận đặt lại mật khẩu GGMB của bạn là: {$otp}. Mã có hiệu lực trong ".self::OTP_TTL_MINUTES.' phút.',
+                    function ($message) use ($identifier): void {
+                        $message->to($identifier)->subject('GGMB - Mã xác nhận đặt lại mật khẩu');
+                    }
+                );
+            } catch (\Throwable $e) {
+                Cache::forget(self::OTP_CACHE_PREFIX.$token);
+                Log::error('GGMB Password Reset email dispatch failed', [
+                    'user_id' => $user->UserId,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return [
+                    'ok' => false,
+                    'error' => 'Không thể gửi email xác nhận lúc này. Vui lòng thử lại sau.',
+                ];
+            }
+        }
 
         Log::info('GGMB Password Reset OTP generated', [
             'user_id' => $user->UserId,
             'channel' => $channel,
-            'target' => $identifier,
-            'otp' => $otp,
         ]);
 
-        return [
+        $response = [
             'ok' => true,
             'token' => $token,
             'channel' => $channel,
             'identifier' => $identifier,
             'masked' => $this->maskTarget($channel, $identifier),
-            'otp' => $otp,
         ];
+
+        if (app()->environment(['local', 'testing'])) {
+            $response['otp'] = $otp;
+        }
+
+        return $response;
     }
 
     /**
@@ -134,7 +164,10 @@ class AuthService
 
         if (! Hash::check($otp, $record['otp_hash'])) {
             $record['attempts'] = ($record['attempts'] ?? 0) + 1;
-            Cache::put($cacheKey, $record, now()->addMinutes(self::OTP_TTL_MINUTES));
+            $expiresAt = isset($record['expires_at'])
+                ? Carbon::createFromTimestamp((int) $record['expires_at'])
+                : now()->addMinutes(self::OTP_TTL_MINUTES);
+            Cache::put($cacheKey, $record, $expiresAt);
 
             return [
                 'ok' => false,
@@ -145,6 +178,7 @@ class AuthService
         }
 
         $user = User::where('UserId', $record['user_id'])
+            ->where('Status', 'ACTIVE')
             ->where('IsDeleted', false)
             ->first();
 

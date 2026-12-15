@@ -31,8 +31,10 @@ class StoreInvoiceRequest extends FormRequest
             'ApartmentId' => ['required', 'integer', 'exists:Apartment,ApartmentId'],
             'BillingPeriod' => ['required', 'string', 'max:7'],
             'DueDate' => ['required', 'date'],
-            'total_amount' => ['nullable', 'numeric', 'min:0'],
-            'items' => ['nullable', 'array'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.selected' => ['nullable'],
+            'items.*.fee_type_id' => ['required', 'integer', 'exists:FeeType,FeeTypeId'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0'],
         ];
     }
 
@@ -45,6 +47,10 @@ class StoreInvoiceRequest extends FormRequest
             'ApartmentId.required' => 'Vui lòng chọn căn hộ lập hóa đơn.',
             'BillingPeriod.required' => 'Vui lòng chọn kỳ hóa đơn (MM/YYYY).',
             'DueDate.required' => 'Vui lòng chọn hạn thanh toán.',
+            'items.required' => 'Vui lòng chọn ít nhất một khoản phí.',
+            'items.min' => 'Vui lòng chọn ít nhất một khoản phí.',
+            'items.*.fee_type_id.exists' => 'Loại phí được chọn không tồn tại.',
+            'items.*.quantity.min' => 'Số lượng khoản phí không được âm.',
         ];
     }
 }
