@@ -49,7 +49,12 @@ class InvoiceService
             $query->whereIn('BillingPeriod', BillingPeriod::variants($period));
         }
 
-        $paginated = $query->orderByDesc('BillingPeriod')->orderBy('InvoiceId')->paginate(10)->withQueryString();
+        $paginated = $query
+            ->orderByRaw("CASE WHEN BillingPeriod LIKE '__/____' THEN SUBSTR(BillingPeriod, 4, 4) ELSE SUBSTR(BillingPeriod, 1, 4) END DESC")
+            ->orderByRaw("CASE WHEN BillingPeriod LIKE '__/____' THEN SUBSTR(BillingPeriod, 1, 2) ELSE SUBSTR(BillingPeriod, 6, 2) END DESC")
+            ->orderBy('InvoiceId')
+            ->paginate(10)
+            ->withQueryString();
 
         $mappedInvoices = $paginated->getCollection()->map(function (Invoice $inv): object {
             $statusLabel = match ($inv->Status) {
@@ -353,7 +358,13 @@ class InvoiceService
                 return $invoice;
             });
         } catch (QueryException $e) {
-            if ((string) $e->getCode() === '23000' || str_contains($e->getMessage(), 'UQ_Invoice_Apartment_BillingPeriod')) {
+            $msg = $e->getMessage();
+            $isDuplicateInvoice = (string) $e->getCode() === '23000' && (
+                str_contains($msg, 'UQ_Invoice_Apartment_BillingPeriod')
+                || str_contains($msg, 'Invoice.ApartmentId, Invoice.BillingPeriod')
+            );
+
+            if ($isDuplicateInvoice) {
                 throw new BusinessException("Căn hộ này đã có hóa đơn cho kỳ {$normalizedPeriod} (bao gồm hóa đơn đã hủy).");
             }
 

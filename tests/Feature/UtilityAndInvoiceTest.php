@@ -628,4 +628,53 @@ class UtilityAndInvoiceTest extends TestCase
             'items' => [['selected' => '1', 'fee_type_id' => $electric->FeeTypeId, 'quantity' => 1]],
         ])->assertStatus(400);
     }
+
+    public function test_sap_xep_danh_sach_hoa_don_theo_nam_thang_thuc_te_va_chuan_hoa_du_lieu_cu(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        Invoice::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '12/2025',
+            'TotalAmount' => 100000,
+            'Status' => 'PAID',
+            'DueDate' => '2025-12-20',
+            'CreatedByUserId' => $manager->UserId,
+            'CreatedAt' => now()->subMonths(3),
+        ]);
+        Invoice::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '2026-01',
+            'TotalAmount' => 120000,
+            'Status' => 'UNPAID',
+            'DueDate' => '2026-01-20',
+            'CreatedByUserId' => $manager->UserId,
+            'CreatedAt' => now()->subMonths(2),
+        ]);
+        Invoice::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '02/2026',
+            'TotalAmount' => 150000,
+            'Status' => 'UNPAID',
+            'DueDate' => '2026-02-20',
+            'CreatedByUserId' => $manager->UserId,
+            'CreatedAt' => now()->subMonth(),
+        ]);
+
+        // Migration chuẩn hóa dữ liệu cũ '2026-01' -> '01/2026'
+        $migration = require database_path('migrations/2026_12_15_000001_normalize_billing_period_format.php');
+        $migration->up();
+
+        $this->assertDatabaseHas('Invoice', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '01/2026',
+        ]);
+
+        $response = $this->actingAs($manager)->get('/invoices')->assertStatus(200);
+        $invoices = $response->viewData('invoices');
+        $periods = $invoices->getCollection()->pluck('period')->values()->all();
+
+        $this->assertSame(['02/2026', '01/2026', '12/2025'], $periods);
+    }
 }
