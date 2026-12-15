@@ -41,11 +41,15 @@ class ResidentService
 
         $apartments = $apartmentsQuery->get();
 
-        $query = User::with(['apartmentResidents.apartment.floor.building'])
+        $query = User::with(['apartmentResidents' => function ($q): void {
+            $q->where('IsDeleted', false)->with('apartment.floor.building');
+        }])
             ->where('IsDeleted', false)
             ->where(function ($q): void {
                 $q->where('Role', 'RESIDENT')
-                    ->orWhereHas('apartmentResidents');
+                    ->orWhereHas('apartmentResidents', function ($sub): void {
+                        $sub->where('IsDeleted', false);
+                    });
             });
 
         $keyword = trim((string) ($filters['keyword'] ?? ''));
@@ -106,13 +110,15 @@ class ResidentService
      */
     public function getResidentDetail(int $id): array
     {
-        $resident = User::with(['apartmentResidents.apartment.floor.building'])
+        $resident = User::with(['apartmentResidents' => function ($q): void {
+            $q->where('IsDeleted', false)->with('apartment.floor.building');
+        }])
             ->where('UserId', $id)
             ->where('IsDeleted', false)
             ->firstOrFail();
 
         $activeResidencies = $resident->apartmentResidents instanceof Collection
-            ? $resident->apartmentResidents->where('Status', 'ACTIVE')->values()
+            ? $resident->apartmentResidents->where('Status', 'ACTIVE')->where('IsDeleted', false)->values()
             : collect();
         $activeResidency = $activeResidencies->first();
         $activeApartments = $activeResidencies
@@ -212,7 +218,9 @@ class ResidentService
      */
     public function getEditFormData(int $id): array
     {
-        $resident = User::with(['apartmentResidents.apartment.floor.building'])
+        $resident = User::with(['apartmentResidents' => function ($q): void {
+            $q->where('IsDeleted', false)->with('apartment.floor.building');
+        }])
             ->where('UserId', $id)
             ->where('IsDeleted', false)
             ->firstOrFail();
@@ -223,7 +231,7 @@ class ResidentService
             ->get();
 
         $activeResidency = $resident->apartmentResidents instanceof Collection
-            ? $resident->apartmentResidents->firstWhere('Status', 'ACTIVE')
+            ? $resident->apartmentResidents->where('IsDeleted', false)->firstWhere('Status', 'ACTIVE')
             : null;
 
         return [
@@ -238,9 +246,9 @@ class ResidentService
      *
      * @param  array<int, int>  $selectedApartmentIds
      */
-    public function updateResident(User $resident, ResidentDTO $dto, array $selectedApartmentIds): User
+    public function updateResident(User $resident, ResidentDTO $dto, array $selectedApartmentIds, bool $syncApartments = false): User
     {
-        DB::transaction(function () use ($resident, $dto, $selectedApartmentIds): void {
+        DB::transaction(function () use ($resident, $dto, $selectedApartmentIds, $syncApartments): void {
             $updateData = [
                 'FullName' => $dto->fullName,
                 'CitizenId' => $dto->citizenId ?? $resident->CitizenId,
@@ -254,7 +262,7 @@ class ResidentService
 
             $resident->update($updateData);
 
-            if (! empty($selectedApartmentIds)) {
+            if ($syncApartments || ! empty($selectedApartmentIds)) {
                 $selectedCollection = collect($selectedApartmentIds);
 
                 $currentActives = ApartmentResident::where('UserId', $resident->UserId)
@@ -271,12 +279,26 @@ class ResidentService
                             'EndDate' => now()->toDateString(),
                         ]);
 
-                        $this->syncApartmentVacancy((int) $act->ApartmentId);
+                        $this->syncApartmentVacancy((int) $act->ApartmentId, true);
                     }
                 }
 
                 foreach ($selectedCollection as $aptId) {
-                    if (! $currentIds->contains($aptId)) {
+                    $existing = ApartmentResident::where('UserId', $resident->UserId)
+                        ->where('ApartmentId', $aptId)
+                        ->where('IsDeleted', false)
+                        ->orderByDesc('ApartmentResidentId')
+                        ->first();
+
+                    if ($existing) {
+                        if ($existing->Status !== 'ACTIVE') {
+                            $existing->update([
+                                'Status' => 'ACTIVE',
+                                'StartDate' => $dto->startDate ?? $existing->StartDate ?? now()->toDateString(),
+                                'EndDate' => null,
+                            ]);
+                        }
+                    } else {
                         ApartmentResident::create([
                             'ApartmentId' => $aptId,
                             'UserId' => $resident->UserId,
@@ -285,11 +307,20 @@ class ResidentService
                             'Status' => 'ACTIVE',
                             'IsDeleted' => false,
                         ]);
-
-                        Apartment::where('ApartmentId', $aptId)->update([
-                            'Status' => 'OCCUPIED',
-                        ]);
                     }
+
+                    Apartment::where('ApartmentId', $aptId)->update([
+                        'Status' => 'OCCUPIED',
+                    ]);
+                }
+
+                $hasRemainingActive = ApartmentResident::where('UserId', $resident->UserId)
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->exists();
+
+                if ($resident->Status !== 'LOCKED') {
+                    $resident->update(['Status' => $hasRemainingActive ? 'ACTIVE' : 'INACTIVE']);
                 }
             }
         });
@@ -337,9 +368,14 @@ class ResidentService
                     ->where('IsDeleted', false)
                     ->exists();
 
-                $resident->update(['Status' => $hasRemainingActive ? 'ACTIVE' : 'INACTIVE']);
+                // Không bao giờ tự mở khóa tài khoản đang bị LOCKED khi cập nhật quan hệ cư trú
+                if ($resident->Status !== 'LOCKED') {
+                    $resident->update(['Status' => $hasRemainingActive ? 'ACTIVE' : 'INACTIVE']);
+                }
             } elseif (! empty($apartmentIds)) {
-                $resident->update(['Status' => $newStatus]);
+                if ($resident->Status !== 'LOCKED') {
+                    $resident->update(['Status' => $newStatus]);
+                }
                 $oldActiveResidencies = ApartmentResident::where('UserId', $resident->UserId)
                     ->where('Status', 'ACTIVE')
                     ->where('IsDeleted', false)
@@ -352,7 +388,7 @@ class ResidentService
                         'EndDate' => now()->toDateString(),
                     ]);
 
-                    $this->syncApartmentVacancy((int) $oldResidency->ApartmentId);
+                    $this->syncApartmentVacancy((int) $oldResidency->ApartmentId, true);
                 }
 
                 foreach ($apartmentIds as $aptId) {
@@ -418,7 +454,10 @@ class ResidentService
                 ->update(['Status' => 'VACANT']);
 
             if ($removeVehiclesWhenVacant) {
-                Vehicle::where('ApartmentId', $apartmentId)->delete();
+                Vehicle::where('ApartmentId', $apartmentId)
+                    ->where('IsDeleted', false)
+                    ->get()
+                    ->each(fn (Vehicle $vehicle) => $vehicle->delete());
             }
         }
     }

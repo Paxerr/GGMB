@@ -82,4 +82,26 @@ class BuildingAndApartmentTest extends TestCase
         $editRes->assertSee('Cư Dân Đang Ở');
         $editRes->assertDontSee('Cư Dân Đã Rời');
     }
+
+    public function test_sinh_ma_can_ho_theo_tien_to_toa_nha_chuan_seeder(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $buildingA = Building::create(['BuildingName' => 'GGMB Residence · Tòa A', 'Address' => 'Hà Nội', 'IsDeleted' => false]);
+        $buildingB = Building::create(['BuildingName' => 'GGMB Residence · Tòa B', 'Address' => 'Hà Nội', 'IsDeleted' => false]);
+
+        $this->actingAs($manager)->postJson("/buildings/{$buildingA->BuildingId}/floors", [
+            'floor_number' => 1,
+            'unit_count' => 2,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($manager)->postJson("/buildings/{$buildingB->BuildingId}/floors", [
+            'floor_number' => 1,
+            'unit_count' => 2,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('Apartment', ['ApartmentNumber' => '0101']);
+        $this->assertDatabaseHas('Apartment', ['ApartmentNumber' => '0102']);
+        $this->assertDatabaseHas('Apartment', ['ApartmentNumber' => 'B0101']);
+        $this->assertDatabaseHas('Apartment', ['ApartmentNumber' => 'B0102']);
+    }
 }

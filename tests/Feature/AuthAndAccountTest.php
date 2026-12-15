@@ -119,7 +119,11 @@ class AuthAndAccountTest extends TestCase
     public function test_quen_mat_khau_khong_lo_demo_otp_khi_moi_truong_production(): void
     {
         Mail::fake();
-        config(['mail.default' => 'log']);
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => 'smtp.mailtrap.io',
+            'mail.from.address' => 'noreply@ggmb.vn',
+        ]);
 
         User::factory()->create([
             'Email' => 'resident_otp@example.com',
@@ -143,5 +147,77 @@ class AuthAndAccountTest extends TestCase
         } finally {
             app()->detectEnvironment(fn (): string => 'testing');
         }
+    }
+
+    public function test_quen_mat_khau_tu_choi_kenh_phone_va_chan_log_mailer_tren_production(): void
+    {
+        $this->postJson('/forgot-password/send-code', [
+            'channel' => 'phone',
+            'identifier' => '0910000010',
+        ])->assertStatus(422)->assertJsonValidationErrors(['channel']);
+
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => '',
+            'mail.from.address' => 'noreply@ggmb.local',
+        ]);
+        app()->detectEnvironment(fn (): string => 'production');
+
+        try {
+            $this->withSession(['_token' => 'test-csrf-token'])
+                ->post('/forgot-password/send-code', [
+                    '_token' => 'test-csrf-token',
+                    'channel' => 'email',
+                    'identifier' => 'resident_otp@example.com',
+                ])
+                ->assertSessionHasErrors(['identifier']);
+        } finally {
+            app()->detectEnvironment(fn (): string => 'testing');
+        }
+    }
+
+    public function test_chan_ha_quyen_va_khoa_quan_ly_cuoi_cung_dong_thoi_giu_nguyen_role_khi_khong_gui(): void
+    {
+        $manager = User::factory()->create([
+            'Role' => 'MANAGER',
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+            'CitizenId' => null,
+            'Department' => null,
+        ]);
+
+        // Manager cuối cùng tự hạ quyền -> bị chặn 400
+        $this->actingAs($manager)->putJson("/accounts/{$manager->UserId}", [
+            'FullName' => 'Manager A',
+            'Role' => 'SUPPORT',
+        ])->assertStatus(400);
+        $this->assertSame('MANAGER', $manager->fresh()->Role);
+
+        // Request không gửi Role + để trống CitizenId/Department -> giữ Role = MANAGER, CitizenId/Department = null
+        $this->actingAs($manager)->putJson("/accounts/{$manager->UserId}", [
+            'FullName' => 'Manager A Updated',
+            'CitizenId' => '',
+            'Department' => '',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $fresh = $manager->fresh();
+        $this->assertSame('MANAGER', $fresh->Role);
+        $this->assertNull($fresh->CitizenId);
+        $this->assertNull($fresh->Department);
+
+        // Khi có thêm Manager thứ 2 ACTIVE -> Manager thứ nhất có thể hạ quyền thành SUPPORT
+        $manager2 = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+
+        $this->actingAs($manager2)->putJson("/accounts/{$manager->UserId}", [
+            'FullName' => 'Manager A Demoted',
+            'Role' => 'SUPPORT',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSame('SUPPORT', $manager->fresh()->Role);
+
+        // Manager2 lúc này là Manager cuối cùng -> không thể bị khóa
+        $otherSupport = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'LOCKED', 'IsDeleted' => false]);
+        $this->actingAs($otherSupport)->postJson("/accounts/{$manager2->UserId}/lock")
+            ->assertStatus(400);
+        $this->assertSame('ACTIVE', $manager2->fresh()->Status);
     }
 }

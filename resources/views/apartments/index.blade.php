@@ -350,53 +350,79 @@
         document.getElementById('drawer-apartment-desc').textContent = data.Description || '—';
 
         const resContainer = document.getElementById('drawer-residents-list');
+        resContainer.textContent = '';
         const activeResidents = (data.residents || []).filter(r => r.status === 'ACTIVE');
         if (activeResidents.length > 0) {
-            resContainer.innerHTML = activeResidents.map(r => `
-                <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[44px] items-center text-[13px] text-[#374151]">
-                    <div class="w-[260px] min-w-[260px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827]">
-                        ${escapeAptDrawerHtml(r.name || '—')}
-                    </div>
-                    <div class="w-[190px] min-w-[190px] px-3 border-r border-[#E5E7EB] h-full flex items-center text-[#6B7280]">
-                        ${escapeAptDrawerHtml(r.startDate || '—')}
-                    </div>
-                    <div class="flex-1 px-3 h-full flex items-center">
-                        <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] ${r.status === 'ACTIVE' ? 'bg-[#E4EFE9] text-[#0E4D3C]' : 'bg-gray-100 text-[#6B7280]'}">
-                            ${r.status === 'ACTIVE' ? 'Đang cư trú' : 'Đã rời đi'}
-                        </span>
-                    </div>
-                </div>
-            `).join('');
+            activeResidents.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'border-b last:border-b-0 border-[#E5E7EB] flex h-[44px] items-center text-[13px] text-[#374151]';
+
+                const nameCol = document.createElement('div');
+                nameCol.className = 'w-[260px] min-w-[260px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827] truncate';
+                nameCol.textContent = r.name || '—';
+
+                const dateCol = document.createElement('div');
+                dateCol.className = 'w-[190px] min-w-[190px] px-3 border-r border-[#E5E7EB] h-full flex items-center text-[#6B7280]';
+                dateCol.textContent = r.startDate || '—';
+
+                const statusCol = document.createElement('div');
+                statusCol.className = 'flex-1 px-3 h-full flex items-center';
+                const badge = document.createElement('span');
+                badge.className = 'inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] ' + (r.status === 'ACTIVE' ? 'bg-[#E4EFE9] text-[#0E4D3C]' : 'bg-gray-100 text-[#6B7280]');
+                badge.textContent = r.status === 'ACTIVE' ? 'Đang cư trú' : 'Đã rời đi';
+                statusCol.appendChild(badge);
+
+                row.appendChild(nameCol);
+                row.appendChild(dateCol);
+                row.appendChild(statusCol);
+                resContainer.appendChild(row);
+            });
         } else {
-            resContainer.innerHTML = `
-                <div class="p-4 text-center text-[13px] text-[#6B7280]">
-                    Chưa có cư dân liên kết
-                </div>
-            `;
+            const empty = document.createElement('div');
+            empty.className = 'p-4 text-center text-[13px] text-[#6B7280]';
+            empty.textContent = 'Chưa có cư dân liên kết';
+            resContainer.appendChild(empty);
         }
 
         const vehContainer = document.getElementById('drawer-vehicles-list');
+        vehContainer.textContent = '';
         if (data.vehicles && data.vehicles.length > 0) {
-            vehContainer.innerHTML = `
-                <div class="bg-[#F8FAF8] border-b border-[#E5E7EB] flex h-[38px] items-center text-[12px] font-semibold text-[#6B7280]">
-                    <div class="w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center">Biển số</div>
-                    <div class="flex-1 px-3 h-full flex items-center">Loại phương tiện</div>
-                </div>
-                ${data.vehicles.map(v => `
-                    <div class="border-b last:border-b-0 border-[#E5E7EB] flex h-[42px] items-center text-[13px] text-[#374151]">
-                        <div class="w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-mono font-semibold text-[#111827]">
-                            ${escapeAptDrawerHtml(v.plate)}
-                        </div>
-                        <div class="flex-1 px-3 h-full flex items-center">
-                            <span class="inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] bg-[#E4EFE9] text-[#0E4D3C]">
-                                ${escapeAptDrawerHtml(v.typeLabel || v.type || '—')}
-                            </span>
-                        </div>
-                    </div>
-                `).join('')}
-            `;
+            const header = document.createElement('div');
+            header.className = 'bg-[#F8FAF8] border-b border-[#E5E7EB] flex h-[38px] items-center text-[12px] font-semibold text-[#6B7280]';
+            const hPlate = document.createElement('div');
+            hPlate.className = 'w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center';
+            hPlate.textContent = 'Biển số';
+            const hType = document.createElement('div');
+            hType.className = 'flex-1 px-3 h-full flex items-center';
+            hType.textContent = 'Loại phương tiện';
+            header.appendChild(hPlate);
+            header.appendChild(hType);
+            vehContainer.appendChild(header);
+
+            data.vehicles.forEach(v => {
+                const row = document.createElement('div');
+                row.className = 'border-b last:border-b-0 border-[#E5E7EB] flex h-[42px] items-center text-[13px] text-[#374151]';
+
+                const plateCol = document.createElement('div');
+                plateCol.className = 'w-[220px] min-w-[180px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-mono font-semibold text-[#111827]';
+                plateCol.textContent = v.plate || '—';
+
+                const typeCol = document.createElement('div');
+                typeCol.className = 'flex-1 px-3 h-full flex items-center';
+                const badge = document.createElement('span');
+                badge.className = 'inline-block px-2 py-0.5 text-xs font-semibold rounded-[6px] bg-[#E4EFE9] text-[#0E4D3C]';
+                badge.textContent = v.typeLabel || v.type || '—';
+                typeCol.appendChild(badge);
+
+                row.appendChild(plateCol);
+                row.appendChild(typeCol);
+                vehContainer.appendChild(row);
+            });
         } else {
-            vehContainer.innerHTML = `<div class="p-4 text-center text-[13px] text-[#6B7280]">Không có phương tiện đăng ký</div>`;
+            const emptyVeh = document.createElement('div');
+            emptyVeh.className = 'p-4 text-center text-[13px] text-[#6B7280]';
+            emptyVeh.textContent = 'Không có phương tiện đăng ký';
+            vehContainer.appendChild(emptyVeh);
         }
 
         const meterTitle = document.getElementById('drawer-meter-title');

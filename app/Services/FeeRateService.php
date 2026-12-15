@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\DTOs\FeeRateDTO;
 use App\DTOs\FeeTypeDTO;
+use App\Exceptions\BusinessException;
 use App\Models\FeeRate;
 use App\Models\FeeType;
 use Carbon\Carbon;
@@ -38,14 +39,24 @@ class FeeRateService
             });
         }
 
-        return $query->get()->map(function (FeeType $ft): object {
-            $latestRate = $ft->rates->first();
+        $today = now()->toDateString();
 
-            $unit = match (strtoupper($ft->Code)) {
-                'ELEC', 'DIEN' => 'kWh',
-                'WATER', 'NUOC' => 'm³',
-                'MGMT', 'QL' => 'm²/tháng',
-                'PARK', 'XE' => 'xe/tháng',
+        return $query->get()->map(function (FeeType $ft) use ($today): object {
+            $activeRate = $ft->rates->first(function (FeeRate $r) use ($today): bool {
+                $from = $r->EffectiveFrom ? Carbon::parse($r->EffectiveFrom)->toDateString() : '1900-01-01';
+                $to = $r->EffectiveTo ? Carbon::parse($r->EffectiveTo)->toDateString() : null;
+
+                return $from <= $today && ($to === null || $to >= $today);
+            });
+
+            $latestRate = $activeRate ?? $ft->rates->first();
+            $code = strtoupper((string) $ft->Code);
+
+            $unit = match (true) {
+                in_array($code, ['ELECTRIC', 'ELEC', 'DIEN'], true) => 'kWh',
+                in_array($code, ['WATER', 'NUOC'], true) => 'm³',
+                in_array($code, ['MANAGEMENT', 'MGMT', 'QL'], true) => 'm²/tháng',
+                str_starts_with($code, 'PARKING_') || in_array($code, ['PARK', 'XE'], true) => 'xe/tháng',
                 default => 'tháng',
             };
 
@@ -58,8 +69,9 @@ class FeeRateService
                 'description' => $ft->Description ?? 'Biểu phí dịch vụ',
                 'status' => $ft->IsActive ? 'ACTIVE' : 'INACTIVE',
                 'status_label' => $ft->IsActive ? 'Áp dụng' : 'Tạm dừng',
-                'price' => $latestRate?->UnitPrice ?? 0,
-                'effective_from' => $latestRate?->EffectiveFrom ? Carbon::parse($latestRate->EffectiveFrom)->format('d/m/Y') : '01/01/2025',
+                'price' => $activeRate?->UnitPrice ?? 0,
+                'has_active_rate' => $activeRate !== null,
+                'effective_from' => $latestRate?->EffectiveFrom ? Carbon::parse($latestRate->EffectiveFrom)->format('d/m/Y') : '—',
                 'effective_to' => $latestRate?->EffectiveTo ? Carbon::parse($latestRate->EffectiveTo)->format('d/m/Y') : null,
             ];
         });
@@ -162,11 +174,46 @@ class FeeRateService
     }
 
     /**
-     * Thêm đơn giá mới cho loại phí.
+     * Thêm đơn giá mới cho loại phí (kiểm tra chồng lấn và bảo toàn lịch sử).
      */
     public function addRate(FeeRateDTO $dto): FeeRate
     {
-        $rate = FeeRate::create($dto->toModelArray());
+        $rate = DB::transaction(function () use ($dto): FeeRate {
+            $newFrom = Carbon::parse($dto->effectiveFrom)->toDateString();
+            $newTo = $dto->effectiveTo ? Carbon::parse($dto->effectiveTo)->toDateString() : null;
+
+            if ($newTo !== null && $newTo < $newFrom) {
+                throw new BusinessException('Ngày kết thúc hiệu lực không được nhỏ hơn ngày bắt đầu.');
+            }
+
+            // Tự động đóng đơn giá đang mở (EffectiveTo = null) trước ngày hiệu lực mới
+            $openPrevious = FeeRate::where('FeeTypeId', $dto->feeTypeId)
+                ->whereNull('EffectiveTo')
+                ->where('EffectiveFrom', '<', $newFrom)
+                ->get();
+
+            foreach ($openPrevious as $prev) {
+                $prev->update([
+                    'EffectiveTo' => Carbon::parse($newFrom)->subDay()->toDateString(),
+                ]);
+            }
+
+            // Kiểm tra chồng lấn khoảng ngày hiệu lực với các biểu phí còn lại
+            $overlapExists = FeeRate::where('FeeTypeId', $dto->feeTypeId)
+                ->when($newTo !== null, fn ($q) => $q->where('EffectiveFrom', '<=', $newTo))
+                ->where(function ($q) use ($newFrom): void {
+                    $q->whereNull('EffectiveTo')
+                        ->orWhere('EffectiveTo', '>=', $newFrom);
+                })
+                ->exists();
+
+            if ($overlapExists) {
+                throw new BusinessException('Khoảng ngày hiệu lực bị chồng lấn với đơn giá hiện có.');
+            }
+
+            return FeeRate::create($dto->toModelArray());
+        });
+
         Cache::forget('cache_lookup_fee_types');
 
         return $rate;

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Invoice;
 
+use App\Support\BillingPeriod;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -14,9 +15,13 @@ class StoreInvoiceRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $rawPeriod = $this->input('BillingPeriod') ?? $this->input('period');
+
         $this->merge([
             'ApartmentId' => $this->input('ApartmentId') ?? $this->input('apartment_id'),
-            'BillingPeriod' => $this->input('BillingPeriod') ?? $this->input('period'),
+            'BillingPeriod' => is_string($rawPeriod) && BillingPeriod::isValid($rawPeriod)
+                ? BillingPeriod::normalize($rawPeriod)
+                : $rawPeriod,
             'DueDate' => $this->input('DueDate') ?? $this->input('due_date'),
             'total_amount' => $this->input('total_amount') ?? $this->input('TotalAmount'),
         ]);
@@ -29,7 +34,7 @@ class StoreInvoiceRequest extends FormRequest
     {
         return [
             'ApartmentId' => ['required', 'integer', 'exists:Apartment,ApartmentId'],
-            'BillingPeriod' => ['required', 'string', 'max:7'],
+            'BillingPeriod' => ['required', 'string', 'max:7', BillingPeriod::validationRule()],
             'DueDate' => ['required', 'date'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.selected' => ['nullable'],

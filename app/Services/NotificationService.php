@@ -227,12 +227,19 @@ class NotificationService
 
         if ($dto->targetType === 'ALL') {
             $targetUserIds = User::where('Role', 'RESIDENT')
+                ->where('Status', 'ACTIVE')
                 ->where('IsDeleted', false)
+                ->whereHas('apartmentResidents', function ($q): void {
+                    $q->where('Status', 'ACTIVE')->where('IsDeleted', false);
+                })
                 ->pluck('UserId');
         } elseif ($dto->targetType === 'BUILDING' && $dto->buildingId) {
             $targetUserIds = ApartmentResident::whereHas('apartment.floor', function ($q) use ($dto): void {
                 $q->where('BuildingId', $dto->buildingId);
             })
+                ->whereHas('user', function ($q): void {
+                    $q->where('Status', 'ACTIVE')->where('IsDeleted', false);
+                })
                 ->where('Status', 'ACTIVE')
                 ->where('IsDeleted', false)
                 ->pluck('UserId');
@@ -240,11 +247,17 @@ class NotificationService
             $targetUserIds = ApartmentResident::whereHas('apartment', function ($q) use ($dto): void {
                 $q->where('FloorId', $dto->floorId);
             })
+                ->whereHas('user', function ($q): void {
+                    $q->where('Status', 'ACTIVE')->where('IsDeleted', false);
+                })
                 ->where('Status', 'ACTIVE')
                 ->where('IsDeleted', false)
                 ->pluck('UserId');
         } elseif ($dto->targetType === 'APARTMENT' && ! empty($dto->apartmentIds)) {
             $targetUserIds = ApartmentResident::whereIn('ApartmentId', $dto->apartmentIds)
+                ->whereHas('user', function ($q): void {
+                    $q->where('Status', 'ACTIVE')->where('IsDeleted', false);
+                })
                 ->where('Status', 'ACTIVE')
                 ->where('IsDeleted', false)
                 ->pluck('UserId');

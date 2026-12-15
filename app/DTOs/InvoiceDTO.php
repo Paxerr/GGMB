@@ -3,6 +3,7 @@
 namespace App\DTOs;
 
 use App\Http\Requests\Invoice\StoreInvoiceRequest;
+use App\Support\BillingPeriod;
 
 readonly class InvoiceDTO
 {
@@ -41,7 +42,7 @@ readonly class InvoiceDTO
 
         return new self(
             apartmentId: (int) $request->validated('ApartmentId'),
-            billingPeriod: (string) $request->validated('BillingPeriod'),
+            billingPeriod: BillingPeriod::normalize((string) $request->validated('BillingPeriod')),
             totalAmount: 0.0,
             dueDate: (string) $request->validated('DueDate'),
             status: 'UNPAID',

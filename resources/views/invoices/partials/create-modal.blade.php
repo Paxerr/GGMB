@@ -15,10 +15,10 @@
     <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
         <div
             id="createInvoicePanel"
-            class="relative transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[688px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
+            class="relative flex flex-col max-h-[calc(100dvh-2rem)] transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[688px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
         >
             <!-- Modal Header -->
-            <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
+            <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px] shrink-0">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-[#6B7280] tracking-wider uppercase select-none">
                         THÔNG TIN
@@ -38,7 +38,7 @@
             </div>
 
             <!-- Modal Form -->
-            <form action="{{ route('invoices.store') }}" method="POST">
+            <form action="{{ route('invoices.store') }}" method="POST" class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
                 @csrf
                 <input type="hidden" name="total_amount" id="inv_total_amount" value="0">
                 <div class="px-6 py-5 space-y-4">
@@ -130,35 +130,49 @@
 
                         @php
                             $feeItems = [
-                                ['key' => 'electric', 'fee_type_id' => $feeTypeIds['electric'] ?? 1, 'name' => 'Điện (kWh)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['electric'] ?? 3500],
-                                ['key' => 'water', 'fee_type_id' => $feeTypeIds['water'] ?? 2, 'name' => 'Nước (m³)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['water'] ?? 18000],
-                                ['key' => 'management', 'fee_type_id' => $feeTypeIds['management'] ?? 3, 'name' => 'Quản lý (m²)', 'qty' => 'Theo diện tích', 'price' => $unitPrices['management'] ?? 12000],
-                                ['key' => 'parking', 'fee_type_id' => $feeTypeIds['parking'] ?? 4, 'name' => 'Gửi xe máy (xe/tháng)', 'qty' => 'Theo số xe máy', 'price' => $unitPrices['parking'] ?? 100000],
-                                ['key' => 'parking_car', 'fee_type_id' => $feeTypeIds['parking_car'] ?? 5, 'name' => 'Gửi ô tô (xe/tháng)', 'qty' => 'Theo số ô tô', 'price' => $unitPrices['parking_car'] ?? 1200000],
-                                ['key' => 'internet', 'fee_type_id' => $feeTypeIds['internet'] ?? 6, 'name' => 'Internet (tháng)', 'qty' => '1 tháng', 'price' => $unitPrices['internet'] ?? 200000],
+                                ['key' => 'electric', 'fee_type_id' => $feeTypeIds['electric'] ?? null, 'name' => 'Điện (kWh)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['electric'] ?? 3500],
+                                ['key' => 'water', 'fee_type_id' => $feeTypeIds['water'] ?? null, 'name' => 'Nước (m³)', 'qty' => 'Chọn căn & kỳ', 'price' => $unitPrices['water'] ?? 18000],
+                                ['key' => 'management', 'fee_type_id' => $feeTypeIds['management'] ?? null, 'name' => 'Quản lý (m²)', 'qty' => 'Theo diện tích', 'price' => $unitPrices['management'] ?? 12000],
+                                ['key' => 'parking', 'fee_type_id' => $feeTypeIds['parking'] ?? null, 'name' => 'Gửi xe máy (xe/tháng)', 'qty' => 'Theo số xe máy', 'price' => $unitPrices['parking'] ?? 100000],
+                                ['key' => 'parking_car', 'fee_type_id' => $feeTypeIds['parking_car'] ?? null, 'name' => 'Gửi ô tô (xe/tháng)', 'qty' => 'Theo số ô tô', 'price' => $unitPrices['parking_car'] ?? 1200000],
                             ];
+                            foreach ($extraParkingFees ?? [] as $epf) {
+                                $feeItems[] = [
+                                    'key' => 'parking_dynamic',
+                                    'vehicle_type' => $epf['vehicle_type'],
+                                    'fee_type_id' => $epf['fee_type_id'],
+                                    'name' => $epf['name'].' (xe/tháng)',
+                                    'qty' => 'Theo số phương tiện',
+                                    'price' => $epf['price'],
+                                ];
+                            }
+                            $feeItems[] = ['key' => 'internet', 'fee_type_id' => $feeTypeIds['internet'] ?? null, 'name' => 'Internet (tháng)', 'qty' => '1 tháng', 'price' => $unitPrices['internet'] ?? 200000];
                         @endphp
 
                         @foreach ($feeItems as $idx => $f)
-                            <div class="fee-item-row flex h-[44px] items-center text-[13px] border-b last:border-b-0 border-[#E5E7EB] px-3 hover:bg-[#F9FBFA]" data-fee-key="{{ $f['key'] }}">
-                                <label class="w-[200px] flex items-center gap-2 cursor-pointer select-none">
+                            @php $isConfigured = !empty($f['fee_type_id']); @endphp
+                            <div class="fee-item-row flex h-[44px] items-center text-[13px] border-b last:border-b-0 border-[#E5E7EB] px-3 hover:bg-[#F9FBFA]" data-fee-key="{{ $f['key'] }}" data-configured="{{ $isConfigured ? '1' : '0' }}" @if (!empty($f['vehicle_type'])) data-vehicle-type="{{ $f['vehicle_type'] }}" @endif>
+                                <label class="w-[200px] flex items-center gap-2 {{ $isConfigured ? 'cursor-pointer' : 'cursor-not-allowed opacity-60' }} select-none">
                                     <input
                                         type="checkbox"
-                                        name="items[{{ $idx }}][selected]"
+                                        @if ($isConfigured) name="items[{{ $idx }}][selected]" @endif
                                         value="1"
+                                        @if (! $isConfigured) disabled title="Chưa cấu hình loại phí trong hệ thống" @endif
                                         class="fee-checkbox rounded-[4px] border-[#E5E7EB] text-[#0E4D3C] focus:ring-0 cursor-pointer"
                                         data-amount="0"
                                         data-unit-price="{{ $f['price'] }}"
                                         onchange="updateTotalInvoiceAmount()"
                                     />
-                                    <input type="hidden" name="items[{{ $idx }}][fee_type_id]" value="{{ $f['fee_type_id'] }}">
-                                    <input type="hidden" name="items[{{ $idx }}][unit_price]" value="{{ $f['price'] }}">
-                                    <input type="hidden" class="fee-qty-hidden" name="items[{{ $idx }}][quantity]" value="0">
-                                    <input type="hidden" class="fee-amt-hidden" name="items[{{ $idx }}][amount]" value="0">
+                                    @if ($isConfigured)
+                                        <input type="hidden" name="items[{{ $idx }}][fee_type_id]" value="{{ $f['fee_type_id'] }}">
+                                        <input type="hidden" name="items[{{ $idx }}][unit_price]" value="{{ $f['price'] }}">
+                                        <input type="hidden" class="fee-qty-hidden" name="items[{{ $idx }}][quantity]" value="0">
+                                        <input type="hidden" class="fee-amt-hidden" name="items[{{ $idx }}][amount]" value="0">
+                                    @endif
                                     <span class="font-medium text-[#111827]">{{ $f['name'] }}</span>
                                 </label>
-                                <div class="w-[110px] text-xs text-[#6B7280]">
-                                    <span class="fee-qty-label">{{ $f['qty'] }}</span>
+                                <div class="w-[110px] text-xs {{ $isConfigured ? 'text-[#6B7280]' : 'text-rose-600 font-medium' }}">
+                                    <span class="fee-qty-label">{{ $isConfigured ? $f['qty'] : 'Chưa cấu hình' }}</span>
                                 </div>
                                 <div class="w-[110px] text-right font-mono text-[#374151]">{{ number_format($f['price'], 0, ',', '.') }}</div>
                                 <div class="flex-1 text-right font-mono text-[#6B7280] fee-item-amount">—</div>
@@ -236,7 +250,7 @@
             const amtHidden = row.querySelector('.fee-amt-hidden');
             const price = parseFloat(cb?.dataset.unitPrice || '0') || 0;
 
-            if (!cb) return;
+            if (!cb || row.dataset.configured !== '1') return;
 
             if (key === 'electric' || key === 'water') {
                 const val = readings && readings[key] !== undefined ? Number(readings[key]) : null;
@@ -258,9 +272,10 @@
                     if (qtyHidden) qtyHidden.value = '0';
                     if (amtHidden) amtHidden.value = '0';
                     if (qtyLabel) {
-                        qtyLabel.textContent = aptId ? 'Chưa có chỉ số' : 'Chọn căn & kỳ';
+                        qtyLabel.textContent = aptId ? 'Thiếu chỉ số kỳ này' : 'Chọn căn & kỳ';
                         qtyLabel.className = aptId ? 'fee-qty-label text-amber-600 font-medium' : 'fee-qty-label text-[#6B7280]';
                     }
+                    cb.title = aptId ? 'Căn hộ chưa có chỉ số kỳ này' : '';
                 }
             } else if (key === 'management') {
                 const area = aptInfo ? Number(aptInfo.area || 0) : 0;
@@ -275,7 +290,7 @@
                     qtyLabel.className = area > 0 ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
                 }
             } else if (key === 'parking') {
-                const vCount = aptInfo ? Number(aptInfo.vehicles_moto ?? aptInfo.vehicles ?? 0) : 0;
+                const vCount = aptInfo ? Number(aptInfo.vehicles_by_type?.MOTORBIKE ?? aptInfo.vehicles_moto ?? 0) : 0;
                 const amt = Math.round(vCount * price);
                 cb.disabled = vCount <= 0;
                 cb.checked = vCount > 0;
@@ -287,7 +302,7 @@
                     qtyLabel.className = vCount > 0 ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
                 }
             } else if (key === 'parking_car') {
-                const cCount = aptInfo ? Number(aptInfo.vehicles_car ?? 0) : 0;
+                const cCount = aptInfo ? Number(aptInfo.vehicles_by_type?.CAR ?? aptInfo.vehicles_car ?? 0) : 0;
                 const amt = Math.round(cCount * price);
                 cb.disabled = cCount <= 0;
                 cb.checked = cCount > 0;
@@ -297,6 +312,19 @@
                 if (qtyLabel) {
                     qtyLabel.textContent = aptId ? `${cCount} ô tô` : 'Theo số ô tô';
                     qtyLabel.className = cCount > 0 ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
+                }
+            } else if (key === 'parking_dynamic') {
+                const vType = row.dataset.vehicleType || '';
+                const dCount = aptInfo ? Number(aptInfo.vehicles_by_type?.[vType] ?? 0) : 0;
+                const amt = Math.round(dCount * price);
+                cb.disabled = dCount <= 0;
+                cb.checked = dCount > 0;
+                cb.dataset.amount = String(amt);
+                if (qtyHidden) qtyHidden.value = String(dCount);
+                if (amtHidden) amtHidden.value = String(amt);
+                if (qtyLabel) {
+                    qtyLabel.textContent = aptId ? `${dCount} xe` : 'Theo số phương tiện';
+                    qtyLabel.className = dCount > 0 ? 'fee-qty-label font-mono font-semibold text-[#111827]' : 'fee-qty-label text-[#6B7280]';
                 }
             } else if (key === 'internet') {
                 const q = aptId ? 1 : 0;

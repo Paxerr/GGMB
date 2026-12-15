@@ -221,6 +221,11 @@
             @endif
 
             <!-- Action Bar -->
+            @if (!empty($missingUtilityConfig))
+                <div class="mb-3 px-4 py-3 rounded-[10px] bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-medium">
+                    Hệ thống chưa cấu hình đầy đủ loại phí Điện (ELECTRIC) và Nước (WATER) đang hoạt động. Vui lòng liên hệ Quản lý trước khi ghi chỉ số.
+                </div>
+            @endif
             <div class="pt-4 border-t border-[#E5E7EB] flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div class="text-[12.5px] text-[#6B7280]">
                     Chỉ số mới phải lớn hơn hoặc bằng chỉ số kỳ trước. Có thể lưu từng phần hoặc lưu toàn bộ.
@@ -229,7 +234,8 @@
                     <button
                         type="submit"
                         id="saveTechUtilityBtn"
-                        class="h-[42px] px-6 rounded-[10px] bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold shadow-xs transition-all cursor-pointer inline-flex items-center gap-2"
+                        @if (!empty($missingUtilityConfig)) disabled @endif
+                        class="h-[42px] px-6 rounded-[10px] bg-[#0E4D3C] hover:bg-[#0A3D2F] disabled:opacity-50 disabled:cursor-not-allowed text-white text-[13.5px] font-semibold shadow-xs transition-all cursor-pointer inline-flex items-center gap-2"
                     >
                         <span>Lưu chỉ số điện nước</span>
                     </button>
@@ -314,6 +320,14 @@
             updateProgress();
         });
 
+        function scheduleAutoSaveMeterInput(input) {
+            if (!input) return;
+            clearTimeout(input._autoSaveTimer);
+            input._autoSaveTimer = setTimeout(() => {
+                autoSaveMeterInput(input);
+            }, 350);
+        }
+
         async function autoSaveMeterInput(input) {
             const raw = input.value.trim();
             if (raw === '') return;
@@ -323,12 +337,20 @@
             if (isNaN(val) || val < prev) return;
             if (input.dataset.lastSaved !== undefined && parseFloat(input.dataset.lastSaved) === val) return;
 
+            if (input._saving) {
+                input._queued = true;
+                return;
+            }
+            input._saving = true;
+            input._queued = false;
+
             const card = input.closest('.meter-card');
             const kind = input.dataset.kind;
             const usageEl = card ? card.querySelector(`.meter-usage[data-kind="${kind}"]`) : null;
             const unit = kind === 'water' ? 'm³' : 'kWh';
 
             if (usageEl) {
+                usageEl.className = 'meter-usage font-mono font-bold text-[#0E4D3C]';
                 usageEl.textContent = `${(val - prev).toFixed(1)} ${unit} · Đang lưu...`;
             }
 
@@ -338,6 +360,7 @@
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
                     },
                     body: JSON.stringify({
@@ -357,7 +380,13 @@
                 }
 
                 input.dataset.lastSaved = String(val);
+                if (parseFloat(input.value.trim()) !== val) {
+                    input._queued = true;
+                    return;
+                }
+
                 if (usageEl) {
+                    usageEl.className = 'meter-usage font-mono font-bold text-[#0E4D3C]';
                     usageEl.textContent = `${(val - prev).toFixed(1)} ${unit} · ✓ Đã lưu`;
                 }
             } catch (err) {
@@ -366,12 +395,25 @@
                     usageEl.className = 'meter-usage font-mono font-bold text-rose-600';
                 }
                 if (window.showToast) window.showToast(err.message || 'Có lỗi xảy ra khi tự động lưu.', 'error');
+            } finally {
+                input._saving = false;
+                if (input._queued) {
+                    input._queued = false;
+                    autoSaveMeterInput(input);
+                }
             }
         }
+
+        document.addEventListener('input', function (e) {
+            const input = e.target.closest('.meter-input');
+            if (!input) return;
+            scheduleAutoSaveMeterInput(input);
+        });
 
         document.addEventListener('change', function (e) {
             const input = e.target.closest('.meter-input');
             if (!input) return;
+            clearTimeout(input._autoSaveTimer);
             autoSaveMeterInput(input);
         });
 

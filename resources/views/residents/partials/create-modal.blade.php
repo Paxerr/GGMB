@@ -16,10 +16,10 @@
     <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
         <div
             id="createResidentPanel"
-            class="relative transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[688px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
+            class="relative flex flex-col max-h-[calc(100dvh-2rem)] transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[688px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
         >
             <!-- Modal Header (Bám sát thiết kế) -->
-            <div class="px-7 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
+            <div class="px-7 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px] shrink-0">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-[#6B7280] tracking-wider uppercase select-none">
                         THÔNG TIN
@@ -42,7 +42,7 @@
             </div>
 
             <!-- Modal Form -->
-            <form action="{{ route('residents.store') }}" method="POST" autocomplete="off">
+            <form action="{{ route('residents.store') }}" method="POST" autocomplete="off" class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
                 @csrf
                 <div class="px-7 pt-5 pb-6 space-y-4">
                     <!-- Hàng 1: Tên đăng nhập * & Họ và tên * (2 cột) -->

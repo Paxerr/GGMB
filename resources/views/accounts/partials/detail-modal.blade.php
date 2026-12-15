@@ -128,8 +128,8 @@
         document.getElementById('detail_email').innerText = acc.email || '—';
         document.getElementById('detail_phone').innerText = acc.phone || '—';
         document.getElementById('detail_role').innerText = acc.role || '—';
-        document.getElementById('detail_citizen_id').innerText = acc.citizen_id || '079000000001';
-        document.getElementById('detail_dept').innerText = acc.dept || 'Ban quản lý chung cư GGMB';
+        document.getElementById('detail_citizen_id').innerText = acc.citizen_id || '—';
+        document.getElementById('detail_dept').innerText = acc.dept || '—';
         document.getElementById('detail_note').innerText = acc.note || 'Tài khoản nhân sự đang hoạt động bình thường.';
 
         const statusBadge = document.getElementById('detail_status_badge');

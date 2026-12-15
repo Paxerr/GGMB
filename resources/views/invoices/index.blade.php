@@ -111,10 +111,12 @@
                         class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[10px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] cursor-pointer"
                     >
                         <option value="">Tất cả trạng thái</option>
-                        <option value="PENDING" {{ request('status') === 'PENDING' ? 'selected' : '' }}>Chờ thanh toán</option>
+                        <option value="PENDING" {{ request('status') === 'PENDING' ? 'selected' : '' }}>Chờ thanh toán (PENDING)</option>
+                        <option value="UNPAID" {{ request('status') === 'UNPAID' ? 'selected' : '' }}>Chưa thanh toán (UNPAID)</option>
                         <option value="RECONCILING" {{ request('status') === 'RECONCILING' ? 'selected' : '' }}>Chờ đối soát</option>
                         <option value="PAID" {{ request('status') === 'PAID' ? 'selected' : '' }}>Đã thanh toán</option>
                         <option value="OVERDUE" {{ request('status') === 'OVERDUE' ? 'selected' : '' }}>Quá hạn</option>
+                        <option value="CANCELLED" {{ request('status') === 'CANCELLED' ? 'selected' : '' }}>Đã hủy</option>
                     </select>
                 </div>
             </div>
@@ -218,7 +220,7 @@
                         </svg>
                         <span class="sr-only">Xem / In</span>
                     </a>
-                    @if ($inv->status !== 'PAID')
+                    @if (in_array($inv->status, ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING'], true))
                         <button
                             type="button"
                             onclick="event.stopPropagation(); openCollectModal({{ $inv->id }});"

@@ -1,6 +1,7 @@
-<!-- Modal Popup: Hủy đăng ký phương tiện (Ảnh 3 chuẩn dạng Popup Modal) -->
+<!-- Modal Popup: Hủy đăng ký phương tiện -->
 <div
     id="cancelVehicleModal"
+    onclick="if (event.target === this) closeCancelVehicleModal()"
     class="fixed inset-0 z-50 overflow-y-auto hidden"
     aria-labelledby="cancel-vehicle-title"
     role="dialog"
@@ -16,10 +17,11 @@
     <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
         <div
             id="cancelVehiclePanel"
-            class="relative transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[640px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
+            onclick="event.stopPropagation()"
+            class="relative flex flex-col max-h-[calc(100dvh-2rem)] transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[640px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
         >
-            <!-- Modal Header (Bám sát Ảnh 3) -->
-            <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px] shrink-0">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-rose-600 tracking-wider uppercase select-none">
                         XÁC NHẬN
@@ -37,14 +39,16 @@
                     Hủy đăng ký phương tiện
                 </h3>
                 <p class="text-[13px] text-[#6B7280] mt-1" id="cancelModalSubtitle">
-                    Xác nhận hủy đăng ký xe 29-B1 100.01 khỏi căn hộ 0101.
+                    —
                 </p>
             </div>
 
             <!-- Modal Form -->
-            <form id="cancelVehicleForm" method="POST" action="">
+            <form id="cancelVehicleForm" method="POST" action="" onsubmit="return handleCancelVehicleSubmit(event)">
                 @csrf
                 <div class="px-6 py-5 space-y-4">
+                    <div id="cancelVehicleErrorAlert" class="hidden p-3 rounded-[8px] bg-rose-50 border border-rose-200 text-rose-700 text-[13px] font-medium" role="alert"></div>
+
                     <!-- Hàng 1: Biển số & Loại xe (2 cột) -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] p-3">
@@ -52,7 +56,7 @@
                                 Biển số
                             </span>
                             <span class="block text-[14px] font-bold text-[#111827] mt-0.5 font-mono" id="cancelModalPlate">
-                                29-B1 100.01
+                                —
                             </span>
                         </div>
                         <div class="bg-[#F8FAF8] border border-[#E5E7EB] rounded-[8px] p-3">
@@ -60,7 +64,7 @@
                                 Loại xe
                             </span>
                             <span class="block text-[14px] font-medium text-[#111827] mt-0.5" id="cancelModalType">
-                                Xe máy
+                                —
                             </span>
                         </div>
                     </div>
@@ -71,12 +75,12 @@
                             Căn hộ liên kết
                         </span>
                         <span class="block text-[14px] font-medium text-[#111827] mt-0.5" id="cancelModalApartment">
-                            Tòa A · Tầng 1 · 0101
+                            —
                         </span>
                     </div>
                 </div>
 
-                <!-- Modal Footer (2 nút: Giữ đăng ký & Xác nhận hủy - Bám sát Ảnh 3) -->
+                <!-- Modal Footer -->
                 <div class="px-6 py-4 bg-[#F2F6F4] border-t border-[#E5E7EB] flex items-center justify-between rounded-b-[16px]">
                     <button
                         type="button"
@@ -87,7 +91,8 @@
                     </button>
                     <button
                         type="submit"
-                        class="h-[38px] px-6 bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none shadow-sm"
+                        id="cancelVehicleSubmitBtn"
+                        class="h-[38px] px-6 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-[13px] font-semibold rounded-[8px] transition-colors cursor-pointer select-none shadow-sm"
                     >
                         Xác nhận hủy
                     </button>
@@ -99,8 +104,13 @@
 
 <script>
     function openCancelVehicleModal(idOrData) {
-        const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.vehiclesMap?.[idOrData] || {});
-        window.activeCancelVehicleId = data.vehicleId || idOrData;
+        const data = (typeof idOrData === 'object' && idOrData !== null) ? idOrData : (window.vehiclesMap?.[idOrData] || null);
+        if (!data || !data.vehicleId) {
+            if (window.showToast) window.showToast('Không tìm thấy thông tin phương tiện cần hủy.', 'error');
+            return;
+        }
+
+        window.activeCancelVehicleId = data.vehicleId;
         const modal = document.getElementById('cancelVehicleModal');
         const backdrop = document.getElementById('cancelVehicleBackdrop');
         const panel = document.getElementById('cancelVehiclePanel');
@@ -108,11 +118,13 @@
 
         if (!modal || !backdrop || !panel) return;
 
-        const plate = data.licensePlate || '29-B1 100.01';
-        const typeName = data.typeName || 'Xe máy';
-        const aptNumber = data.apartmentNumber || '0101';
-        const building = data.buildingName || 'Tòa A';
-        const floor = data.floorNumber || '1';
+        window.clearVehicleFormErrors?.('cancel');
+
+        const plate = data.licensePlate || '—';
+        const typeName = data.typeName || '—';
+        const aptNumber = data.apartmentNumber || '—';
+        const building = data.buildingName || '—';
+        const floor = data.floorNumber ?? '—';
         const aptText = `${building} · Tầng ${floor} · ${aptNumber}`;
 
         document.getElementById('cancelModalSubtitle').textContent = `Xác nhận hủy đăng ký xe ${plate} khỏi căn hộ ${aptNumber}.`;
@@ -120,10 +132,11 @@
         document.getElementById('cancelModalType').textContent = typeName;
         document.getElementById('cancelModalApartment').textContent = aptText;
 
-        if (form && data.vehicleId) {
+        if (form) {
             form.action = `/vehicles/${data.vehicleId}/cancel`;
         }
 
+        window.lockBodyScroll?.(true);
         modal.classList.remove('hidden');
         requestAnimationFrame(() => {
             backdrop.classList.remove('opacity-0');
@@ -147,26 +160,24 @@
 
         setTimeout(() => {
             modal.classList.add('hidden');
+            window.lockBodyScroll?.(false);
         }, 200);
     }
 
-    function handleCancelVehicleSubmit(event) {
+    async function handleCancelVehicleSubmit(event) {
         event.preventDefault();
-        const plate = document.getElementById('cancelModalPlate')?.textContent || 'phương tiện';
-        closeCancelVehicleModal();
+        const form = event.target;
+        window.clearVehicleFormErrors?.('cancel');
 
-        if (window.showToast) {
-            window.showToast(`Đã hủy đăng ký xe ${plate} thành công.`, 'danger');
-        }
+        await window.submitVehicleAjax?.(form, {
+            prefix: 'cancel',
+            method: 'POST',
+            submitBtnId: 'cancelVehicleSubmitBtn',
+            loadingText: 'Đang hủy...',
+            defaultText: 'Xác nhận hủy',
+            onSuccess: () => closeCancelVehicleModal(),
+        });
 
-        if (window.activeCancelVehicleId) {
-            const row = document.getElementById(`vehicle_row_${window.activeCancelVehicleId}`);
-            if (row) {
-                row.style.transition = 'all 0.3s ease';
-                row.style.opacity = '0';
-                row.style.backgroundColor = '#fdf2f2';
-                setTimeout(() => row.remove(), 300);
-            }
-        }
+        return false;
     }
 </script>

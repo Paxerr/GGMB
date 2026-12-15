@@ -15,38 +15,31 @@ readonly class VehicleDTO
 
     public static function fromStoreRequest(StoreVehicleRequest $request): self
     {
-        $rawType = (string) $request->validated('VehicleType');
-        $normalizedType = match ($rawType) {
-            'Xe ô tô', 'CAR' => 'CAR',
-            'Xe máy', 'MOTORBIKE' => 'MOTORBIKE',
-            'Xe máy điện', 'ELECTRIC_BIKE' => 'ELECTRIC_BIKE',
-            'Xe đạp', 'BICYCLE' => 'BICYCLE',
-            default => strtoupper($rawType),
-        };
-
         return new self(
             apartmentId: (int) $request->validated('ApartmentId'),
             licensePlate: strtoupper(trim((string) $request->validated('LicensePlate'))),
-            vehicleType: $normalizedType,
+            vehicleType: self::normalizeVehicleType((string) $request->validated('VehicleType')),
         );
     }
 
     public static function fromUpdateRequest(UpdateVehicleRequest $request): self
     {
-        $rawType = (string) $request->validated('VehicleType');
-        $normalizedType = match ($rawType) {
+        return new self(
+            apartmentId: (int) $request->validated('ApartmentId'),
+            licensePlate: strtoupper(trim((string) $request->validated('LicensePlate'))),
+            vehicleType: self::normalizeVehicleType((string) $request->validated('VehicleType')),
+        );
+    }
+
+    private static function normalizeVehicleType(string $rawType): string
+    {
+        return match (trim($rawType)) {
             'Xe ô tô', 'CAR' => 'CAR',
             'Xe máy', 'MOTORBIKE' => 'MOTORBIKE',
             'Xe máy điện', 'ELECTRIC_BIKE' => 'ELECTRIC_BIKE',
             'Xe đạp', 'BICYCLE' => 'BICYCLE',
-            default => strtoupper($rawType),
+            default => strtoupper(trim($rawType)),
         };
-
-        return new self(
-            apartmentId: (int) $request->validated('ApartmentId'),
-            licensePlate: strtoupper(trim((string) $request->validated('LicensePlate'))),
-            vehicleType: $normalizedType,
-        );
     }
 
     /**

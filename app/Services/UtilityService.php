@@ -7,6 +7,7 @@ use App\Models\FeeRate;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\MeterReading;
+use App\Support\BillingPeriod;
 use Illuminate\Support\Facades\Cache;
 
 class UtilityService
@@ -17,7 +18,7 @@ class UtilityService
     public function ensurePeriodNotPaid(int $apartmentId, string $billingPeriod): void
     {
         $lockedInvoice = Invoice::where('ApartmentId', $apartmentId)
-            ->where('BillingPeriod', $billingPeriod)
+            ->whereIn('BillingPeriod', BillingPeriod::variants($billingPeriod))
             ->whereIn('Status', ['PAID', 'RECONCILING'])
             ->first();
 
@@ -35,7 +36,7 @@ class UtilityService
     public function syncUnpaidInvoice(MeterReading $reading): bool
     {
         $invoice = Invoice::where('ApartmentId', $reading->ApartmentId)
-            ->where('BillingPeriod', $reading->BillingPeriod)
+            ->whereIn('BillingPeriod', BillingPeriod::variants((string) $reading->BillingPeriod))
             ->whereNotIn('Status', ['PAID', 'CANCELLED', 'RECONCILING'])
             ->first();
 

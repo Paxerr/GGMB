@@ -8,6 +8,7 @@ use App\Models\Apartment;
 use App\Models\FeeType;
 use App\Models\Vehicle;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class VehicleService
 {
@@ -28,7 +29,8 @@ class VehicleService
 
         $licensePlate = trim((string) ($filters['license_plate'] ?? ''));
         if ($licensePlate !== '') {
-            $query->where('LicensePlate', 'like', "%{$licensePlate}%");
+            $lowerPlate = mb_strtolower($licensePlate);
+            $query->whereRaw('LOWER(LicensePlate) LIKE ?', ["%{$lowerPlate}%"]);
         }
 
         $vehicleType = trim((string) ($filters['vehicle_type'] ?? ''));
@@ -41,15 +43,10 @@ class VehicleService
         }
 
         $vehicles = $query->orderBy('VehicleId')->paginate(10)->withQueryString();
-        $vehicleTypes = FeeType::parkingTypes();
+        $vehicleTypes = FeeType::vehicleTypeLabels();
 
         $vehiclesMap = $vehicles->getCollection()->mapWithKeys(function (Vehicle $v) use ($vehicleTypes): array {
-            $typeName = $vehicleTypes[$v->VehicleType ?? ''] ?? match ($v->VehicleType ?? '') {
-                'CAR' => 'Ô tô',
-                'ELECTRIC_BIKE' => 'Xe máy điện',
-                'BICYCLE' => 'Xe đạp',
-                default => 'Xe máy',
-            };
+            $typeName = FeeType::resolveVehicleTypeLabel($v->VehicleType, $vehicleTypes);
 
             return [$v->VehicleId => [
                 'vehicleId' => $v->VehicleId,
@@ -58,14 +55,15 @@ class VehicleService
                 'typeName' => $typeName,
                 'apartmentId' => $v->ApartmentId,
                 'apartmentNumber' => $v->apartment?->ApartmentNumber ?? '—',
-                'buildingName' => $v->apartment?->floor?->building?->BuildingName ?? 'Tòa A',
-                'floorNumber' => $v->apartment?->floor?->FloorNumber ?? 1,
+                'buildingName' => $v->apartment?->floor?->building?->BuildingName ?? '—',
+                'floorNumber' => $v->apartment?->floor?->FloorNumber ?? '—',
             ]];
         })->toArray();
 
         $totalVehicles = Vehicle::where('IsDeleted', false)->count();
         $motorbikesCount = Vehicle::where('IsDeleted', false)->where('VehicleType', 'MOTORBIKE')->count();
         $carsCount = Vehicle::where('IsDeleted', false)->where('VehicleType', 'CAR')->count();
+        $otherVehiclesCount = max(0, $totalVehicles - $motorbikesCount - $carsCount);
 
         return [
             'vehicles' => $vehicles,
@@ -75,6 +73,7 @@ class VehicleService
             'totalVehicles' => $totalVehicles,
             'motorbikesCount' => $motorbikesCount,
             'carsCount' => $carsCount,
+            'otherVehiclesCount' => $otherVehiclesCount,
         ];
     }
 
@@ -89,16 +88,11 @@ class VehicleService
             ->where('IsDeleted', false)
             ->findOrFail($id);
 
-        $typeName = match ($vehicle->VehicleType ?? '') {
-            'CAR' => 'Xe ô tô',
-            'ELECTRIC_BIKE' => 'Xe máy điện',
-            'BICYCLE' => 'Xe đạp',
-            default => 'Xe máy',
-        };
+        $typeName = FeeType::resolveVehicleTypeLabel($vehicle->VehicleType, FeeType::vehicleTypeLabels());
 
-        $aptNum = $vehicle->apartment?->ApartmentNumber ?? ('010'.($vehicle->ApartmentId ?? '1'));
-        $floorNum = $vehicle->apartment?->floor?->FloorNumber ?? '1';
-        $bldgName = $vehicle->apartment?->floor?->building?->BuildingName ?? 'Tòa A';
+        $aptNum = $vehicle->apartment?->ApartmentNumber ?? '—';
+        $floorNum = $vehicle->apartment?->floor?->FloorNumber ?? '—';
+        $bldgName = $vehicle->apartment?->floor?->building?->BuildingName ?? '—';
         $buildingText = "{$bldgName} · Tầng {$floorNum} · {$aptNum}";
 
         return [
@@ -127,6 +121,7 @@ class VehicleService
         return [
             'vehicle' => $vehicle,
             'apartments' => $apartments,
+            'vehicleTypes' => FeeType::vehicleTypeLabels(),
         ];
     }
 
@@ -135,18 +130,22 @@ class VehicleService
      */
     public function createVehicle(VehicleDTO $dto): Vehicle
     {
-        $exists = Vehicle::where('LicensePlate', $dto->licensePlate)
-            ->where('IsDeleted', false)
-            ->exists();
+        $vehicle = DB::transaction(function () use ($dto): Vehicle {
+            $exists = Vehicle::whereRaw('LOWER(LicensePlate) = ?', [mb_strtolower($dto->licensePlate)])
+                ->where('IsDeleted', false)
+                ->lockForUpdate()
+                ->exists();
 
-        if ($exists) {
-            throw new BusinessException("Biển số xe '{$dto->licensePlate}' đã tồn tại trong danh sách đăng ký của tòa nhà.");
-        }
+            if ($exists) {
+                throw new BusinessException("Biển số xe '{$dto->licensePlate}' đã tồn tại trong danh sách đăng ký của tòa nhà.");
+            }
 
-        $vehicle = Vehicle::create($dto->toModelArray());
+            return Vehicle::create($dto->toModelArray());
+        });
+
         Cache::forget('dashboard_stats');
 
-        return $vehicle;
+        return $vehicle->load('apartment.floor.building');
     }
 
     /**
@@ -154,19 +153,25 @@ class VehicleService
      */
     public function updateVehicle(Vehicle $vehicle, VehicleDTO $dto): Vehicle
     {
-        $exists = Vehicle::where('LicensePlate', $dto->licensePlate)
-            ->where('IsDeleted', false)
-            ->where('VehicleId', '!=', $vehicle->VehicleId)
-            ->exists();
+        $updated = DB::transaction(function () use ($vehicle, $dto): Vehicle {
+            $exists = Vehicle::whereRaw('LOWER(LicensePlate) = ?', [mb_strtolower($dto->licensePlate)])
+                ->where('IsDeleted', false)
+                ->where('VehicleId', '!=', $vehicle->VehicleId)
+                ->lockForUpdate()
+                ->exists();
 
-        if ($exists) {
-            throw new BusinessException("Biển số xe '{$dto->licensePlate}' đã được đăng ký cho một phương tiện khác.");
-        }
+            if ($exists) {
+                throw new BusinessException("Biển số xe '{$dto->licensePlate}' đã được đăng ký cho một phương tiện khác.");
+            }
 
-        $vehicle->update($dto->toModelArray());
+            $vehicle->update($dto->toModelArray());
+
+            return $vehicle;
+        });
+
         Cache::forget('dashboard_stats');
 
-        return $vehicle;
+        return $updated->load('apartment.floor.building');
     }
 
     /**

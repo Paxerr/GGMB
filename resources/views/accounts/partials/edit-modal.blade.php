@@ -16,10 +16,10 @@
     <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
         <div
             id="accountEditPanel"
-            class="relative transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[620px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
+            class="relative flex flex-col max-h-[calc(100dvh-2rem)] transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[620px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
         >
             <!-- Header -->
-            <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
+            <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px] shrink-0">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-[#0E4D3C] tracking-wider uppercase select-none">
                         CHỈNH SỬA
@@ -42,7 +42,7 @@
             </div>
 
             <!-- Form -->
-            <form id="accountEditForm" method="POST" action="">
+            <form id="accountEditForm" method="POST" action="" class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
                 @csrf
                 @method('PUT')
                 <input type="hidden" id="edit_acc_id">
@@ -172,10 +172,10 @@
         document.getElementById('edit_acc_name').value = acc.name || '';
         document.getElementById('edit_acc_phone').value = acc.phone || '';
         document.getElementById('edit_acc_email').value = acc.email || '';
-        document.getElementById('edit_acc_citizen_id').value = acc.citizen_id || '079000000001';
+        document.getElementById('edit_acc_citizen_id').value = acc.citizen_id || '';
         const roleMap = { 'Quản lý': 'MANAGER', 'Hỗ trợ': 'SUPPORT', 'Kỹ thuật': 'TECHNICIAN', 'Cư dân': 'RESIDENT' };
-        document.getElementById('edit_acc_role').value = roleMap[acc.role] || acc.role || 'SUPPORT';
-        document.getElementById('edit_acc_dept').value = acc.dept || 'Ban quản lý chung cư GGMB';
+        document.getElementById('edit_acc_role').value = roleMap[acc.role] || acc.role || '';
+        document.getElementById('edit_acc_dept').value = acc.dept || '';
 
         const modal = document.getElementById('accountEditModal');
         const backdrop = document.getElementById('accountEditBackdrop');

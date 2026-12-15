@@ -67,12 +67,12 @@ class AuthController extends Controller
     public function sendResetCode(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'channel' => ['required', 'in:email,phone'],
+            'channel' => ['required', 'in:email'],
             'identifier' => ['required', 'string', 'max:255'],
         ], [
             'channel.required' => 'Vui lòng chọn phương thức nhận mã.',
-            'channel.in' => 'Phương thức nhận mã không hợp lệ.',
-            'identifier.required' => 'Vui lòng nhập Email hoặc Số điện thoại liên kết.',
+            'channel.in' => 'Hệ thống hiện chỉ hỗ trợ nhận mã xác nhận qua Email.',
+            'identifier.required' => 'Vui lòng nhập địa chỉ Email liên kết.',
         ]);
 
         $result = $this->authService->initiatePasswordReset(

@@ -238,15 +238,13 @@
                     </span>
                 </div>
                 @if ($vehicles->isNotEmpty())
+                    @php
+                        $portalVehicleLabels = \App\Models\FeeType::vehicleTypeLabels();
+                    @endphp
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         @foreach ($vehicles as $v)
                             @php
-                                $vTypeLabel = match (strtoupper((string) $v->VehicleType)) {
-                                    'CAR' => 'Ô tô',
-                                    'MOTORBIKE' => 'Xe máy',
-                                    'BICYCLE', 'ELECTRIC_BIKE' => 'Xe đạp / Điện',
-                                    default => $v->VehicleType,
-                                };
+                                $vTypeLabel = \App\Models\FeeType::resolveVehicleTypeLabel($v->VehicleType, $portalVehicleLabels);
                             @endphp
                             <div class="flex items-center justify-between gap-2 p-2.5 rounded-[10px] bg-[#F8FAF8] border border-[#E5E7EB]/80">
                                 <div class="min-w-0">
