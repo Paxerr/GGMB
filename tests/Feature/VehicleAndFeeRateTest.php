@@ -232,4 +232,96 @@ class VehicleAndFeeRateTest extends TestCase
             'EffectiveTo' => now()->addDays(20)->toDateString(),
         ])->assertStatus(400);
     }
+
+    public function test_module_xe_phan_quyen_validation_crud_trung_bien_so_va_bo_loc_phan_trang(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $resident = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $building = Building::create(['BuildingName' => 'Tòa A', 'Address' => 'Hà Nội', 'IsDeleted' => false]);
+        $floor = Floor::create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1, 'IsDeleted' => false]);
+
+        $apt1 = Apartment::create(['FloorId' => $floor->FloorId, 'ApartmentNumber' => '0101', 'Area' => 65.0, 'Status' => 'OCCUPIED', 'IsDeleted' => false]);
+        $apt2 = Apartment::create(['FloorId' => $floor->FloorId, 'ApartmentNumber' => '0102', 'Area' => 70.0, 'Status' => 'OCCUPIED', 'IsDeleted' => false]);
+        $suspendedApt = Apartment::create(['FloorId' => $floor->FloorId, 'ApartmentNumber' => '0103', 'Area' => 70.0, 'Status' => 'SUSPENDED', 'IsDeleted' => false]);
+        $deletedApt = Apartment::create(['FloorId' => $floor->FloorId, 'ApartmentNumber' => '0104', 'Area' => 70.0, 'Status' => 'VACANT', 'IsDeleted' => true]);
+
+        // 1 & 2. Phân quyền: chưa đăng nhập redirect /login, RESIDENT bị 403, MANAGER 200
+        $this->get('/vehicles')->assertRedirect('/login');
+        $this->actingAs($resident)->get('/vehicles')->assertStatus(403);
+        $this->actingAs($manager)->get('/vehicles')->assertStatus(200);
+
+        // 4, 5, 6, 7. Validation thiếu/sai căn hộ, thiếu biển số, căn hộ SUSPENDED/IsDeleted
+        $this->actingAs($manager)->postJson('/vehicles', ['LicensePlate' => '29A1-10001', 'VehicleType' => 'MOTORBIKE'])
+            ->assertStatus(422)->assertJsonValidationErrors(['ApartmentId']);
+        $this->actingAs($manager)->postJson('/vehicles', ['ApartmentId' => $suspendedApt->ApartmentId, 'LicensePlate' => '29A1-10001', 'VehicleType' => 'MOTORBIKE'])
+            ->assertStatus(422)->assertJsonValidationErrors(['ApartmentId']);
+        $this->actingAs($manager)->postJson('/vehicles', ['ApartmentId' => $deletedApt->ApartmentId, 'LicensePlate' => '29A1-10001', 'VehicleType' => 'MOTORBIKE'])
+            ->assertStatus(422)->assertJsonValidationErrors(['ApartmentId']);
+        $this->actingAs($manager)->postJson('/vehicles', ['ApartmentId' => $apt1->ApartmentId, 'VehicleType' => 'MOTORBIKE'])
+            ->assertStatus(422)->assertJsonValidationErrors(['LicensePlate']);
+
+        // 3 & 8. Đăng ký thành công (chuẩn hóa chữ hoa) và chặn trùng biển số không phân biệt hoa/thường
+        $this->actingAs($manager)->postJson('/vehicles', [
+            'ApartmentId' => $apt1->ApartmentId,
+            'LicensePlate' => '29a1-88888',
+            'VehicleType' => 'MOTORBIKE',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('Vehicle', ['LicensePlate' => '29A1-88888', 'IsDeleted' => false]);
+
+        $this->actingAs($manager)->postJson('/vehicles', [
+            'ApartmentId' => $apt2->ApartmentId,
+            'LicensePlate' => '29a1-88888',
+            'VehicleType' => 'CAR',
+        ])->assertStatus(400);
+
+        // 9, 10, 11. Cập nhật xe, chặn trùng biển số với xe khác, chặn sửa xe đã xóa
+        $v1 = Vehicle::where('LicensePlate', '29A1-88888')->firstOrFail();
+        $v2 = Vehicle::create(['ApartmentId' => $apt2->ApartmentId, 'LicensePlate' => '30H-77777', 'VehicleType' => 'CAR', 'IsDeleted' => false]);
+
+        $this->actingAs($manager)->putJson("/vehicles/{$v1->VehicleId}", [
+            'ApartmentId' => $apt1->ApartmentId,
+            'LicensePlate' => '30H-77777',
+            'VehicleType' => 'CAR',
+        ])->assertStatus(400);
+
+        $this->actingAs($manager)->putJson("/vehicles/{$v1->VehicleId}", [
+            'ApartmentId' => $apt2->ApartmentId,
+            'LicensePlate' => '29a1-99999',
+            'VehicleType' => 'ELECTRIC_BIKE',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertSame('ELECTRIC_BIKE', $v1->fresh()->VehicleType);
+        $this->assertSame($apt2->ApartmentId, $v1->fresh()->ApartmentId);
+
+        // 12 & 13. Hủy xe thành công (soft delete) và 404 khi sửa/hủy xe đã xóa
+        $this->actingAs($manager)->postJson("/vehicles/{$v1->VehicleId}/cancel")->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertTrue((bool) $v1->fresh()->IsDeleted);
+
+        $this->actingAs($manager)->putJson("/vehicles/{$v1->VehicleId}", [
+            'ApartmentId' => $apt2->ApartmentId,
+            'LicensePlate' => '29A1-99999',
+            'VehicleType' => 'MOTORBIKE',
+        ])->assertStatus(404);
+        $this->actingAs($manager)->postJson("/vehicles/{$v1->VehicleId}/cancel")->assertStatus(404);
+
+        // 14, 15, 16, 17, 18. Bộ lọc kết hợp + phân trang giữ query string
+        for ($i = 1; $i <= 12; $i++) {
+            Vehicle::create([
+                'ApartmentId' => $apt1->ApartmentId,
+                'LicensePlate' => sprintf('29B1-%05d', $i),
+                'VehicleType' => 'MOTORBIKE',
+                'IsDeleted' => false,
+            ]);
+        }
+
+        $filterRes = $this->actingAs($manager)->get("/vehicles?license_plate=30h&vehicle_type=CAR&apartment_id={$apt2->ApartmentId}")->assertStatus(200);
+        $filterRes->assertSee('30H-77777');
+        $filterRes->assertDontSee('29B1-00001');
+
+        $pageRes = $this->actingAs($manager)->get("/vehicles?vehicle_type=MOTORBIKE&apartment_id={$apt1->ApartmentId}&page=2")->assertStatus(200);
+        $paginator = $pageRes->viewData('vehicles');
+        $this->assertSame(2, $paginator->currentPage());
+        $this->assertStringContainsString('vehicle_type=MOTORBIKE', $paginator->url(1));
+    }
 }

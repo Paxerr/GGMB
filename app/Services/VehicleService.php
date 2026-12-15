@@ -8,6 +8,7 @@ use App\Models\Apartment;
 use App\Models\FeeType;
 use App\Models\Vehicle;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class VehicleService
 {
@@ -28,7 +29,8 @@ class VehicleService
 
         $licensePlate = trim((string) ($filters['license_plate'] ?? ''));
         if ($licensePlate !== '') {
-            $query->where('LicensePlate', 'like', "%{$licensePlate}%");
+            $lowerPlate = mb_strtolower($licensePlate);
+            $query->whereRaw('LOWER(LicensePlate) LIKE ?', ["%{$lowerPlate}%"]);
         }
 
         $vehicleType = trim((string) ($filters['vehicle_type'] ?? ''));
@@ -137,18 +139,22 @@ class VehicleService
      */
     public function createVehicle(VehicleDTO $dto): Vehicle
     {
-        $exists = Vehicle::where('LicensePlate', $dto->licensePlate)
-            ->where('IsDeleted', false)
-            ->exists();
+        $vehicle = DB::transaction(function () use ($dto): Vehicle {
+            $exists = Vehicle::whereRaw('LOWER(LicensePlate) = ?', [mb_strtolower($dto->licensePlate)])
+                ->where('IsDeleted', false)
+                ->lockForUpdate()
+                ->exists();
 
-        if ($exists) {
-            throw new BusinessException("Biển số xe '{$dto->licensePlate}' đã tồn tại trong danh sách đăng ký của tòa nhà.");
-        }
+            if ($exists) {
+                throw new BusinessException("Biển số xe '{$dto->licensePlate}' đã tồn tại trong danh sách đăng ký của tòa nhà.");
+            }
 
-        $vehicle = Vehicle::create($dto->toModelArray());
+            return Vehicle::create($dto->toModelArray());
+        });
+
         Cache::forget('dashboard_stats');
 
-        return $vehicle;
+        return $vehicle->load('apartment.floor.building');
     }
 
     /**
@@ -156,19 +162,25 @@ class VehicleService
      */
     public function updateVehicle(Vehicle $vehicle, VehicleDTO $dto): Vehicle
     {
-        $exists = Vehicle::where('LicensePlate', $dto->licensePlate)
-            ->where('IsDeleted', false)
-            ->where('VehicleId', '!=', $vehicle->VehicleId)
-            ->exists();
+        $updated = DB::transaction(function () use ($vehicle, $dto): Vehicle {
+            $exists = Vehicle::whereRaw('LOWER(LicensePlate) = ?', [mb_strtolower($dto->licensePlate)])
+                ->where('IsDeleted', false)
+                ->where('VehicleId', '!=', $vehicle->VehicleId)
+                ->lockForUpdate()
+                ->exists();
 
-        if ($exists) {
-            throw new BusinessException("Biển số xe '{$dto->licensePlate}' đã được đăng ký cho một phương tiện khác.");
-        }
+            if ($exists) {
+                throw new BusinessException("Biển số xe '{$dto->licensePlate}' đã được đăng ký cho một phương tiện khác.");
+            }
 
-        $vehicle->update($dto->toModelArray());
+            $vehicle->update($dto->toModelArray());
+
+            return $vehicle;
+        });
+
         Cache::forget('dashboard_stats');
 
-        return $vehicle;
+        return $updated->load('apartment.floor.building');
     }
 
     /**

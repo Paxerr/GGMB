@@ -40,7 +40,7 @@
 
     <!-- Filter Card: 3 Filter Fields -->
     <div class="bg-white border border-[#e5e7eb] rounded-[14px] p-4 shadow-none">
-        <form method="GET" action="{{ route('vehicles.index') }}" class="flex flex-wrap items-center gap-3 sm:gap-4 flex-1">
+        <form id="vehicleFilterForm" method="GET" action="{{ route('vehicles.index') }}" class="flex flex-wrap items-center gap-3 sm:gap-4 flex-1">
             <!-- Filter 1: Biển số -->
             <div class="flex-1 min-w-[200px]">
                 <label for="plateInput" class="sr-only">
@@ -67,6 +67,7 @@
                     <select
                         id="typeSelect"
                         name="vehicle_type"
+                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
                     >
                         <option value="">Tất cả loại xe</option>
@@ -86,9 +87,10 @@
                     <select
                         id="apartmentIdSelect"
                         name="apartment_id"
+                        onchange="this.form.submit()"
                         class="w-full h-[40px] px-3 bg-white border border-[#e5e7eb] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0e4d3c] focus:ring-1 focus:ring-[#0e4d3c] cursor-pointer"
                     >
-                        <option value="">Tất cả</option>
+                        <option value="">Tất cả căn hộ</option>
                         @foreach ($apartments as $apt)
                             <option value="{{ $apt->ApartmentId }}" {{ request('apartment_id') == $apt->ApartmentId ? 'selected' : '' }}>
                                 {{ $apt->ApartmentNumber }}
@@ -96,6 +98,17 @@
                         @endforeach
                     </select>
                 </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="submit" class="h-[40px] px-4 bg-[#0e4d3c] hover:bg-[#0a3d2f] text-white rounded-[8px] text-[13px] font-semibold transition-colors cursor-pointer">
+                    Lọc
+                </button>
+                @if (request()->filled('license_plate') || request()->filled('vehicle_type') || request()->filled('apartment_id'))
+                    <a href="{{ route('vehicles.index') }}" class="h-[40px] px-3.5 bg-white border border-[#e5e7eb] hover:bg-[#f9fbfa] text-[#374151] rounded-[8px] text-[13px] font-semibold transition-colors inline-flex items-center">
+                        Đặt lại
+                    </a>
+                @endif
             </div>
         </form>
     </div>
@@ -248,17 +261,32 @@
         @endforelse
     </div>
 
-    <!-- Bottom Info & Pagination Controls (Bám sát ảnh 2) -->
+    <!-- Bottom Info & Pagination Controls -->
+    @php
+        $isFilteringVehicles = request()->filled('license_plate') || request()->filled('vehicle_type') || request()->filled('apartment_id');
+    @endphp
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1 pb-6">
         <div class="text-[13px] leading-[18px] text-[#52697c]">
-            Hiển thị {{ $vehicles->firstItem() ?? 1 }}–{{ $vehicles->lastItem() ?? $vehicles->count() }} trong {{ $totalVehicles ?? 25 }} xe · {{ $motorbikesCount ?? 19 }} xe máy và {{ $carsCount ?? 6 }} ô tô@if (($otherVehiclesCount ?? 0) > 0) · {{ $otherVehiclesCount }} xe khác @endif
+            @if ($isFilteringVehicles)
+                Hiển thị {{ $vehicles->firstItem() ?? 0 }}–{{ $vehicles->lastItem() ?? 0 }} trong {{ $vehicles->total() }} kết quả phù hợp (Tổng toàn hệ thống: {{ $totalVehicles ?? 0 }} xe · {{ $motorbikesCount ?? 0 }} xe máy, {{ $carsCount ?? 0 }} ô tô@if (($otherVehiclesCount ?? 0) > 0), {{ $otherVehiclesCount }} xe khác @endif)
+            @else
+                Hiển thị {{ $vehicles->firstItem() ?? 0 }}–{{ $vehicles->lastItem() ?? 0 }} trong {{ $totalVehicles ?? 0 }} xe · {{ $motorbikesCount ?? 0 }} xe máy và {{ $carsCount ?? 0 }} ô tô@if (($otherVehiclesCount ?? 0) > 0) · {{ $otherVehiclesCount }} xe khác @endif
+            @endif
         </div>
 
         @include('layouts.partials.pagination', ['paginator' => $vehicles])
     </div>
 </div>
 
-<!-- Partials: Chi tiết phương tiện Modal, Đăng ký Modal, Sửa Modal & Hủy đăng ký Modal (Cả 3 ảnh đều chuyển thành dạng Popup Modal) -->
+<!-- Shared Floating Listbox Menu cho Dropdown Loại xe (tránh bị cắt bởi modal overflow/viewport) -->
+<div
+    id="vehicleTypeDropdownMenu"
+    role="listbox"
+    tabindex="-1"
+    class="fixed z-[90] hidden bg-white border border-[#E5E7EB] rounded-[10px] shadow-xl py-1 overflow-y-auto overscroll-contain focus:outline-none"
+></div>
+
+<!-- Partials: Chi tiết phương tiện Modal, Đăng ký Modal, Sửa Modal & Hủy đăng ký Modal -->
 @include('vehicles.partials.detail-modal')
 @include('vehicles.partials.create-modal')
 @include('vehicles.partials.edit-modal')
@@ -266,41 +294,353 @@
 
 <script>
     window.vehiclesMap = @json($vehiclesMap ?? []);
+    window.vehicleTypesCatalog = @json($vehicleTypes ?? ['MOTORBIKE' => 'Xe máy', 'CAR' => 'Ô tô']);
 
-    function filterVehiclesRealtime() {
-        const query = (document.getElementById('plateInput')?.value || '').toLowerCase().trim();
-        const type = document.getElementById('typeSelect')?.value || '';
-        const apt = document.getElementById('apartmentIdSelect')?.value || '';
+    window.lockBodyScroll = function(lock) {
+        if (lock) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            const anyModalOpen = ['createVehicleModal', 'editVehicleModal', 'vehicleDetailModal', 'cancelVehicleModal', 'apartmentPickerModal']
+                .some(id => {
+                    const el = document.getElementById(id);
+                    return el && !el.classList.contains('hidden');
+                });
+            if (!anyModalOpen) {
+                document.body.style.overflow = '';
+            }
+        }
+    };
 
-        const rows = document.querySelectorAll('.vehicle-row');
-        rows.forEach(row => {
-            const plate = (row.getAttribute('data-plate') || '').toLowerCase();
-            const rowType = row.getAttribute('data-type') || '';
-            const rowApt = row.getAttribute('data-apt') || '';
-
-            const matchPlate = !query || plate.includes(query);
-            const matchType = !type || rowType === type;
-            const matchApt = !apt || rowApt === apt;
-
-            if (matchPlate && matchType && matchApt) {
-                row.style.display = 'flex';
-            } else {
-                row.style.display = 'none';
+    window.clearVehicleFormErrors = function(prefix) {
+        const alertBox = document.getElementById(`${prefix}VehicleErrorAlert`);
+        if (alertBox) {
+            alertBox.textContent = '';
+            alertBox.classList.add('hidden');
+        }
+        ['ApartmentId', 'VehicleType', 'LicensePlate'].forEach(field => {
+            const el = document.getElementById(`${prefix}_err_${field}`);
+            if (el) {
+                el.textContent = '';
+                el.classList.add('hidden');
             }
         });
-    }
+    };
 
-    function removeVehicleRowRealtime(id) {
-        const row = document.getElementById(`vehicle_row_${id}`);
-        if (row) {
-            row.style.transition = 'all 0.3s ease';
-            row.style.opacity = '0';
-            row.style.backgroundColor = '#fdf2f2';
-            setTimeout(() => {
-                row.remove();
-            }, 300);
+    window.setVehicleFieldError = function(prefix, field, message) {
+        const el = document.getElementById(`${prefix}_err_${field}`);
+        if (el) {
+            el.textContent = message;
+            el.classList.remove('hidden');
         }
-    }
+    };
+
+    window.submitVehicleAjax = async function(form, opts) {
+        const { prefix, submitBtnId, loadingText, defaultText, onSuccess } = opts;
+        const submitBtn = document.getElementById(submitBtnId);
+        const alertBox = document.getElementById(`${prefix}VehicleErrorAlert`);
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+            || form.querySelector('input[name="_token"]')?.value
+            || '';
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = loadingText;
+        }
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: new FormData(form),
+            });
+
+            const contentType = response.headers.get('content-type') || '';
+            let payload = null;
+            if (contentType.includes('application/json')) {
+                payload = await response.json();
+            }
+
+            if (response.status === 401) {
+                throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+            }
+            if (response.status === 403) {
+                throw new Error(payload?.message || 'Bạn không có quyền thực hiện thao tác này.');
+            }
+            if (response.status === 404) {
+                throw new Error(payload?.message || 'Không tìm thấy phương tiện hoặc dữ liệu đã bị xóa.');
+            }
+            if (response.status === 422 && payload?.errors) {
+                Object.entries(payload.errors).forEach(([field, msgs]) => {
+                    const firstMsg = Array.isArray(msgs) ? msgs[0] : String(msgs);
+                    window.setVehicleFieldError(prefix, field, firstMsg);
+                });
+                if (alertBox && payload.message) {
+                    alertBox.textContent = payload.message;
+                    alertBox.classList.remove('hidden');
+                }
+                return;
+            }
+            if (!response.ok || !payload?.success) {
+                throw new Error(payload?.message || `Máy chủ trả về lỗi (${response.status}). Vui lòng thử lại.`);
+            }
+
+            if (typeof onSuccess === 'function') {
+                onSuccess(payload);
+            }
+            if (window.showToast) {
+                window.showToast(payload.message || 'Thao tác thành công.');
+            }
+            setTimeout(() => window.location.reload(), 250);
+        } catch (err) {
+            if (alertBox) {
+                alertBox.textContent = err?.message || 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.';
+                alertBox.classList.remove('hidden');
+            }
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = defaultText;
+            }
+        }
+    };
+
+    // Custom accessible VehicleType dropdown (positioned fixed so modal overflow never clips it)
+    (function () {
+        const instances = {};
+        let activeInstance = null;
+        let highlightedIndex = -1;
+
+        function renderMenu(inst) {
+            const menu = document.getElementById('vehicleTypeDropdownMenu');
+            const trigger = document.getElementById(inst.triggerId);
+            const hidden = document.getElementById(inst.hiddenId);
+            if (!menu || !trigger || !hidden) return;
+
+            menu.innerHTML = '';
+            const entries = Object.entries(window.vehicleTypesCatalog || {});
+            const currentVal = hidden.value;
+            highlightedIndex = Math.max(0, entries.findIndex(([k]) => k === currentVal));
+
+            entries.forEach(([key, label], idx) => {
+                const opt = document.createElement('button');
+                opt.type = 'button';
+                opt.setAttribute('role', 'option');
+                opt.setAttribute('data-value', key);
+                opt.setAttribute('aria-selected', key === currentVal ? 'true' : 'false');
+                opt.className = 'w-full px-3.5 py-2.5 text-left text-[13.5px] flex items-center justify-between gap-2 transition-colors cursor-pointer '
+                    + (key === currentVal ? 'bg-[#E4EFE9] text-[#0E4D3C] font-semibold' : 'text-[#111827] hover:bg-[#F2F6F4]');
+
+                const textSpan = document.createElement('span');
+                textSpan.textContent = label;
+                opt.appendChild(textSpan);
+
+                if (key === currentVal) {
+                    const checkSpan = document.createElement('span');
+                    checkSpan.textContent = '✓';
+                    checkSpan.className = 'text-[#0E4D3C] text-xs font-bold';
+                    opt.appendChild(checkSpan);
+                }
+
+                opt.addEventListener('click', () => {
+                    window.setVehicleTypeDropdownValue(inst.hiddenId, key);
+                    window.closeAllVehicleTypeDropdowns();
+                    trigger.focus();
+                });
+
+                opt.addEventListener('mouseenter', () => {
+                    highlightedIndex = idx;
+                    syncHighlight(menu);
+                });
+
+                menu.appendChild(opt);
+            });
+
+            positionMenu(menu, trigger);
+            menu.classList.remove('hidden');
+            trigger.setAttribute('aria-expanded', 'true');
+            activeInstance = inst;
+            syncHighlight(menu);
+        }
+
+        function positionMenu(menu, trigger) {
+            const rect = trigger.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom - 12;
+            const spaceAbove = rect.top - 12;
+            const openUpward = spaceBelow < 180 && spaceAbove > spaceBelow;
+            const maxH = Math.max(120, Math.min(260, openUpward ? spaceAbove : spaceBelow));
+
+            menu.style.left = `${rect.left}px`;
+            menu.style.width = `${rect.width}px`;
+            menu.style.maxHeight = `${maxH}px`;
+
+            if (openUpward) {
+                menu.style.top = 'auto';
+                menu.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+            } else {
+                menu.style.bottom = 'auto';
+                menu.style.top = `${rect.bottom + 4}px`;
+            }
+        }
+
+        function syncHighlight(menu) {
+            const items = menu.querySelectorAll('[role="option"]');
+            items.forEach((el, idx) => {
+                if (idx === highlightedIndex) {
+                    el.classList.add('ring-1', 'ring-inset', 'ring-[#0E4D3C]', 'bg-[#F2F6F4]');
+                    el.scrollIntoView({ block: 'nearest' });
+                } else {
+                    el.classList.remove('ring-1', 'ring-inset', 'ring-[#0E4D3C]');
+                    if (el.getAttribute('aria-selected') !== 'true') {
+                        el.classList.remove('bg-[#F2F6F4]');
+                    }
+                }
+            });
+        }
+
+        window.closeAllVehicleTypeDropdowns = function() {
+            const menu = document.getElementById('vehicleTypeDropdownMenu');
+            if (menu) menu.classList.add('hidden');
+            if (activeInstance) {
+                const tr = document.getElementById(activeInstance.triggerId);
+                if (tr) tr.setAttribute('aria-expanded', 'false');
+            }
+            activeInstance = null;
+        };
+
+        window.setVehicleTypeDropdownValue = function(hiddenId, value) {
+            const inst = instances[hiddenId];
+            const hidden = document.getElementById(hiddenId);
+            if (!hidden) return;
+
+            hidden.value = value || '';
+            if (!inst) return;
+            const textEl = document.getElementById(inst.textId);
+            if (!textEl) return;
+
+            const catalog = window.vehicleTypesCatalog || {};
+            if (value && catalog[value]) {
+                textEl.textContent = catalog[value];
+                textEl.classList.remove('text-[#9CA3AF]');
+                textEl.classList.add('text-[#111827]', 'font-medium');
+            } else if (value) {
+                textEl.textContent = value;
+                textEl.classList.remove('text-[#9CA3AF]');
+                textEl.classList.add('text-[#111827]', 'font-medium');
+            } else {
+                textEl.textContent = 'Chọn loại phương tiện';
+                textEl.classList.add('text-[#9CA3AF]');
+                textEl.classList.remove('text-[#111827]', 'font-medium');
+            }
+        };
+
+        function registerDropdown(triggerId, hiddenId, textId) {
+            const trigger = document.getElementById(triggerId);
+            if (!trigger) return;
+            const inst = { triggerId, hiddenId, textId };
+            instances[hiddenId] = inst;
+
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (activeInstance && activeInstance.hiddenId === hiddenId) {
+                    window.closeAllVehicleTypeDropdowns();
+                } else {
+                    renderMenu(inst);
+                }
+            });
+
+            trigger.addEventListener('keydown', (e) => {
+                const menu = document.getElementById('vehicleTypeDropdownMenu');
+                const isOpen = activeInstance && activeInstance.hiddenId === hiddenId && menu && !menu.classList.contains('hidden');
+
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (!isOpen) {
+                        renderMenu(inst);
+                        return;
+                    }
+                    const items = menu.querySelectorAll('[role="option"]');
+                    if (!items.length) return;
+                    highlightedIndex = e.key === 'ArrowDown'
+                        ? (highlightedIndex + 1) % items.length
+                        : (highlightedIndex - 1 + items.length) % items.length;
+                    syncHighlight(menu);
+                } else if (e.key === 'Enter' && isOpen) {
+                    e.preventDefault();
+                    const items = menu.querySelectorAll('[role="option"]');
+                    const chosen = items[highlightedIndex];
+                    if (chosen) {
+                        window.setVehicleTypeDropdownValue(hiddenId, chosen.getAttribute('data-value') || '');
+                    }
+                    window.closeAllVehicleTypeDropdowns();
+                } else if (e.key === 'Escape' && isOpen) {
+                    e.stopPropagation();
+                    window.closeAllVehicleTypeDropdowns();
+                    trigger.focus();
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            registerDropdown('veh_type_btn', 'veh_type', 'veh_type_text');
+            registerDropdown('edit_vehicle_type_btn', 'edit_vehicle_type', 'edit_vehicle_type_text');
+
+            const plateInput = document.getElementById('plateInput');
+            const filterForm = document.getElementById('vehicleFilterForm');
+            let plateTimer = null;
+            if (plateInput && filterForm) {
+                plateInput.addEventListener('input', () => {
+                    clearTimeout(plateTimer);
+                    plateTimer = setTimeout(() => filterForm.submit(), 350);
+                });
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!activeInstance) return;
+            const menu = document.getElementById('vehicleTypeDropdownMenu');
+            const trigger = document.getElementById(activeInstance.triggerId);
+            if (menu && !menu.contains(e.target) && trigger && !trigger.contains(e.target)) {
+                window.closeAllVehicleTypeDropdowns();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (activeInstance) {
+                const menu = document.getElementById('vehicleTypeDropdownMenu');
+                const trigger = document.getElementById(activeInstance.triggerId);
+                if (menu && trigger && !menu.classList.contains('hidden')) {
+                    positionMenu(menu, trigger);
+                }
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            const menu = document.getElementById('vehicleTypeDropdownMenu');
+            if (menu && !menu.classList.contains('hidden')) {
+                window.closeAllVehicleTypeDropdowns();
+                return;
+            }
+            const picker = document.getElementById('apartmentPickerModal');
+            if (picker && !picker.classList.contains('hidden')) {
+                window.closeApartmentPickerModal?.();
+                return;
+            }
+            ['createVehicleModal', 'editVehicleModal', 'vehicleDetailModal', 'cancelVehicleModal'].forEach(id => {
+                const m = document.getElementById(id);
+                if (m && !m.classList.contains('hidden')) {
+                    if (id === 'createVehicleModal') closeCreateVehicleModal();
+                    if (id === 'editVehicleModal') closeEditVehicleModal();
+                    if (id === 'vehicleDetailModal') closeVehicleDetailModal();
+                    if (id === 'cancelVehicleModal') closeCancelVehicleModal();
+                }
+            });
+        });
+    })();
 </script>
 @include('residents.partials.apartment-picker-modal')
 @endsection

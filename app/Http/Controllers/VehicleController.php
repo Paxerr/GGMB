@@ -73,7 +73,7 @@ class VehicleController extends Controller
     {
         $vehicle = Vehicle::where('IsDeleted', false)->findOrFail($id);
         $dto = VehicleDTO::fromUpdateRequest($request);
-        $this->vehicleService->updateVehicle($vehicle, $dto);
+        $vehicle = $this->vehicleService->updateVehicle($vehicle, $dto);
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
