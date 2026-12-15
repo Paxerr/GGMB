@@ -324,4 +324,71 @@ class VehicleAndFeeRateTest extends TestCase
         $this->assertSame(2, $paginator->currentPage());
         $this->assertStringContainsString('vehicle_type=MOTORBIKE', $paginator->url(1));
     }
+
+    public function test_hien_thi_nhan_loai_phuong_tien_dong_va_loai_khong_xac_dinh(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $building = Building::create(['BuildingName' => 'Tòa A', 'Address' => 'Hà Nội', 'IsDeleted' => false]);
+        $floor = Floor::create(['BuildingId' => $building->BuildingId, 'FloorNumber' => 1, 'IsDeleted' => false]);
+        $apt = Apartment::create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0101',
+            'Area' => 65.0,
+            'Status' => 'OCCUPIED',
+            'IsDeleted' => false,
+        ]);
+
+        FeeType::create([
+            'Code' => 'PARKING_OTOBAY',
+            'Name' => 'Gửi ô tô bay',
+            'Unit' => 'xe/tháng',
+            'CalculationType' => 'FIXED',
+            'IsActive' => true,
+            'IsDeleted' => false,
+        ]);
+
+        $vOtoBay = Vehicle::create(['ApartmentId' => $apt->ApartmentId, 'LicensePlate' => '99F-00001', 'VehicleType' => 'OTOBAY', 'IsDeleted' => false]);
+        $vMoto = Vehicle::create(['ApartmentId' => $apt->ApartmentId, 'LicensePlate' => '29A-00002', 'VehicleType' => 'MOTORBIKE', 'IsDeleted' => false]);
+        $vCar = Vehicle::create(['ApartmentId' => $apt->ApartmentId, 'LicensePlate' => '30A-00003', 'VehicleType' => 'CAR', 'IsDeleted' => false]);
+        $vEbike = Vehicle::create(['ApartmentId' => $apt->ApartmentId, 'LicensePlate' => '29M-00004', 'VehicleType' => 'ELECTRIC_BIKE', 'IsDeleted' => false]);
+        $vBike = Vehicle::create(['ApartmentId' => $apt->ApartmentId, 'LicensePlate' => 'XD-00005', 'VehicleType' => 'BICYCLE', 'IsDeleted' => false]);
+        $vUnknown = Vehicle::create(['ApartmentId' => $apt->ApartmentId, 'LicensePlate' => 'UK-00006', 'VehicleType' => 'UNKNOWN_XYZ', 'IsDeleted' => false]);
+
+        // 1 & 2. Lọc vehicle_type=OTOBAY chỉ trả về OTOBAY và hiển thị nhãn "Ô tô bay"
+        $filtered = $this->actingAs($manager)->get('/vehicles?vehicle_type=OTOBAY')->assertStatus(200);
+        $filtered->assertSee('99F-00001');
+        $filtered->assertSee('Ô tô bay');
+        $filtered->assertDontSee('29A-00002');
+        $filtered->assertDontSee('OTOBAY ·');
+
+        // 3, 4, 5, 6, 7. Kiểm tra đủ nhãn chuẩn + loại không xác định trên danh sách
+        $all = $this->actingAs($manager)->get('/vehicles')->assertStatus(200);
+        $all->assertSee('Ô tô bay');
+        $all->assertSee('Xe máy');
+        $all->assertSee('Ô tô');
+        $all->assertSee('Xe máy điện');
+        $all->assertSee('Xe đạp');
+        $all->assertSee('Không xác định');
+
+        $vehiclesMap = $all->viewData('vehiclesMap');
+        $this->assertSame('Ô tô bay', $vehiclesMap[$vOtoBay->VehicleId]['typeName']);
+        $this->assertSame('Xe máy', $vehiclesMap[$vMoto->VehicleId]['typeName']);
+        $this->assertSame('Ô tô', $vehiclesMap[$vCar->VehicleId]['typeName']);
+        $this->assertSame('Xe máy điện', $vehiclesMap[$vEbike->VehicleId]['typeName']);
+        $this->assertSame('Xe đạp', $vehiclesMap[$vBike->VehicleId]['typeName']);
+        $this->assertSame('Không xác định', $vehiclesMap[$vUnknown->VehicleId]['typeName']);
+
+        // 8. Trang chi tiết /vehicles/{id} và VehicleService::getVehicleDisplayData() đồng bộ nhãn với danh sách
+        $service = app(VehicleService::class);
+        $this->assertSame('Ô tô bay', $service->getVehicleDisplayData($vOtoBay->VehicleId)['typeName']);
+        $this->assertSame('Không xác định', $service->getVehicleDisplayData($vUnknown->VehicleId)['typeName']);
+
+        $showOtoBay = $this->actingAs($manager)->get("/vehicles/{$vOtoBay->VehicleId}")->assertStatus(200);
+        $showOtoBay->assertSee('Ô tô bay');
+        $showOtoBay->assertDontSee('Xe máy');
+
+        $showUnknown = $this->actingAs($manager)->get("/vehicles/{$vUnknown->VehicleId}")->assertStatus(200);
+        $showUnknown->assertSee('Không xác định');
+        $showUnknown->assertDontSee('Xe máy');
+    }
 }

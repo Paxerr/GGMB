@@ -46,12 +46,7 @@ class VehicleService
         $vehicleTypes = FeeType::vehicleTypeLabels();
 
         $vehiclesMap = $vehicles->getCollection()->mapWithKeys(function (Vehicle $v) use ($vehicleTypes): array {
-            $typeName = $vehicleTypes[$v->VehicleType ?? ''] ?? match ($v->VehicleType ?? '') {
-                'CAR' => 'Ô tô',
-                'ELECTRIC_BIKE' => 'Xe máy điện',
-                'BICYCLE' => 'Xe đạp',
-                default => 'Xe máy',
-            };
+            $typeName = FeeType::resolveVehicleTypeLabel($v->VehicleType, $vehicleTypes);
 
             return [$v->VehicleId => [
                 'vehicleId' => $v->VehicleId,
@@ -93,12 +88,7 @@ class VehicleService
             ->where('IsDeleted', false)
             ->findOrFail($id);
 
-        $typeName = match ($vehicle->VehicleType ?? '') {
-            'CAR' => 'Xe ô tô',
-            'ELECTRIC_BIKE' => 'Xe máy điện',
-            'BICYCLE' => 'Xe đạp',
-            default => 'Xe máy',
-        };
+        $typeName = FeeType::resolveVehicleTypeLabel($vehicle->VehicleType, FeeType::vehicleTypeLabels());
 
         $aptNum = $vehicle->apartment?->ApartmentNumber ?? '—';
         $floorNum = $vehicle->apartment?->floor?->FloorNumber ?? '—';
@@ -131,6 +121,7 @@ class VehicleService
         return [
             'vehicle' => $vehicle,
             'apartments' => $apartments,
+            'vehicleTypes' => FeeType::vehicleTypeLabels(),
         ];
     }
 

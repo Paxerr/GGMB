@@ -141,15 +141,17 @@
                 $aptNumber = $veh->apartment?->ApartmentNumber ?? '—';
                 $building = $veh->apartment?->floor?->building?->BuildingName ?? '—';
                 $floorNum = $veh->apartment?->floor?->FloorNumber ?? '—';
-                $isCar = ($veh->VehicleType === 'CAR');
-                $isElec = ($veh->VehicleType === 'ELECTRIC_BIKE');
-                $isBike = ($veh->VehicleType === 'BICYCLE');
+                $typeCode = strtoupper(trim((string) ($veh->VehicleType ?? '')));
+                $typeLabel = \App\Models\FeeType::resolveVehicleTypeLabel($typeCode, $vehicleTypes ?? null);
 
-                $typeLabel = match($veh->VehicleType) {
-                    'CAR' => 'CAR · Ô tô',
-                    'ELECTRIC_BIKE' => 'ELECTRIC · Xe điện',
-                    'BICYCLE' => 'BICYCLE · Xe đạp',
-                    default => 'MOTORBIKE · Xe máy',
+                $badgeClass = match ($typeCode) {
+                    'CAR' => 'bg-[#e6efe9] text-[#0e4d3c]',
+                    'ELECTRIC_BIKE' => 'bg-[#f0edfa] text-[#6a51ae]',
+                    'BICYCLE' => 'bg-gray-100 text-[#6b7280]',
+                    'MOTORBIKE' => 'bg-[#e8f1ff] text-[#2864ad]',
+                    default => $typeLabel === 'Không xác định'
+                        ? 'bg-amber-50 text-amber-700'
+                        : 'bg-[#e0f2fe] text-[#0369a1]',
                 };
 
                 $jsData = [
@@ -185,27 +187,10 @@
 
                 <!-- Loại xe: 220px -->
                 <div class="w-[220px] min-w-[180px]">
-                    @if ($isCar)
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-semibold bg-[#e6efe9] text-[#0e4d3c]">
-                            Ô tô
-                            <span class="sr-only">CAR</span>
-                        </span>
-                    @elseif ($isElec)
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-semibold bg-[#f0edfa] text-[#6a51ae]">
-                            Xe máy điện
-                            <span class="sr-only">ELECTRIC_BIKE</span>
-                        </span>
-                    @elseif ($isBike)
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-semibold bg-gray-100 text-[#6b7280]">
-                            Xe đạp
-                            <span class="sr-only">BICYCLE</span>
-                        </span>
-                    @else
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-semibold bg-[#e8f1ff] text-[#2864ad]">
-                            Xe máy
-                            <span class="sr-only">MOTORBIKE</span>
-                        </span>
-                    @endif
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-semibold {{ $badgeClass }}">
+                        {{ $typeLabel }}
+                        <span class="sr-only">{{ $typeCode }}</span>
+                    </span>
                 </div>
 
                 <!-- Căn hộ: 160px -->
