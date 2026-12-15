@@ -11,6 +11,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\MeterReading;
 use App\Models\User;
+use App\Services\BillingPeriodNormalizationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -676,5 +677,162 @@ class UtilityAndInvoiceTest extends TestCase
         $periods = $invoices->getCollection()->pluck('period')->values()->all();
 
         $this->assertSame(['02/2026', '01/2026', '12/2025'], $periods);
+    }
+
+    public function test_migration_chuan_hoa_billing_period_va_phat_hien_du_lieu_trung_ky_an_toan(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt1, $electric, $rate] = $this->seedUtilityFixtures();
+
+        $apt2 = Apartment::create([
+            'FloorId' => $apt1->FloorId,
+            'ApartmentNumber' => '0102',
+            'Area' => 70.0,
+            'Status' => 'OCCUPIED',
+            'IsDeleted' => false,
+        ]);
+
+        // Case 1, 2, 4, 5, 6: dữ liệu sạch (có thanh toán + 2 căn hộ cùng kỳ + 2 kỳ khác nhau)
+        $paidInv = Invoice::create([
+            'ApartmentId' => $apt1->ApartmentId,
+            'BillingPeriod' => '2026-01',
+            'TotalAmount' => 350000,
+            'Status' => 'PAID',
+            'PaymentType' => 'TRANSFER',
+            'PaidAt' => now()->subDays(5),
+            'DueDate' => '2026-01-20',
+            'CreatedByUserId' => $manager->UserId,
+            'CreatedAt' => now()->subMonth(),
+        ]);
+        InvoiceItem::create([
+            'InvoiceId' => $paidInv->InvoiceId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'FeeRateId' => $rate->FeeRateId,
+            'Quantity' => 100,
+            'UnitPrice' => 3500,
+            'Amount' => 350000,
+        ]);
+
+        Invoice::create([
+            'ApartmentId' => $apt1->ApartmentId,
+            'BillingPeriod' => '2026-02',
+            'TotalAmount' => 140000,
+            'Status' => 'UNPAID',
+            'DueDate' => '2026-02-20',
+            'CreatedByUserId' => $manager->UserId,
+            'CreatedAt' => now(),
+        ]);
+
+        Invoice::create([
+            'ApartmentId' => $apt2->ApartmentId,
+            'BillingPeriod' => '2026-01',
+            'TotalAmount' => 200000,
+            'Status' => 'UNPAID',
+            'DueDate' => '2026-01-20',
+            'CreatedByUserId' => $manager->UserId,
+            'CreatedAt' => now(),
+        ]);
+
+        $migration = require database_path('migrations/2026_12_15_000001_normalize_billing_period_format.php');
+        $migration->up();
+
+        // Không mất dữ liệu thanh toán / chi tiết và chuẩn hóa đúng MM/YYYY
+        $paidFresh = $paidInv->fresh();
+        $this->assertSame('01/2026', $paidFresh->BillingPeriod);
+        $this->assertSame('PAID', $paidFresh->Status);
+        $this->assertSame('TRANSFER', $paidFresh->PaymentType);
+        $this->assertNotNull($paidFresh->PaidAt);
+        $this->assertCount(1, $paidFresh->items);
+
+        // Case 3 & 7: Cùng căn hộ có cả '2026-03' và '03/2026' (Invoice) và MeterReading trùng -> phát hiện, báo ID, không xóa
+        $invDup1 = Invoice::create([
+            'ApartmentId' => $apt1->ApartmentId,
+            'BillingPeriod' => '2026-03',
+            'TotalAmount' => 100000,
+            'Status' => 'PAID',
+            'PaidAt' => now(),
+            'DueDate' => '2026-03-20',
+            'CreatedByUserId' => $manager->UserId,
+            'CreatedAt' => now(),
+        ]);
+        $invDup2 = Invoice::create([
+            'ApartmentId' => $apt1->ApartmentId,
+            'BillingPeriod' => '03/2026',
+            'TotalAmount' => 150000,
+            'Status' => 'UNPAID',
+            'DueDate' => '2026-03-20',
+            'CreatedByUserId' => $manager->UserId,
+            'CreatedAt' => now(),
+        ]);
+
+        $mrDup1 = MeterReading::create([
+            'ApartmentId' => $apt1->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '2026-04',
+            'PreviousReading' => 100,
+            'CurrentReading' => 120,
+            'Consumption' => 20,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+        $mrDup2 = MeterReading::create([
+            'ApartmentId' => $apt1->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '04/2026',
+            'PreviousReading' => 100,
+            'CurrentReading' => 130,
+            'Consumption' => 30,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+
+        $service = app(BillingPeriodNormalizationService::class);
+        $inspect = $service->inspect();
+        $this->assertCount(1, $inspect['invoice_conflicts']);
+        $this->assertCount(1, $inspect['meter_reading_conflicts']);
+        $this->assertEquals([$invDup1->InvoiceId, $invDup2->InvoiceId], $inspect['invoice_conflicts'][0]['record_ids']);
+        $this->assertEquals([$mrDup1->MeterReadingId, $mrDup2->MeterReadingId], $inspect['meter_reading_conflicts'][0]['record_ids']);
+
+        try {
+            $migration->up();
+            $this->fail('Migration phải dừng và báo cáo khi phát hiện dữ liệu trùng kỳ.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString((string) $invDup1->InvoiceId, $e->getMessage());
+            $this->assertStringContainsString((string) $mrDup1->MeterReadingId, $e->getMessage());
+        }
+
+        // Dữ liệu gốc vẫn được bảo toàn nguyên vẹn (không bị xóa)
+        $this->assertNotNull($invDup1->fresh());
+        $this->assertNotNull($invDup2->fresh());
+        $this->assertNotNull($mrDup1->fresh());
+        $this->assertNotNull($mrDup2->fresh());
+    }
+
+    public function test_chan_hai_request_tao_cung_hoa_don_dong_thoi_bang_unique_constraint(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '05/2026',
+            'PreviousReading' => 0,
+            'CurrentReading' => 25,
+            'Consumption' => 25,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+
+        $payload = [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '05/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'items' => [['selected' => '1', 'fee_type_id' => $electric->FeeTypeId, 'quantity' => 25]],
+        ];
+
+        $this->actingAs($manager)->postJson('/invoices', $payload)->assertStatus(200);
+        $this->actingAs($manager)->postJson('/invoices', $payload)->assertStatus(400);
+        $this->assertSame(1, Invoice::where('ApartmentId', $apt->ApartmentId)->where('BillingPeriod', '05/2026')->count());
     }
 }
