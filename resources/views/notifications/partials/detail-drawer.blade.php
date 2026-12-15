@@ -230,37 +230,61 @@
             filtered = recipients.filter(r => r.read === false);
         }
 
+        body.innerHTML = '';
+
         if (filtered.length === 0) {
-            body.innerHTML = `
-                <div class="p-6 text-center text-[#6B7280] text-[13px]">
-                    Không có người nhận nào trong mục này.
-                </div>
-            `;
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'p-6 text-center text-[#6B7280] text-[13px]';
+            emptyDiv.textContent = 'Không có người nhận nào trong mục này.';
+            body.appendChild(emptyDiv);
             return;
         }
 
-        let html = '';
         filtered.forEach((r, idx) => {
-            const isRead = r.read;
-            const badge = isRead 
-                ? '<span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">Đã đọc</span>'
-                : '<span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-semibold bg-gray-100 text-[#6B7280]">Chưa đọc</span>';
+            const isRead = Boolean(r.read);
+            const row = document.createElement('div');
+            row.className = 'flex h-[42px] items-center hover:bg-[#F9FBFA] transition-colors';
 
-            html += `
-                <div class="flex h-[42px] items-center hover:bg-[#F9FBFA] transition-colors">
-                    <div class="w-[50px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal">${r.stt ?? (idx + 1)}</div>
-                    <div class="flex-1 px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827] truncate">${r.name}</div>
-                    <div class="w-[110px] px-3 border-r border-[#E5E7EB] h-full flex items-center">${badge}</div>
-                    <div class="w-[110px] px-3 h-full flex items-center">
-                        <button type="button" onclick="if (window.showToast) { window.showToast('Người nhận: ${r.name}' + (r.apartment ? ' (' + r.apartment + ')' : ''), 'info'); }" class="text-[#0E4D3C] hover:underline font-medium text-[13px] cursor-pointer">
-                            Xem chi tiết
-                        </button>
-                    </div>
-                </div>
-            `;
+            const sttCell = document.createElement('div');
+            sttCell.className = 'w-[50px] px-3 border-r border-[#E5E7EB] h-full flex items-center font-normal';
+            sttCell.textContent = String(r.stt ?? (idx + 1));
+
+            const nameCell = document.createElement('div');
+            nameCell.className = 'flex-1 px-3 border-r border-[#E5E7EB] h-full flex items-center font-medium text-[#111827] truncate';
+            nameCell.textContent = String(r.name ?? '—');
+
+            const statusCell = document.createElement('div');
+            statusCell.className = 'w-[110px] px-3 border-r border-[#E5E7EB] h-full flex items-center';
+            const badgeSpan = document.createElement('span');
+            if (isRead) {
+                badgeSpan.className = 'inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]';
+                badgeSpan.textContent = 'Đã đọc';
+            } else {
+                badgeSpan.className = 'inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-semibold bg-gray-100 text-[#6B7280]';
+                badgeSpan.textContent = 'Chưa đọc';
+            }
+            statusCell.appendChild(badgeSpan);
+
+            const actionCell = document.createElement('div');
+            actionCell.className = 'w-[110px] px-3 h-full flex items-center';
+            const detailBtn = document.createElement('button');
+            detailBtn.type = 'button';
+            detailBtn.className = 'text-[#0E4D3C] hover:underline font-medium text-[13px] cursor-pointer';
+            detailBtn.textContent = 'Xem chi tiết';
+            detailBtn.addEventListener('click', () => {
+                if (window.showToast) {
+                    const aptSuffix = r.apartment ? ` (${r.apartment})` : '';
+                    window.showToast(`Người nhận: ${r.name ?? '—'}${aptSuffix}`, 'info');
+                }
+            });
+            actionCell.appendChild(detailBtn);
+
+            row.appendChild(sttCell);
+            row.appendChild(nameCell);
+            row.appendChild(statusCell);
+            row.appendChild(actionCell);
+            body.appendChild(row);
         });
-
-        body.innerHTML = html;
     }
 
     function editFromNotificationDrawer() {

@@ -362,6 +362,10 @@
                     throw new Error(data.message || 'Không thể lưu chỉ số.');
                 }
 
+                if (parseFloat(input.value.trim()) !== val) {
+                    return;
+                }
+
                 input.dataset.lastSaved = String(val);
                 if (usageEl) {
                     usageEl.textContent = `${(val - prev).toFixed(1)} ${unit} · ✓ Đã lưu`;

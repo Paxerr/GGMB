@@ -444,18 +444,27 @@
                 toast.classList.add('bg-white/95', 'border-[#b8d5c7]', 'text-[#0e4d3c]');
             }
 
-            toast.innerHTML = `
-                <div class="flex items-center gap-2.5 min-w-0">
-                    ${iconSvg}
-                    <span class="leading-snug">${message}</span>
-                </div>
-                <button type="button" class="text-gray-400 hover:text-gray-700 cursor-pointer font-bold text-base leading-none p-0.5 rounded transition-colors" aria-label="Đóng">&times;</button>
-            `;
+            const contentWrap = document.createElement('div');
+            contentWrap.className = 'flex items-center gap-2.5 min-w-0';
+            contentWrap.innerHTML = iconSvg;
 
-            toast.querySelector('button').onclick = () => {
+            const msgSpan = document.createElement('span');
+            msgSpan.className = 'leading-snug';
+            msgSpan.textContent = String(message ?? '');
+            contentWrap.appendChild(msgSpan);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'text-gray-400 hover:text-gray-700 cursor-pointer font-bold text-base leading-none p-0.5 rounded transition-colors';
+            closeBtn.setAttribute('aria-label', 'Đóng');
+            closeBtn.textContent = '×';
+            closeBtn.onclick = () => {
                 toast.classList.add('opacity-0', 'translate-y-2', 'scale-95');
                 setTimeout(() => toast.remove(), 240);
             };
+
+            toast.appendChild(contentWrap);
+            toast.appendChild(closeBtn);
 
             container.appendChild(toast);
             requestAnimationFrame(() => {
@@ -527,22 +536,35 @@
                 if (!link) return;
                 const href = link.getAttribute('href');
                 if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.target === '_blank' || e.ctrlKey || e.metaKey) return;
-                const tableTarget = form?.parentElement?.querySelector('.overflow-x-auto, table, [data-loading-target]')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto')
-                    || document.querySelector('#adminMainScroll table, #adminMainScroll .overflow-x-auto')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto');
+                const tableTarget = document.querySelector('#adminMainScroll table, #adminMainScroll .overflow-x-auto')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto');
                 if (window.startTopProgress) window.startTopProgress(tableTarget);
             });
 
-            // Escape key closes any active Modal or Drawer
+            // Escape key closes topmost active Modal or Drawer
             document.addEventListener('keydown', function(e) {
                 if (e.key === 'Escape') {
-                    document.querySelectorAll('[id$="Modal"]:not(.hidden), [id$="Drawer"]:not(.hidden)').forEach(function(el) {
-                        const closeFn = 'close' + el.id.charAt(0).toUpperCase() + el.id.slice(1);
+                    const pickerModal = document.getElementById('apartmentPickerModal');
+                    if (pickerModal && !pickerModal.classList.contains('hidden')) {
+                        if (typeof window.closeApartmentPickerModal === 'function') {
+                            window.closeApartmentPickerModal();
+                        } else {
+                            pickerModal.classList.add('hidden');
+                        }
+                        return;
+                    }
+
+                    const openModals = Array.from(document.querySelectorAll('[id$="Modal"]:not(.hidden), [id$="Drawer"]:not(.hidden)'));
+                    const topmost = openModals[openModals.length - 1];
+                    if (topmost) {
+                        const closeFn = 'close' + topmost.id.charAt(0).toUpperCase() + topmost.id.slice(1);
                         if (typeof window[closeFn] === 'function') {
                             window[closeFn]();
                         } else {
-                            el.classList.add('hidden');
+                            topmost.classList.add('hidden');
                         }
-                    });
+                        return;
+                    }
+
                     if (typeof window.closeMobileSidebar === 'function') {
                         window.closeMobileSidebar();
                     }
@@ -564,53 +586,7 @@
     <script>
         (function() {
             window.refreshPageContent = async function() {
-                try {
-                    const res = await fetch(window.location.href, {
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    });
-                    if (!res.ok) return;
-                    const htmlText = await res.text();
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(htmlText, 'text/html');
-
-                    const currentMainContent = document.querySelector('main > div');
-                    const newMainContent = doc.querySelector('main > div');
-
-                    if (currentMainContent && newMainContent) {
-                        currentMainContent.innerHTML = newMainContent.innerHTML;
-
-                        if (typeof window.initCustomDropdowns === 'function') {
-                            window.initCustomDropdowns();
-                        }
-
-                        doc.querySelectorAll('script').forEach(s => {
-                            const code = s.textContent;
-                            if (
-                                code.includes('window.ticketsMap') ||
-                                code.includes('window.residentsMap') ||
-                                code.includes('window.vehiclesMap') ||
-                                code.includes('window.buildingFloorsMap') ||
-                                code.includes('window.selectedBuildingContext') ||
-                                code.includes('window.apartmentsMap') ||
-                                code.includes('window.invoicesMap') ||
-                                code.includes('window.notificationsMap') ||
-                                code.includes('window.utilitiesMap')
-                            ) {
-                                try {
-                                    eval(code);
-                                } catch (e) {}
-                            }
-                        });
-
-                        if (typeof window.initKanbanDragDrop === 'function') {
-                            window.initKanbanDragDrop();
-                        }
-                    }
-                } catch (e) {
-                    console.error('Lỗi làm mới nội dung trang:', e);
-                }
+                window.location.reload();
             };
 
             let liveFilterTimer = null;
@@ -622,13 +598,6 @@
                     liveFilterController.abort();
                 }
                 liveFilterController = new AbortController();
-
-                const activeInput = document.activeElement;
-                const activeInputName = (activeInput && form.contains(activeInput) && activeInput.tagName === 'INPUT')
-                    ? activeInput.name
-                    : null;
-                const selStart = activeInputName ? activeInput.selectionStart : null;
-                const selEnd = activeInputName ? activeInput.selectionEnd : null;
 
                 const actionUrl = new URL(form.getAttribute('action') || window.location.href, window.location.origin);
                 actionUrl.search = '';
@@ -644,80 +613,15 @@
                     || document.querySelector('#adminMainScroll table, #adminMainScroll .overflow-x-auto')?.closest('.bg-white.border, .overflow-hidden, .overflow-x-auto');
                 if (window.startTopProgress) window.startTopProgress(tableTarget);
 
-                try {
-                    const res = await fetch(actionUrl.toString(), {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                        signal: liveFilterController.signal
-                    });
-                    if (!res.ok) return;
-
-                    window.history.replaceState({}, '', actionUrl.toString());
-
-                    const htmlText = await res.text();
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(htmlText, 'text/html');
-
-                    const currentMainContent = document.querySelector('main > div');
-                    const newMainContent = doc.querySelector('main > div');
-
-                    if (currentMainContent && newMainContent) {
-                        currentMainContent.innerHTML = newMainContent.innerHTML;
-
-                        if (typeof window.initCustomDropdowns === 'function') {
-                            window.initCustomDropdowns();
-                        }
-
-                        doc.querySelectorAll('script').forEach(s => {
-                            const code = s.textContent;
-                            if (
-                                code.includes('window.ticketsMap') ||
-                                code.includes('window.residentsMap') ||
-                                code.includes('window.vehiclesMap') ||
-                                code.includes('window.buildingFloorsMap') ||
-                                code.includes('window.selectedBuildingContext') ||
-                                code.includes('window.apartmentsMap') ||
-                                code.includes('window.invoicesMap') ||
-                                code.includes('window.notificationsMap') ||
-                                code.includes('window.utilitiesMap')
-                            ) {
-                                try {
-                                    eval(code);
-                                } catch (e) {}
-                            }
-                        });
-
-                        if (typeof window.initKanbanDragDrop === 'function') {
-                            window.initKanbanDragDrop();
-                        }
-
-                        if (activeInputName) {
-                            const restoredInput = currentMainContent.querySelector(`form[method="GET"] input[name="${activeInputName}"], form[method="get"] input[name="${activeInputName}"]`);
-                            if (restoredInput) {
-                                restoredInput.focus();
-                                try {
-                                    if (selStart !== null && selEnd !== null) {
-                                        restoredInput.setSelectionRange(selStart, selEnd);
-                                    }
-                                } catch (e) {}
-                            }
-                        }
-                    }
-                } catch (err) {
-                    if (err.name !== 'AbortError') {
-                        window.location.href = actionUrl.toString();
-                    }
-                } finally {
-                    delete form.dataset.submitting;
-                    if (window.doneTopProgress) window.doneTopProgress();
-                }
+                window.location.assign(actionUrl.toString());
             };
 
-            // Live Auto-Filter for GET filter forms (Select change & Text input debounce)
+            // Live Auto-Filter for GET filter forms (single unified handler; skip forms with data-no-global-filter="true")
             document.addEventListener('change', function(e) {
                 const target = e.target;
                 if (!target || target.tagName !== 'SELECT') return;
                 const form = target.closest('form');
-                if (!form) return;
+                if (!form || form.dataset.noGlobalFilter === 'true') return;
                 const method = (form.getAttribute('method') || 'GET').toUpperCase();
                 if (method !== 'GET') return;
 
@@ -729,14 +633,14 @@
                 if (!target || target.tagName !== 'INPUT') return;
                 if (!['text', 'search'].includes((target.type || 'text').toLowerCase())) return;
                 const form = target.closest('form');
-                if (!form) return;
+                if (!form || form.dataset.noGlobalFilter === 'true') return;
                 const method = (form.getAttribute('method') || 'GET').toUpperCase();
                 if (method !== 'GET') return;
 
                 clearTimeout(liveFilterTimer);
                 liveFilterTimer = setTimeout(() => {
                     window.submitFilterFormAjax(form);
-                }, 320);
+                }, 400);
             });
 
             document.addEventListener('change', function(e) {
@@ -839,6 +743,7 @@
             })();
 
             document.addEventListener('submit', async function(e) {
+                if (e.defaultPrevented) return;
                 const form = e.target;
                 if (!form || form.tagName !== 'FORM') return;
 
