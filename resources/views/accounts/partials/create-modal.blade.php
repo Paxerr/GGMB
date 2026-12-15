@@ -16,10 +16,10 @@
     <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
         <div
             id="createAccountPanel"
-            class="relative transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[620px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
+            class="relative flex flex-col max-h-[calc(100dvh-2rem)] transform overflow-hidden bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[620px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
         >
             <!-- Modal Header -->
-            <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
+            <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px] shrink-0">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-[#0E4D3C] tracking-wider uppercase select-none">
                         THÔNG TIN
@@ -42,7 +42,7 @@
             </div>
 
             <!-- Modal Form -->
-            <form method="POST" action="{{ route('accounts.store') }}">
+            <form method="POST" action="{{ route('accounts.store') }}" class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
                 @csrf
                 <div class="p-6 space-y-4">
                     <span class="block text-[11px] font-bold text-[#6B7280] uppercase tracking-wider">

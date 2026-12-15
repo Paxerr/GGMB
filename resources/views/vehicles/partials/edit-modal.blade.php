@@ -18,10 +18,10 @@
         <div
             id="editVehiclePanel"
             onclick="event.stopPropagation()"
-            class="relative transform bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[600px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200"
+            class="relative flex flex-col max-h-[calc(100dvh-2rem)] transform bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[600px] border border-[#E5E7EB] rounded-[16px] opacity-0 scale-95 duration-200 overflow-hidden"
         >
             <!-- Modal Header -->
-            <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
+            <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px] shrink-0">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-[#6B7280] tracking-wider uppercase select-none">
                         THÔNG TIN
@@ -44,10 +44,10 @@
             </div>
 
             <!-- Modal Form -->
-            <form id="editVehicleForm" method="POST" action="" onsubmit="return handleEditVehicleSubmit(event)">
+            <form id="editVehicleForm" method="POST" action="" onsubmit="return handleEditVehicleSubmit(event)" class="flex flex-col flex-1 min-h-0">
                 @csrf
                 @method('PUT')
-                <div class="px-6 py-5 space-y-4">
+                <div class="px-6 py-5 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
                     <div id="editVehicleErrorAlert" class="hidden p-3 rounded-[8px] bg-rose-50 border border-rose-200 text-rose-700 text-[13px] font-medium" role="alert"></div>
 
                     <!-- Hàng 1: Căn hộ * & Loại xe * (2 cột) -->

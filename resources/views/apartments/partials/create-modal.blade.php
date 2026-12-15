@@ -10,12 +10,12 @@
 >
     <!-- Modal Card Container (Width: 688px max) -->
     <div
-        class="relative w-full max-w-[688px] bg-white border border-[#E5E7EB] shadow-2xl rounded-[16px] overflow-hidden transition-all my-8"
+        class="relative flex flex-col max-h-[calc(100dvh-2rem)] w-full max-w-[688px] bg-white border border-[#E5E7EB] shadow-2xl rounded-[16px] overflow-hidden transition-all my-8"
         onclick="event.stopPropagation()"
         data-name="03 · Modal"
     >
         <!-- Modal Header -->
-        <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px]">
+        <div class="px-6 py-4 bg-[#F2F6F4] border-b border-[#E5E7EB] rounded-t-[16px] shrink-0">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
                     BIỂU MẪU / MODAL
@@ -38,7 +38,7 @@
         </div>
 
         <!-- Form Body -->
-        <form action="{{ route('apartments.store') }}" method="POST" id="createApartmentForm">
+        <form action="{{ route('apartments.store') }}" method="POST" id="createApartmentForm" class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             @csrf
             <input type="hidden" name="_form" value="create_apartment">
 

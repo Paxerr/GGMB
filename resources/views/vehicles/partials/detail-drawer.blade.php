@@ -77,7 +77,7 @@
                         </div>
                         <div>
                             <dt class="text-[12px] font-medium text-[#6B7280]">Vị trí tòa / tầng</dt>
-                            <dd class="font-medium text-[#111827] mt-0.5" id="vehicleDrawerLocation">Tòa A · Tầng 1</dd>
+                            <dd class="font-medium text-[#111827] mt-0.5" id="vehicleDrawerLocation">—</dd>
                         </div>
                         <div>
                             <dt class="text-[12px] font-medium text-[#6B7280]">Ngày đăng ký</dt>
@@ -149,8 +149,8 @@
         document.getElementById('vehicleDrawerPlate').textContent = data.licensePlate || '—';
         document.getElementById('vehicleDrawerId').textContent = data.vehicleId || '—';
         document.getElementById('vehicleDrawerApartment').textContent = 'Căn hộ ' + (data.apartmentNumber || '—');
-        document.getElementById('vehicleDrawerLocation').textContent = (data.buildingName || 'Tòa A') + ' · Tầng ' + (data.floorNumber || '1');
-        document.getElementById('vehicleDrawerCreatedAt').textContent = data.createdAt || '01/01/2026';
+        document.getElementById('vehicleDrawerLocation').textContent = (data.buildingName || '—') + ' · Tầng ' + (data.floorNumber ?? '—');
+        document.getElementById('vehicleDrawerCreatedAt').textContent = data.createdAt || '—';
         document.getElementById('vehicleDrawerSubtitle').textContent = `Biển số ${data.licensePlate || ''} · ${data.typeName || 'Xe máy'}`;
 
         // Loại xe & Icon

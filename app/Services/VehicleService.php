@@ -60,8 +60,8 @@ class VehicleService
                 'typeName' => $typeName,
                 'apartmentId' => $v->ApartmentId,
                 'apartmentNumber' => $v->apartment?->ApartmentNumber ?? '—',
-                'buildingName' => $v->apartment?->floor?->building?->BuildingName ?? 'Tòa A',
-                'floorNumber' => $v->apartment?->floor?->FloorNumber ?? 1,
+                'buildingName' => $v->apartment?->floor?->building?->BuildingName ?? '—',
+                'floorNumber' => $v->apartment?->floor?->FloorNumber ?? '—',
             ]];
         })->toArray();
 
@@ -100,9 +100,9 @@ class VehicleService
             default => 'Xe máy',
         };
 
-        $aptNum = $vehicle->apartment?->ApartmentNumber ?? ('010'.($vehicle->ApartmentId ?? '1'));
-        $floorNum = $vehicle->apartment?->floor?->FloorNumber ?? '1';
-        $bldgName = $vehicle->apartment?->floor?->building?->BuildingName ?? 'Tòa A';
+        $aptNum = $vehicle->apartment?->ApartmentNumber ?? '—';
+        $floorNum = $vehicle->apartment?->floor?->FloorNumber ?? '—';
+        $bldgName = $vehicle->apartment?->floor?->building?->BuildingName ?? '—';
         $buildingText = "{$bldgName} · Tầng {$floorNum} · {$aptNum}";
 
         return [
