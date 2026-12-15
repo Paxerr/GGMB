@@ -77,7 +77,7 @@ class InvoiceService
             return (object) [
                 'id' => $inv->InvoiceId,
                 'apartment' => $inv->apartment?->ApartmentNumber ?? '—',
-                'period' => $inv->BillingPeriod,
+                'period' => BillingPeriod::normalize((string) $inv->BillingPeriod),
                 'amount' => (float) $inv->TotalAmount,
                 'due_date' => $inv->DueDate ? Carbon::parse($inv->DueDate)->format('d/m/Y') : '—',
                 'status' => $inv->Status,

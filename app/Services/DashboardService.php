@@ -7,6 +7,7 @@ use App\Models\ApartmentResident;
 use App\Models\Invoice;
 use App\Models\Ticket;
 use App\Models\Vehicle;
+use App\Support\BillingPeriod;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -75,7 +76,7 @@ class DashboardService
                 return [
                     'id' => $inv->InvoiceId,
                     'apartment' => $inv->apartment?->ApartmentNumber ?? '—',
-                    'period' => $inv->BillingPeriod,
+                    'period' => BillingPeriod::normalize((string) $inv->BillingPeriod),
                     'amount' => number_format((float) $inv->TotalAmount, 0, ',', '.').' đ',
                 ];
             })->toArray();
@@ -89,7 +90,12 @@ class DashboardService
                 ->where('Status', '!=', 'CANCELLED')
                 ->groupBy('BillingPeriod')
                 ->get()
-                ->sortBy(fn ($item): int => $this->billingPeriodSortKey($item->BillingPeriod))
+                ->groupBy(fn ($item): string => BillingPeriod::normalize((string) $item->BillingPeriod))
+                ->map(fn ($rows, string $normalizedPeriod): object => (object) [
+                    'BillingPeriod' => $normalizedPeriod,
+                    'paid_total' => (float) $rows->sum('paid_total'),
+                ])
+                ->sortBy(fn ($item): int => BillingPeriod::toSortKey($item->BillingPeriod))
                 ->values();
 
             $latestBillingPeriod = $allPeriodRevenues->last()?->BillingPeriod ?? '—';
