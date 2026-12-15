@@ -6,6 +6,7 @@ use Database\Factories\FeeTypeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Log;
 
 class FeeType extends Model
 {
@@ -116,6 +117,30 @@ class FeeType extends Model
     }
 
     /**
+     * Tra cứu nhãn hiển thị cho mã VehicleType từ nguồn mapping dùng chung.
+     *
+     * @param  array<string, string>|null  $labels
+     */
+    public static function resolveVehicleTypeLabel(?string $vehicleType, ?array $labels = null): string
+    {
+        $normalized = strtoupper(trim((string) ($vehicleType ?? '')));
+        if ($normalized === '') {
+            return 'Không xác định';
+        }
+
+        $catalog = $labels ?? self::vehicleTypeLabels();
+        if (isset($catalog[$normalized])) {
+            return $catalog[$normalized];
+        }
+
+        Log::warning('Không tìm thấy nhãn cho VehicleType trong FeeType::vehicleTypeLabels()', [
+            'vehicle_type' => $vehicleType,
+        ]);
+
+        return 'Không xác định';
+    }
+
+    /**
      * Danh sách loại phương tiện động lấy từ các FeeType có Code bắt đầu bằng PARKING_.
      *
      * @return array<string, string>
@@ -123,9 +148,10 @@ class FeeType extends Model
     public static function parkingTypes(): array
     {
         $rows = static::where('IsActive', true)
-            ->where('Code', 'like', 'PARKING\_%')
+            ->where('Code', 'like', 'PARKING_%')
             ->orderBy('FeeTypeId')
-            ->get(['Code', 'Name']);
+            ->get(['Code', 'Name'])
+            ->filter(fn (self $row): bool => str_starts_with(strtoupper((string) $row->Code), 'PARKING_'));
 
         if ($rows->isEmpty()) {
             return [

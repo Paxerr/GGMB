@@ -58,10 +58,9 @@
                             required
                             class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer"
                         >
-                            <option value="MOTORBIKE" {{ ($vehicle->VehicleType ?? '') === 'MOTORBIKE' ? 'selected' : '' }}>Xe máy · MOTORBIKE</option>
-                            <option value="CAR" {{ ($vehicle->VehicleType ?? '') === 'CAR' ? 'selected' : '' }}>Ô tô · CAR</option>
-                            <option value="ELECTRIC_BIKE" {{ ($vehicle->VehicleType ?? '') === 'ELECTRIC_BIKE' ? 'selected' : '' }}>Xe máy điện · ELECTRIC</option>
-                            <option value="BICYCLE" {{ ($vehicle->VehicleType ?? '') === 'BICYCLE' ? 'selected' : '' }}>Xe đạp · BICYCLE</option>
+                            @foreach ($vehicleTypes ?? \App\Models\FeeType::vehicleTypeLabels() as $vKey => $vLabel)
+                                <option value="{{ $vKey }}" {{ ($vehicle->VehicleType ?? '') === $vKey ? 'selected' : '' }}>{{ $vLabel }}</option>
+                            @endforeach
                         </select>
                         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">
                             ▾

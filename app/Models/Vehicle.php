@@ -60,12 +60,6 @@ class Vehicle extends Model
 
     public function getTypeLabelAttribute(): string
     {
-        return match ($this->VehicleType) {
-            'CAR' => 'Xe ô tô',
-            'MOTORBIKE' => 'Xe máy',
-            'ELECTRIC_BIKE' => 'Xe máy điện',
-            'BICYCLE' => 'Xe đạp',
-            default => $this->VehicleType ?? '',
-        };
+        return FeeType::resolveVehicleTypeLabel($this->VehicleType);
     }
 }
