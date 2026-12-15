@@ -113,3 +113,4 @@ Các modal nhiều trường đã được chuyển sang bố cục Flex 3 vùng
 ## 10. Hạn chế môi trường cục bộ
 
 - Máy Windows cục bộ chưa cài `node_modules` / `vite`, nên `npm run build` được kiểm tra thông qua GitHub Actions CI khi push code.
+
