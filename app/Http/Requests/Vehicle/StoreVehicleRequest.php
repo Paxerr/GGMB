@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests\Vehicle;
 
+use App\Models\Apartment;
 use App\Models\FeeType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreVehicleRequest extends FormRequest
 {
@@ -31,10 +33,30 @@ class StoreVehicleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'ApartmentId' => ['required', 'integer', 'exists:Apartment,ApartmentId'],
+            'ApartmentId' => [
+                'required',
+                'integer',
+                Rule::exists('Apartment', 'ApartmentId')->where('IsDeleted', 0),
+            ],
             'LicensePlate' => ['required', 'string', 'max:20'],
             'VehicleType' => ['required', 'string', Rule::in(FeeType::allowedVehicleTypes())],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v): void {
+            $aptId = $this->input('ApartmentId');
+            if ($aptId && is_numeric($aptId)) {
+                $apt = Apartment::where('ApartmentId', (int) $aptId)
+                    ->where('IsDeleted', false)
+                    ->first(['ApartmentId', 'Status']);
+
+                if ($apt && in_array($apt->Status, ['SUSPENDED', 'INACTIVE'], true)) {
+                    $v->errors()->add('ApartmentId', 'Không thể đăng ký phương tiện cho căn hộ đang ngừng hoạt động.');
+                }
+            }
+        });
     }
 
     /**
