@@ -7,8 +7,10 @@ use App\Exceptions\BusinessException;
 use App\Http\Requests\Utility\CorrectMeterReadingRequest;
 use App\Http\Requests\Utility\StoreFirstTimeReadingRequest;
 use App\Models\Apartment;
+use App\Models\FeeType;
 use App\Models\MeterReading;
 use App\Services\UtilityService;
+use App\Support\BillingPeriod;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +50,12 @@ class UtilityController extends Controller
             $query->where('BillingPeriod', trim((string) $request->input('period')));
         }
 
-        $paginated = $query->orderByDesc('BillingPeriod')->orderBy('ApartmentId')->paginate(10)->withQueryString();
+        $paginated = $query
+            ->orderByRaw("CASE WHEN BillingPeriod LIKE '__/____' THEN SUBSTR(BillingPeriod, 4, 4) ELSE SUBSTR(BillingPeriod, 1, 4) END DESC")
+            ->orderByRaw("CASE WHEN BillingPeriod LIKE '__/____' THEN SUBSTR(BillingPeriod, 1, 2) ELSE SUBSTR(BillingPeriod, 6, 2) END DESC")
+            ->orderBy('ApartmentId')
+            ->paginate(10)
+            ->withQueryString();
 
         $mappedItems = $paginated->getCollection()->map(function (MeterReading $mr) {
             $isElec = str_contains(strtolower($mr->feeType?->Name ?? ''), 'điện') || str_contains(strtoupper($mr->feeType?->Code ?? ''), 'ELEC');
@@ -83,16 +90,19 @@ class UtilityController extends Controller
             ->push(now()->format('m/Y'))
             ->filter()
             ->unique()
-            ->sortByDesc(function (string $period): string {
-                $parts = explode('/', $period);
-                return count($parts) === 2 ? "{$parts[1]}-{$parts[0]}" : $period;
-            })
+            ->sortByDesc(fn (string $period): int => BillingPeriod::toSortKey($period))
             ->values();
+
+        $utilityFeeTypes = FeeType::where('IsActive', true)
+            ->whereIn('Code', FeeType::UTILITY_CODES)
+            ->orderBy('FeeTypeId')
+            ->get();
 
         return view('utilities.index', [
             'readings' => $readings,
             'apartments' => $apartments,
             'periods' => $periods,
+            'utilityFeeTypes' => $utilityFeeTypes,
         ]);
     }
 
@@ -127,7 +137,7 @@ class UtilityController extends Controller
         });
 
         $msg = "Đã đính chính chỉ số cho căn hộ {$meterReading->apartment?->ApartmentNumber} thành công."
-            . ($syncedInvoice ? ' Hóa đơn chưa thanh toán cùng kỳ đã được cập nhật lại.' : '');
+            .($syncedInvoice ? ' Hóa đơn chưa thanh toán cùng kỳ đã được cập nhật lại.' : '');
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([

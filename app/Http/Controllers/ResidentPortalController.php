@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\DTOs\PortalProfileDTO;
 use App\DTOs\PortalTicketDTO;
+use App\Exceptions\BusinessException;
 use App\Http\Requests\Portal\ReplyPortalTicketRequest;
 use App\Http\Requests\Portal\StorePortalTicketRequest;
 use App\Http\Requests\Portal\UpdatePortalProfileRequest;
@@ -18,6 +19,7 @@ use App\Models\Vehicle;
 use App\Services\InvoiceService;
 use App\Services\NotificationService;
 use App\Services\TicketService;
+use App\Support\BillingPeriod;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -124,9 +126,9 @@ class ResidentPortalController extends Controller
         $meterReadings = $apartment
             ? MeterReading::with('feeType')
                 ->where('ApartmentId', $apartment->ApartmentId)
-                ->orderByDesc('BillingPeriod')
-                ->take(8)
                 ->get()
+                ->sortByDesc(fn (MeterReading $mr): int => BillingPeriod::toSortKey((string) $mr->BillingPeriod) * 1000000 + (int) $mr->MeterReadingId)
+                ->values()
             : collect([]);
 
         $utilityPeriods = $meterReadings
@@ -199,7 +201,11 @@ class ResidentPortalController extends Controller
             $invoicesQuery->where('ApartmentId', $selectedApartmentId);
         }
 
-        $invoices = $activeApartmentIds->isNotEmpty() ? $invoicesQuery->get() : collect([]);
+        $invoices = $activeApartmentIds->isNotEmpty()
+            ? $invoicesQuery->get()
+                ->sortByDesc(fn (Invoice $inv): int => BillingPeriod::toSortKey((string) $inv->BillingPeriod) * 1000000 + (int) $inv->InvoiceId)
+                ->values()
+            : collect([]);
         $debtTotal = $invoices->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING'])->sum('TotalAmount');
 
         return view('portal.invoices', [
@@ -387,20 +393,28 @@ class ResidentPortalController extends Controller
     {
         $user = $this->getCurrentResident();
 
-        $activeResidency = ApartmentResident::where('UserId', $user->UserId)
+        $activeResidencies = ApartmentResident::where('UserId', $user->UserId)
             ->where('Status', 'ACTIVE')
-            ->first();
+            ->where('IsDeleted', false)
+            ->get();
 
-        $dto = PortalTicketDTO::fromRequest($request, $user->UserId, $activeResidency?->ApartmentId);
-        $data = $dto->toModelArray();
-        $data['Category'] = $ticketService->normalizeCategory($dto->category);
-        $ticket = Ticket::create($data);
+        $activeApartmentIds = $activeResidencies->pluck('ApartmentId')->filter()->unique()->values();
+        $requestedApartmentId = $request->validated('ApartmentId');
 
-        if ($request->hasFile('attachment')) {
-            $ticketService->storeAttachment($ticket, $request->file('attachment'), $user->UserId);
+        if ($requestedApartmentId !== null && $requestedApartmentId !== '') {
+            $requestedApartmentId = (int) $requestedApartmentId;
+            if (! $activeApartmentIds->contains($requestedApartmentId)) {
+                throw new BusinessException('Bạn không có quyền gửi yêu cầu cho căn hộ này hoặc đã ngừng cư trú.', 403);
+            }
+            $selectedApartmentId = $requestedApartmentId;
+        } elseif ($activeApartmentIds->count() > 1) {
+            throw new BusinessException('Vui lòng chọn căn hộ phát sinh sự cố.', 422);
+        } else {
+            $selectedApartmentId = $activeApartmentIds->first();
         }
 
-        Cache::forget('dashboard_stats');
+        $dto = PortalTicketDTO::fromRequest($request, $user->UserId, $selectedApartmentId ? (int) $selectedApartmentId : null);
+        $ticket = $ticketService->createTicketFromPortal($dto, $request->file('attachment'));
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([

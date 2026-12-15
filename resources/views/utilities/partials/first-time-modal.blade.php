@@ -67,8 +67,11 @@
                             </label>
                             <div class="relative">
                                 <select id="ft_type" name="FeeTypeId" required class="w-full h-[40px] px-3 bg-white border border-[#E5E7EB] rounded-[8px] text-[13.5px] text-[#111827] appearance-none focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] cursor-pointer">
-                                    <option value="1">Điện ▾</option>
-                                    <option value="2">Nước ▾</option>
+                                    @forelse ($utilityFeeTypes ?? [] as $ft)
+                                        <option value="{{ $ft->FeeTypeId }}">{{ $ft->Name }} ({{ $ft->Code }})</option>
+                                    @empty
+                                        <option value="" disabled selected>Chưa cấu hình loại phí Điện/Nước</option>
+                                    @endforelse
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">▾</div>
                             </div>

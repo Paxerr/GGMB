@@ -172,10 +172,10 @@
         document.getElementById('edit_acc_name').value = acc.name || '';
         document.getElementById('edit_acc_phone').value = acc.phone || '';
         document.getElementById('edit_acc_email').value = acc.email || '';
-        document.getElementById('edit_acc_citizen_id').value = acc.citizen_id || '079000000001';
+        document.getElementById('edit_acc_citizen_id').value = acc.citizen_id || '';
         const roleMap = { 'Quản lý': 'MANAGER', 'Hỗ trợ': 'SUPPORT', 'Kỹ thuật': 'TECHNICIAN', 'Cư dân': 'RESIDENT' };
-        document.getElementById('edit_acc_role').value = roleMap[acc.role] || acc.role || 'SUPPORT';
-        document.getElementById('edit_acc_dept').value = acc.dept || 'Ban quản lý chung cư GGMB';
+        document.getElementById('edit_acc_role').value = roleMap[acc.role] || acc.role || '';
+        document.getElementById('edit_acc_dept').value = acc.dept || '';
 
         const modal = document.getElementById('accountEditModal');
         const backdrop = document.getElementById('accountEditBackdrop');

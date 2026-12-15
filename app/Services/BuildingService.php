@@ -158,9 +158,10 @@ class BuildingService
 
             if ($unitCount > 0) {
                 $cleanNote = $note !== null && trim($note) !== '' ? trim($note) : null;
+                $prefix = $this->resolveBuildingApartmentPrefix($building);
 
                 for ($i = 1; $i <= $unitCount; $i++) {
-                    $aptNumber = sprintf('%02d%02d', $floorNumber, $i);
+                    $aptNumber = sprintf('%s%02d%02d', $prefix, $floorNumber, $i);
                     $existingApt = Apartment::withTrashed()
                         ->where('FloorId', $floor->FloorId)
                         ->where('ApartmentNumber', $aptNumber)
@@ -192,6 +193,28 @@ class BuildingService
 
             return $floor;
         });
+    }
+
+    /**
+     * Xác định tiền tố mã căn hộ theo tòa nhà (Tòa A -> rỗng như 0101; Tòa B -> B0101; Tòa C -> C0101...).
+     */
+    private function resolveBuildingApartmentPrefix(Building $building): string
+    {
+        $existingNumber = Apartment::whereHas('floor', function ($q) use ($building): void {
+            $q->where('BuildingId', $building->BuildingId);
+        })->where('IsDeleted', false)->value('ApartmentNumber');
+
+        if (is_string($existingNumber) && preg_match('/^([A-Za-z]+)\d+$/', trim($existingNumber), $m) === 1) {
+            return strtoupper($m[1]);
+        }
+
+        if (preg_match('/(?:tòa|toa|block|tháp|thap)\s+([A-Za-z0-9]+)/iu', (string) $building->BuildingName, $m) === 1) {
+            $code = strtoupper($m[1]);
+
+            return $code === 'A' ? '' : $code;
+        }
+
+        return '';
     }
 
     /**

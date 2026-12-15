@@ -359,4 +359,233 @@ class UtilityAndInvoiceTest extends TestCase
             ],
         ])->assertStatus(400);
     }
+
+    public function test_nhap_bo_sung_ky_cu_lay_dung_chi_so_ky_nho_hon_gan_nhat_theo_thoi_gian(): void
+    {
+        $tech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '01/2026',
+            'PreviousReading' => 100,
+            'CurrentReading' => 150,
+            'Consumption' => 50,
+            'RecordedByUserId' => $tech->UserId,
+            'RecordedAt' => now()->subDays(10),
+        ]);
+
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '03/2026',
+            'PreviousReading' => 180,
+            'CurrentReading' => 240,
+            'Consumption' => 60,
+            'RecordedByUserId' => $tech->UserId,
+            'RecordedAt' => now()->subDays(2),
+        ]);
+
+        // Nhập bổ sung kỳ 02/2026 sau khi đã có 03/2026 -> phải lấy 150 từ 01/2026, không lấy 240 của 03/2026
+        $this->actingAs($tech)->postJson('/tech/utilities', [
+            'readings' => [
+                [
+                    'apartment_id' => $apt->ApartmentId,
+                    'fee_type_id' => $electric->FeeTypeId,
+                    'previous_reading' => 0,
+                    'current_reading' => 180,
+                    'billing_period' => '02/2026',
+                ],
+            ],
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $febReading = MeterReading::where('ApartmentId', $apt->ApartmentId)
+            ->where('BillingPeriod', '02/2026')
+            ->firstOrFail();
+
+        $this->assertEquals(150.0, (float) $febReading->PreviousReading);
+        $this->assertEquals(30.0, (float) $febReading->Consumption);
+    }
+
+    public function test_chan_loai_phi_khong_phai_dien_nuoc_va_chan_billing_period_khong_hop_le(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $tech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        $mgmt = FeeType::create(['Code' => 'MANAGEMENT', 'Name' => 'Phí quản lý', 'Unit' => 'm²/tháng', 'IsActive' => true]);
+        $inactiveWater = FeeType::create(['Code' => 'WATER', 'Name' => 'Nước', 'Unit' => 'm³', 'IsActive' => false]);
+
+        // MANAGEMENT & inactive WATER bị từ chối ở tech/utilities và utilities/first-time
+        $this->actingAs($tech)->postJson('/tech/utilities', [
+            'readings' => [[
+                'apartment_id' => $apt->ApartmentId,
+                'fee_type_id' => $mgmt->FeeTypeId,
+                'previous_reading' => 0,
+                'current_reading' => 10,
+                'billing_period' => '05/2026',
+            ]],
+        ])->assertStatus(422);
+
+        $this->actingAs($manager)->postJson('/utilities/first-time', [
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $inactiveWater->FeeTypeId,
+            'BillingPeriod' => '05/2026',
+            'PreviousReading' => 0,
+            'CurrentReading' => 10,
+        ])->assertStatus(422);
+
+        // BillingPeriod tháng 13 / 00 bị từ chối
+        $this->actingAs($tech)->postJson('/tech/utilities', [
+            'readings' => [[
+                'apartment_id' => $apt->ApartmentId,
+                'fee_type_id' => $electric->FeeTypeId,
+                'previous_reading' => 0,
+                'current_reading' => 10,
+                'billing_period' => '13/2026',
+            ]],
+        ])->assertStatus(422);
+
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '00/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'items' => [['selected' => '1', 'fee_type_id' => $electric->FeeTypeId, 'quantity' => 10]],
+        ])->assertStatus(422);
+    }
+
+    public function test_sap_xep_so_chi_so_dung_thu_tu_thoi_gian_qua_nam_moi(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '12/2025',
+            'PreviousReading' => 100,
+            'CurrentReading' => 120,
+            'Consumption' => 20,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now()->subMonths(2),
+        ]);
+
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '01/2026',
+            'PreviousReading' => 120,
+            'CurrentReading' => 160,
+            'Consumption' => 40,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now()->subMonth(),
+        ]);
+
+        $response = $this->actingAs($manager)->get('/utilities')->assertStatus(200);
+        $readings = $response->viewData('readings');
+        $periodsOrder = $readings->getCollection()->pluck('period')->values()->all();
+
+        $this->assertSame(['01/2026', '12/2025'], $periodsOrder);
+    }
+
+    public function test_chan_thieu_meter_reading_cho_phep_consumption_0_va_chan_tao_lai_hoa_don_da_huy(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric] = $this->seedUtilityFixtures();
+
+        // Chưa có MeterReading kỳ 10/2026 -> bị chặn 400, không tạo hóa đơn
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '10/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'items' => [['selected' => '1', 'fee_type_id' => $electric->FeeTypeId, 'quantity' => 50]],
+        ])->assertStatus(400);
+
+        $this->assertDatabaseMissing('Invoice', ['ApartmentId' => $apt->ApartmentId, 'BillingPeriod' => '10/2026']);
+
+        // MeterReading tồn tại với Consumption = 0 -> hợp lệ
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => '10/2026',
+            'PreviousReading' => 200,
+            'CurrentReading' => 200,
+            'Consumption' => 0,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '10/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'items' => [['selected' => '1', 'fee_type_id' => $electric->FeeTypeId, 'quantity' => 99]],
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $invoice = Invoice::where('ApartmentId', $apt->ApartmentId)->where('BillingPeriod', '10/2026')->firstOrFail();
+        $this->assertEquals(0.0, (float) $invoice->TotalAmount);
+
+        // Hủy hóa đơn -> tạo lại cùng kỳ 10/2026 phải bị từ chối 400 (không lỗi 500)
+        $this->actingAs($manager)->postJson("/invoices/{$invoice->InvoiceId}/cancel")
+            ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => '10/2026',
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'items' => [['selected' => '1', 'fee_type_id' => $electric->FeeTypeId, 'quantity' => 0]],
+        ])->assertStatus(400);
+
+        $this->assertSame(1, Invoice::where('ApartmentId', $apt->ApartmentId)->where('BillingPeriod', '10/2026')->count());
+    }
+
+    public function test_phi_internet_co_dinh_1_thang_va_ap_dung_don_gia_theo_ky_hoa_don(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt, $electric, $currentRate] = $this->seedUtilityFixtures();
+
+        // Cập nhật rate hiện tại bắt đầu từ đầu tháng này (3500đ), và thêm rate tháng trước (3000đ)
+        $lastMonth = now()->subMonth();
+        $currentRate->update(['EffectiveFrom' => now()->startOfMonth()->toDateString()]);
+        FeeRate::create([
+            'FeeTypeId' => $electric->FeeTypeId,
+            'UnitPrice' => 3000,
+            'EffectiveFrom' => $lastMonth->copy()->startOfMonth()->toDateString(),
+            'EffectiveTo' => $lastMonth->copy()->endOfMonth()->toDateString(),
+        ]);
+
+        $internet = FeeType::create(['Code' => 'INTERNET', 'Name' => 'Internet', 'Unit' => 'tháng', 'IsActive' => true]);
+        FeeRate::create([
+            'FeeTypeId' => $internet->FeeTypeId,
+            'UnitPrice' => 200000,
+            'EffectiveFrom' => now()->subYear()->toDateString(),
+        ]);
+
+        $prevPeriod = $lastMonth->format('m/Y');
+        MeterReading::create([
+            'ApartmentId' => $apt->ApartmentId,
+            'FeeTypeId' => $electric->FeeTypeId,
+            'BillingPeriod' => $prevPeriod,
+            'PreviousReading' => 0,
+            'CurrentReading' => 10,
+            'Consumption' => 10,
+            'RecordedByUserId' => $manager->UserId,
+            'RecordedAt' => now(),
+        ]);
+
+        // Gửi quantity = 999 cho INTERNET -> server phải lấy 1 * 200000; Điện kỳ tháng trước lấy 10 * 3000 = 30000
+        $this->actingAs($manager)->postJson('/invoices', [
+            'ApartmentId' => $apt->ApartmentId,
+            'BillingPeriod' => $prevPeriod,
+            'DueDate' => now()->addDays(10)->toDateString(),
+            'items' => [
+                ['selected' => '1', 'fee_type_id' => $electric->FeeTypeId, 'quantity' => 10],
+                ['selected' => '1', 'fee_type_id' => $internet->FeeTypeId, 'quantity' => 999],
+            ],
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $invoice = Invoice::where('ApartmentId', $apt->ApartmentId)->where('BillingPeriod', $prevPeriod)->firstOrFail();
+        $this->assertEquals(230000.0, (float) $invoice->TotalAmount);
+    }
 }

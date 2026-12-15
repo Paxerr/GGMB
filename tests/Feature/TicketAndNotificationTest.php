@@ -163,4 +163,148 @@ class TicketAndNotificationTest extends TestCase
         auth()->logout();
         $this->get($downloadUrl)->assertRedirect('/login');
     }
+
+    public function test_chan_support_nghiem_thu_va_cam_move_thang_sang_closed(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $support = User::factory()->create(['Role' => 'SUPPORT', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$building, $floor, $apt, $resident] = $this->seedApartmentWithResident();
+
+        $ticket = Ticket::create([
+            'CreatedByUserId' => $resident->UserId,
+            'ApartmentId' => $apt->ApartmentId,
+            'Category' => 'TECHNICAL',
+            'Subject' => 'Hỏng khóa cửa',
+            'Description' => 'Cần kiểm tra khóa cửa chính.',
+            'Status' => 'RESOLVED',
+            'CreatedAt' => now(),
+            'ResolvedAt' => now(),
+        ]);
+
+        // SUPPORT gọi verify -> 403
+        $this->actingAs($support)->postJson("/tickets/{$ticket->TicketId}/verify", [
+            'action' => 'CLOSE',
+            'confirmed' => 1,
+        ])->assertStatus(403);
+
+        // Không thể move thẳng sang CLOSED qua API Kanban -> 422
+        $this->actingAs($manager)->postJson("/tickets/{$ticket->TicketId}/move", [
+            'status' => 'CLOSED',
+        ])->assertStatus(422);
+
+        $this->assertSame('RESOLVED', $ticket->fresh()->Status);
+
+        // Chỉ MANAGER mới nghiệm thu CLOSE thành công
+        $this->actingAs($manager)->postJson("/tickets/{$ticket->TicketId}/verify", [
+            'action' => 'CLOSE',
+            'confirmed' => 1,
+            'notes' => 'Đã kiểm tra đạt yêu cầu.',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertSame('CLOSED', $ticket->fresh()->Status);
+    }
+
+    public function test_cu_dan_nhieu_can_ho_tao_ticket_dung_can_ho_va_chan_can_ho_nguoi_khac(): void
+    {
+        [$building, $floor, $apt1, $resident] = $this->seedApartmentWithResident();
+        $apt2 = Apartment::create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0102',
+            'Area' => 70.0,
+            'Status' => 'OCCUPIED',
+            'IsDeleted' => false,
+        ]);
+        $aptOther = Apartment::create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0103',
+            'Area' => 70.0,
+            'Status' => 'OCCUPIED',
+            'IsDeleted' => false,
+        ]);
+
+        ApartmentResident::create([
+            'ApartmentId' => $apt2->ApartmentId,
+            'UserId' => $resident->UserId,
+            'RelationType' => 'OWNER',
+            'Status' => 'ACTIVE',
+            'StartDate' => now()->toDateString(),
+            'IsDeleted' => false,
+        ]);
+
+        // Thiếu Description -> 422
+        $this->actingAs($resident)->postJson('/portal/tickets', [
+            'ApartmentId' => $apt2->ApartmentId,
+            'Category' => 'TECHNICAL',
+            'Subject' => 'Hỏng đèn ban công',
+        ])->assertStatus(422)->assertJsonValidationErrors(['Description']);
+
+        // Chọn căn hộ người khác -> 403
+        $this->actingAs($resident)->postJson('/portal/tickets', [
+            'ApartmentId' => $aptOther->ApartmentId,
+            'Category' => 'TECHNICAL',
+            'Subject' => 'Hỏng đèn ban công',
+            'Description' => 'Chi tiết mô tả.',
+        ])->assertStatus(403);
+
+        // Tạo ticket cho căn hộ thứ 2 -> thành công
+        $this->actingAs($resident)->postJson('/portal/tickets', [
+            'ApartmentId' => $apt2->ApartmentId,
+            'Category' => 'TECHNICAL',
+            'Subject' => 'Hỏng đèn ban công 0102',
+            'Description' => 'Đèn ban công không sáng.',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('Ticket', [
+            'Subject' => 'Hỏng đèn ban công 0102',
+            'ApartmentId' => $apt2->ApartmentId,
+            'CreatedByUserId' => $resident->UserId,
+        ]);
+    }
+
+    public function test_gui_thong_bao_all_chi_gui_cho_cu_dan_dang_cu_tru_active_va_khong_trung_lap(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$building, $floor, $apt1, $activeResident] = $this->seedApartmentWithResident();
+
+        $apt2 = Apartment::create([
+            'FloorId' => $floor->FloorId,
+            'ApartmentNumber' => '0102',
+            'Area' => 70.0,
+            'Status' => 'OCCUPIED',
+            'IsDeleted' => false,
+        ]);
+
+        // Cư dân active ở cả 2 căn -> chỉ được nhận 1 thông báo
+        ApartmentResident::create([
+            'ApartmentId' => $apt2->ApartmentId,
+            'UserId' => $activeResident->UserId,
+            'RelationType' => 'OWNER',
+            'Status' => 'ACTIVE',
+            'StartDate' => now()->toDateString(),
+            'IsDeleted' => false,
+        ]);
+
+        // Cư dân LOCKED (dù còn gắn căn) -> không được nhận ALL
+        $lockedResident = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'LOCKED', 'IsDeleted' => false]);
+        ApartmentResident::create([
+            'ApartmentId' => $apt2->ApartmentId,
+            'UserId' => $lockedResident->UserId,
+            'RelationType' => 'MEMBER',
+            'Status' => 'ACTIVE',
+            'StartDate' => now()->toDateString(),
+            'IsDeleted' => false,
+        ]);
+
+        // Cư dân INACTIVE (đã rời đi) -> không được nhận ALL
+        User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'INACTIVE', 'IsDeleted' => false]);
+
+        $this->actingAs($manager)->postJson('/notifications', [
+            'Title' => 'Thông báo toàn khu',
+            'Content' => 'Nội dung thông báo toàn chung cư.',
+            'TargetType' => 'ALL',
+        ])->assertStatus(200)->assertJson([
+            'success' => true,
+            'recipients_count' => 1,
+        ]);
+    }
 }

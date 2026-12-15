@@ -16,6 +16,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\TicketService;
 use App\Services\UtilityService;
+use App\Support\BillingPeriod;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -191,31 +192,18 @@ class TechPortalController extends Controller
      */
     public function utilities(Request $request): View
     {
-        // Lấy danh sách loại phí đo đồng hồ (Điện & Nước)
+        // Chỉ lấy loại phí Điện & Nước đang hoạt động (không fallback sang loại phí khác)
         $utilityFeeTypes = FeeType::where('IsActive', true)
-            ->where(function ($q): void {
-                $q->where('Code', 'like', '%ELEC%')
-                    ->orWhere('Code', 'like', '%WATER%')
-                    ->orWhere('Code', 'like', '%DIEN%')
-                    ->orWhere('Code', 'like', '%NUOC%')
-                    ->orWhere('Name', 'like', '%Điện%')
-                    ->orWhere('Name', 'like', '%Nước%');
-            })
+            ->whereIn('Code', FeeType::UTILITY_CODES)
             ->orderBy('FeeTypeId')
             ->get();
 
-        if ($utilityFeeTypes->isEmpty()) {
-            $utilityFeeTypes = FeeType::where('IsActive', true)->orderBy('FeeTypeId')->get();
-        }
+        $elecFeeType = $utilityFeeTypes->first(fn (FeeType $ft): bool => in_array(strtoupper((string) $ft->Code), ['ELECTRIC', 'ELEC'], true));
+        $waterFeeType = $utilityFeeTypes->first(fn (FeeType $ft): bool => strtoupper((string) $ft->Code) === 'WATER');
 
-        $elecFeeType = $utilityFeeTypes->first(fn (FeeType $ft) => str_contains(strtolower($ft->Name), 'điện') || str_contains(strtoupper($ft->Code), 'ELEC') || str_contains(strtoupper($ft->Code), 'DIEN'))
-            ?? $utilityFeeTypes->first();
-        $waterFeeType = $utilityFeeTypes->first(fn (FeeType $ft) => str_contains(strtolower($ft->Name), 'nước') || str_contains(strtoupper($ft->Code), 'WATER') || str_contains(strtoupper($ft->Code), 'NUOC'))
-            ?? $utilityFeeTypes->skip(1)->first()
-            ?? $elecFeeType;
-
-        $elecFeeId = $elecFeeType?->FeeTypeId ?? 1;
-        $waterFeeId = $waterFeeType?->FeeTypeId ?? 2;
+        $elecFeeId = $elecFeeType?->FeeTypeId ?? 0;
+        $waterFeeId = $waterFeeType?->FeeTypeId ?? 0;
+        $missingUtilityConfig = $utilityFeeTypes->isEmpty() || ! $elecFeeType || ! $waterFeeType;
 
         // Lọc theo Tòa nhà, Tầng & Trạng thái ghi
         $buildings = Building::where('IsDeleted', false)->orderBy('BuildingId')->get();
@@ -238,8 +226,13 @@ class TechPortalController extends Controller
 
         $apartmentsQuery = Apartment::where('IsDeleted', false)
             ->with(['floor.building', 'meterReadings' => function ($q) use ($elecFeeId, $waterFeeId): void {
-                $q->whereIn('FeeTypeId', [$elecFeeId, $waterFeeId])
-                    ->orderByDesc('BillingPeriod')
+                $ids = array_values(array_filter([$elecFeeId, $waterFeeId]));
+                if ($ids === []) {
+                    $q->whereRaw('1 = 0');
+
+                    return;
+                }
+                $q->whereIn('FeeTypeId', $ids)
                     ->orderByDesc('MeterReadingId');
             }]);
 
@@ -254,9 +247,18 @@ class TechPortalController extends Controller
         $apartments = $apartmentsQuery->orderBy('ApartmentNumber')->get();
 
         $extractReading = function ($readings, int $feeId, string $period, float $fallback): array {
-            $byFee = $readings->where('FeeTypeId', $feeId);
+            if ($feeId <= 0) {
+                return ['prev' => $fallback, 'curr' => null, 'usage' => 0, 'recorded' => false];
+            }
+
+            $targetSortKey = BillingPeriod::toSortKey($period);
+            $byFee = $readings->where('FeeTypeId', $feeId)
+                ->sortByDesc(fn (MeterReading $mr): int => BillingPeriod::toSortKey((string) $mr->BillingPeriod) * 1000000 + (int) $mr->MeterReadingId);
+
             $currentPeriodReading = $byFee->firstWhere('BillingPeriod', $period);
-            $previousReadingRecord = $byFee->first(fn (MeterReading $mr) => $mr->BillingPeriod !== $period);
+            $previousReadingRecord = $byFee->first(
+                fn (MeterReading $mr): bool => BillingPeriod::toSortKey((string) $mr->BillingPeriod) < $targetSortKey
+            );
 
             if ($currentPeriodReading) {
                 return [
@@ -320,6 +322,7 @@ class TechPortalController extends Controller
             'selectedStatus' => $selectedStatus,
             'previousPeriod' => $previousPeriod,
             'currentPeriod' => $currentPeriod,
+            'missingUtilityConfig' => $missingUtilityConfig,
         ]);
     }
 
@@ -333,11 +336,14 @@ class TechPortalController extends Controller
 
         DB::transaction(function () use ($dto, $utilityService): void {
             foreach ($dto->readings as $r) {
-                $utilityService->ensurePeriodNotPaid((int) $r['apartment_id'], (string) $r['billing_period']);
+                $normalizedPeriod = BillingPeriod::normalize((string) $r['billing_period']);
+                $targetSortKey = BillingPeriod::toSortKey($normalizedPeriod);
+
+                $utilityService->ensurePeriodNotPaid((int) $r['apartment_id'], $normalizedPeriod);
 
                 $existingReading = MeterReading::where('ApartmentId', $r['apartment_id'])
                     ->where('FeeTypeId', $r['fee_type_id'])
-                    ->where('BillingPeriod', $r['billing_period'])
+                    ->where('BillingPeriod', $normalizedPeriod)
                     ->first();
 
                 if ($existingReading) {
@@ -345,9 +351,9 @@ class TechPortalController extends Controller
                 } else {
                     $latestPrior = MeterReading::where('ApartmentId', $r['apartment_id'])
                         ->where('FeeTypeId', $r['fee_type_id'])
-                        ->where('BillingPeriod', '!=', $r['billing_period'])
-                        ->orderByDesc('RecordedAt')
-                        ->orderByDesc('MeterReadingId')
+                        ->get()
+                        ->filter(fn (MeterReading $mr): bool => BillingPeriod::toSortKey((string) $mr->BillingPeriod) < $targetSortKey)
+                        ->sortByDesc(fn (MeterReading $mr): int => BillingPeriod::toSortKey((string) $mr->BillingPeriod) * 1000000 + (int) $mr->MeterReadingId)
                         ->first();
 
                     $previousReading = $latestPrior
@@ -366,7 +372,7 @@ class TechPortalController extends Controller
                     [
                         'ApartmentId' => $r['apartment_id'],
                         'FeeTypeId' => $r['fee_type_id'],
-                        'BillingPeriod' => $r['billing_period'],
+                        'BillingPeriod' => $normalizedPeriod,
                     ],
                     [
                         'RecordedByUserId' => $dto->recordedByUserId,

@@ -49,6 +49,72 @@ class FeeType extends Model
         return $this->hasMany(InvoiceItem::class, 'FeeTypeId', 'FeeTypeId');
     }
 
+    public const array UTILITY_CODES = [
+        'ELECTRIC',
+        'ELEC',
+        'WATER',
+    ];
+
+    public const array VEHICLE_TYPES = [
+        'MOTORBIKE' => 'Xe máy',
+        'CAR' => 'Ô tô',
+        'ELECTRIC_BIKE' => 'Xe máy điện',
+        'BICYCLE' => 'Xe đạp',
+    ];
+
+    public const array PARKING_CODE_TO_VEHICLE_TYPE = [
+        'PARKING_MOTO' => 'MOTORBIKE',
+        'PARKING' => 'MOTORBIKE',
+        'MOTORBIKE' => 'MOTORBIKE',
+        'PARKING_CAR' => 'CAR',
+        'PARKING_EBIKE' => 'ELECTRIC_BIKE',
+        'PARKING_ELECTRIC_BIKE' => 'ELECTRIC_BIKE',
+        'PARKING_BICYCLE' => 'BICYCLE',
+    ];
+
+    /**
+     * Quy đổi mã FeeType gửi xe (PARKING_*) sang mã VehicleType chuẩn.
+     */
+    public static function feeCodeToVehicleType(string $code): ?string
+    {
+        $normalized = strtoupper(trim($code));
+        if ($normalized === '') {
+            return null;
+        }
+
+        if (isset(self::PARKING_CODE_TO_VEHICLE_TYPE[$normalized])) {
+            return self::PARKING_CODE_TO_VEHICLE_TYPE[$normalized];
+        }
+
+        if (str_starts_with($normalized, 'PARKING_')) {
+            $suffix = substr($normalized, strlen('PARKING_'));
+
+            return $suffix !== '' ? $suffix : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Danh sách mã VehicleType hợp lệ (whitelist cho validation đăng ký/cập nhật xe).
+     *
+     * @return array<int, string>
+     */
+    public static function allowedVehicleTypes(): array
+    {
+        return array_keys(self::vehicleTypeLabels());
+    }
+
+    /**
+     * Bản đồ đầy đủ các loại phương tiện chuẩn kèm loại động từ FeeType PARKING_*.
+     *
+     * @return array<string, string>
+     */
+    public static function vehicleTypeLabels(): array
+    {
+        return self::VEHICLE_TYPES + self::parkingTypes();
+    }
+
     /**
      * Danh sách loại phương tiện động lấy từ các FeeType có Code bắt đầu bằng PARKING_.
      *
@@ -70,15 +136,10 @@ class FeeType extends Model
 
         $types = [];
         foreach ($rows as $row) {
-            $code = strtoupper((string) $row->Code);
-            $vehicleKey = match ($code) {
-                'PARKING_MOTO' => 'MOTORBIKE',
-                'PARKING_CAR' => 'CAR',
-                default => $code,
-            };
+            $vehicleKey = self::feeCodeToVehicleType((string) $row->Code) ?? strtoupper((string) $row->Code);
 
             $label = preg_replace('/^Gửi\s+/iu', '', trim((string) $row->Name)) ?? $row->Name;
-            $label = mb_strtoupper(mb_substr($label, 0, 1)) . mb_substr($label, 1);
+            $label = mb_strtoupper(mb_substr($label, 0, 1)).mb_substr($label, 1);
             $types[$vehicleKey] = $label;
         }
 

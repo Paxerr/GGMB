@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Vehicle;
 
+use App\Models\FeeType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateVehicleRequest extends FormRequest
 {
@@ -14,10 +16,12 @@ class UpdateVehicleRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $rawType = $this->input('VehicleType') ?? $this->input('vehicle_type');
+
         $this->merge([
             'ApartmentId' => $this->input('ApartmentId') ?? $this->input('apartment_id'),
             'LicensePlate' => $this->input('LicensePlate') ?? $this->input('license_plate'),
-            'VehicleType' => $this->input('VehicleType') ?? $this->input('vehicle_type'),
+            'VehicleType' => is_string($rawType) ? strtoupper(trim($rawType)) : $rawType,
         ]);
     }
 
@@ -29,7 +33,7 @@ class UpdateVehicleRequest extends FormRequest
         return [
             'ApartmentId' => ['required', 'integer', 'exists:Apartment,ApartmentId'],
             'LicensePlate' => ['required', 'string', 'max:20'],
-            'VehicleType' => ['required', 'string'],
+            'VehicleType' => ['required', 'string', Rule::in(FeeType::allowedVehicleTypes())],
         ];
     }
 
@@ -43,6 +47,7 @@ class UpdateVehicleRequest extends FormRequest
             'ApartmentId.exists' => 'Căn hộ đã chọn không tồn tại.',
             'LicensePlate.required' => 'Vui lòng nhập biển số xe.',
             'VehicleType.required' => 'Vui lòng chọn loại xe.',
+            'VehicleType.in' => 'Loại phương tiện không hợp lệ.',
         ];
     }
 }

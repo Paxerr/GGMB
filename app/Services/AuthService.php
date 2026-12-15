@@ -39,6 +39,24 @@ class AuthService
      */
     public function initiatePasswordReset(string $channel, string $rawIdentifier): array
     {
+        if ($channel !== 'email') {
+            return [
+                'ok' => false,
+                'error' => 'Hệ thống hiện chỉ hỗ trợ đặt lại mật khẩu qua Email.',
+            ];
+        }
+
+        if (app()->isProduction() && in_array(config('mail.default'), ['log', 'array', null, ''], true)) {
+            Log::error('GGMB Password Reset blocked: invalid production MAIL_MAILER', [
+                'mailer' => config('mail.default'),
+            ]);
+
+            return [
+                'ok' => false,
+                'error' => 'Hệ thống chưa cấu hình máy chủ gửi email thực tế. Vui lòng liên hệ quản trị viên.',
+            ];
+        }
+
         $identifier = trim($rawIdentifier);
 
         $query = User::query()

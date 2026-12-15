@@ -251,7 +251,7 @@
     <!-- Bottom Info & Pagination Controls (Bám sát ảnh 2) -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1 pb-6">
         <div class="text-[13px] leading-[18px] text-[#52697c]">
-            Hiển thị {{ $vehicles->firstItem() ?? 1 }}–{{ $vehicles->lastItem() ?? $vehicles->count() }} trong {{ $totalVehicles ?? 25 }} xe · {{ $motorbikesCount ?? 19 }} xe máy và {{ $carsCount ?? 6 }} ô tô
+            Hiển thị {{ $vehicles->firstItem() ?? 1 }}–{{ $vehicles->lastItem() ?? $vehicles->count() }} trong {{ $totalVehicles ?? 25 }} xe · {{ $motorbikesCount ?? 19 }} xe máy và {{ $carsCount ?? 6 }} ô tô@if (($otherVehiclesCount ?? 0) > 0) · {{ $otherVehiclesCount }} xe khác @endif
         </div>
 
         @include('layouts.partials.pagination', ['paginator' => $vehicles])

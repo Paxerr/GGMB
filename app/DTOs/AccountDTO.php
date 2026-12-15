@@ -4,6 +4,7 @@ namespace App\DTOs;
 
 use App\Http\Requests\Account\StoreAccountRequest;
 use App\Http\Requests\Account\UpdateAccountRequest;
+use App\Models\User;
 
 readonly class AccountDTO
 {
@@ -43,8 +44,11 @@ readonly class AccountDTO
         );
     }
 
-    public static function fromUpdateRequest(UpdateAccountRequest $request, string $existingUserName): self
+    public static function fromUpdateRequest(UpdateAccountRequest $request, User|string $existing): self
     {
+        $existingUser = $existing instanceof User ? $existing : null;
+        $existingUserName = $existingUser ? $existingUser->UserName : (string) $existing;
+
         $roleInput = $request->filled('Role') ? (string) $request->validated('Role') : null;
         $normalizedRole = $roleInput ? match ($roleInput) {
             'Quản lý' => 'MANAGER',
@@ -52,17 +56,26 @@ readonly class AccountDTO
             'Kỹ thuật', 'Nhân viên kỹ thuật' => 'TECHNICIAN',
             'Cư dân' => 'RESIDENT',
             default => strtoupper($roleInput),
-        } : 'SUPPORT';
+        } : ($existingUser?->Role ?? 'SUPPORT');
+
+        $resolveNullableField = static function (string $key, ?string $fallback) use ($request): ?string {
+            if (! $request->has($key) && ! $request->has(strtolower($key))) {
+                return $fallback;
+            }
+
+            return $request->filled($key) ? trim((string) $request->validated($key)) : null;
+        };
 
         return new self(
             userName: $existingUserName,
             fullName: trim((string) $request->validated('FullName')),
-            phone: $request->filled('Phone') ? trim((string) $request->validated('Phone')) : null,
-            email: $request->filled('Email') ? trim((string) $request->validated('Email')) : null,
-            citizenId: $request->filled('CitizenId') ? trim((string) $request->validated('CitizenId')) : null,
+            phone: $resolveNullableField('Phone', $existingUser?->Phone),
+            email: $resolveNullableField('Email', $existingUser?->Email),
+            citizenId: $resolveNullableField('CitizenId', $existingUser?->CitizenId),
             role: $normalizedRole,
-            department: $request->filled('Department') ? trim((string) $request->validated('Department')) : null,
+            department: $resolveNullableField('Department', $existingUser?->Department),
             password: $request->filled('Password') ? (string) $request->validated('Password') : null,
+            status: null,
         );
     }
 

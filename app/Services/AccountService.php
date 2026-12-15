@@ -6,6 +6,7 @@ use App\DTOs\AccountDTO;
 use App\Exceptions\BusinessException;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class AccountService
 {
@@ -62,13 +63,33 @@ class AccountService
     }
 
     /**
-     * Cập nhật thông tin tài khoản.
+     * Cập nhật thông tin tài khoản (chặn hạ quyền Quản lý duy nhất còn hoạt động).
      */
     public function updateAccount(User $account, AccountDTO $dto): User
     {
-        $account->update($dto->toModelArray());
+        return DB::transaction(function () use ($account, $dto): User {
+            $lockedAccount = User::where('UserId', $account->UserId)
+                ->where('IsDeleted', false)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        return $account;
+            if ($lockedAccount->Role === 'MANAGER' && $lockedAccount->Status === 'ACTIVE' && $dto->role !== 'MANAGER') {
+                $otherActiveManagers = User::where('Role', 'MANAGER')
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->where('UserId', '!=', $lockedAccount->UserId)
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($otherActiveManagers < 1) {
+                    throw new BusinessException('Không thể hạ quyền tài khoản Quản lý duy nhất còn hoạt động của tòa nhà.');
+                }
+            }
+
+            $lockedAccount->update($dto->toModelArray());
+
+            return $lockedAccount;
+        });
     }
 
     /**
@@ -80,20 +101,29 @@ class AccountService
             throw new BusinessException('Bạn không thể tự khóa tài khoản đang đăng nhập của chính mình.');
         }
 
-        if ($account->Role === 'MANAGER') {
-            $activeManagersCount = User::where('Role', 'MANAGER')
-                ->where('Status', 'ACTIVE')
+        return DB::transaction(function () use ($account): User {
+            $lockedAccount = User::where('UserId', $account->UserId)
                 ->where('IsDeleted', false)
-                ->count();
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            if ($activeManagersCount <= 1) {
-                throw new BusinessException('Không thể khóa tài khoản Quản lý duy nhất còn hoạt động của tòa nhà.');
+            if ($lockedAccount->Role === 'MANAGER' && $lockedAccount->Status === 'ACTIVE') {
+                $otherActiveManagers = User::where('Role', 'MANAGER')
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->where('UserId', '!=', $lockedAccount->UserId)
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($otherActiveManagers < 1) {
+                    throw new BusinessException('Không thể khóa tài khoản Quản lý duy nhất còn hoạt động của tòa nhà.');
+                }
             }
-        }
 
-        $account->update(['Status' => 'LOCKED']);
+            $lockedAccount->update(['Status' => 'LOCKED']);
 
-        return $account;
+            return $lockedAccount;
+        });
     }
 
     /**

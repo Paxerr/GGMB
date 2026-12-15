@@ -271,7 +271,7 @@ class ResidentService
                             'EndDate' => now()->toDateString(),
                         ]);
 
-                        $this->syncApartmentVacancy((int) $act->ApartmentId);
+                        $this->syncApartmentVacancy((int) $act->ApartmentId, true);
                     }
                 }
 
@@ -337,9 +337,14 @@ class ResidentService
                     ->where('IsDeleted', false)
                     ->exists();
 
-                $resident->update(['Status' => $hasRemainingActive ? 'ACTIVE' : 'INACTIVE']);
+                // Không bao giờ tự mở khóa tài khoản đang bị LOCKED khi cập nhật quan hệ cư trú
+                if ($resident->Status !== 'LOCKED') {
+                    $resident->update(['Status' => $hasRemainingActive ? 'ACTIVE' : 'INACTIVE']);
+                }
             } elseif (! empty($apartmentIds)) {
-                $resident->update(['Status' => $newStatus]);
+                if ($resident->Status !== 'LOCKED') {
+                    $resident->update(['Status' => $newStatus]);
+                }
                 $oldActiveResidencies = ApartmentResident::where('UserId', $resident->UserId)
                     ->where('Status', 'ACTIVE')
                     ->where('IsDeleted', false)
@@ -352,7 +357,7 @@ class ResidentService
                         'EndDate' => now()->toDateString(),
                     ]);
 
-                    $this->syncApartmentVacancy((int) $oldResidency->ApartmentId);
+                    $this->syncApartmentVacancy((int) $oldResidency->ApartmentId, true);
                 }
 
                 foreach ($apartmentIds as $aptId) {
@@ -418,7 +423,10 @@ class ResidentService
                 ->update(['Status' => 'VACANT']);
 
             if ($removeVehiclesWhenVacant) {
-                Vehicle::where('ApartmentId', $apartmentId)->delete();
+                Vehicle::where('ApartmentId', $apartmentId)
+                    ->where('IsDeleted', false)
+                    ->get()
+                    ->each(fn (Vehicle $vehicle) => $vehicle->delete());
             }
         }
     }

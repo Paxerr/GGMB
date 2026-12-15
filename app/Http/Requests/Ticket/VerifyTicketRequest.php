@@ -13,7 +13,7 @@ class VerifyTicketRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true;
+        return strtoupper((string) ($this->user()?->Role ?? '')) === 'MANAGER';
     }
 
     protected function prepareForValidation(): void

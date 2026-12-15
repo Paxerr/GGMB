@@ -87,7 +87,7 @@ class AccountController extends Controller
     public function update(int $id, UpdateAccountRequest $request): RedirectResponse|JsonResponse
     {
         $account = $this->accountService->findActiveAccountOrFail($id);
-        $dto = AccountDTO::fromUpdateRequest($request, $account->UserName);
+        $dto = AccountDTO::fromUpdateRequest($request, $account);
         $this->accountService->updateAccount($account, $dto);
 
         if ($request->expectsJson() || $request->ajax()) {

@@ -41,7 +41,7 @@ class VehicleService
         }
 
         $vehicles = $query->orderBy('VehicleId')->paginate(10)->withQueryString();
-        $vehicleTypes = FeeType::parkingTypes();
+        $vehicleTypes = FeeType::vehicleTypeLabels();
 
         $vehiclesMap = $vehicles->getCollection()->mapWithKeys(function (Vehicle $v) use ($vehicleTypes): array {
             $typeName = $vehicleTypes[$v->VehicleType ?? ''] ?? match ($v->VehicleType ?? '') {
@@ -66,6 +66,7 @@ class VehicleService
         $totalVehicles = Vehicle::where('IsDeleted', false)->count();
         $motorbikesCount = Vehicle::where('IsDeleted', false)->where('VehicleType', 'MOTORBIKE')->count();
         $carsCount = Vehicle::where('IsDeleted', false)->where('VehicleType', 'CAR')->count();
+        $otherVehiclesCount = max(0, $totalVehicles - $motorbikesCount - $carsCount);
 
         return [
             'vehicles' => $vehicles,
@@ -75,6 +76,7 @@ class VehicleService
             'totalVehicles' => $totalVehicles,
             'motorbikesCount' => $motorbikesCount,
             'carsCount' => $carsCount,
+            'otherVehiclesCount' => $otherVehiclesCount,
         ];
     }
 

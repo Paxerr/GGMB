@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\DTOs\PortalTicketDTO;
 use App\DTOs\TechTaskDTO;
 use App\DTOs\TicketDTO;
 use App\Exceptions\BusinessException;
@@ -409,17 +410,55 @@ class TicketService
      */
     public function createTicket(TicketDTO $dto, ?UploadedFile $attachment = null): Ticket
     {
-        $ticket = DB::transaction(function () use ($dto, $attachment): Ticket {
-            $data = $dto->toModelArray();
-            $data['Category'] = $this->normalizeCategory($dto->category);
-            $ticket = Ticket::create($data);
+        return $this->persistTicketWithAttachment(
+            data: $dto->toModelArray(),
+            uploadedByUserId: $dto->createdByUserId,
+            attachment: $attachment,
+        );
+    }
 
-            if ($attachment !== null) {
-                $this->storeAttachment($ticket, $attachment, $dto->createdByUserId);
+    /**
+     * Tiếp nhận yêu cầu từ cổng cư dân trong cùng transaction an toàn.
+     */
+    public function createTicketFromPortal(PortalTicketDTO $dto, ?UploadedFile $attachment = null): Ticket
+    {
+        return $this->persistTicketWithAttachment(
+            data: $dto->toModelArray(),
+            uploadedByUserId: $dto->userId,
+            attachment: $attachment,
+        );
+    }
+
+    /**
+     * Tạo ticket và lưu tệp đính kèm trong một transaction; xóa tệp vật lý nếu rollback.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function persistTicketWithAttachment(array $data, int $uploadedByUserId, ?UploadedFile $attachment = null): Ticket
+    {
+        $storedDiskPath = null;
+
+        try {
+            $ticket = DB::transaction(function () use ($data, $uploadedByUserId, $attachment, &$storedDiskPath): Ticket {
+                $data['Category'] = $this->normalizeCategory((string) ($data['Category'] ?? 'TECHNICAL'));
+                $ticket = Ticket::create($data);
+
+                if ($attachment !== null) {
+                    $savedAttachment = $this->storeAttachment($ticket, $attachment, $uploadedByUserId);
+                    if (Str::startsWith((string) $savedAttachment->FilePath, 'private:')) {
+                        $storedDiskPath = Str::after((string) $savedAttachment->FilePath, 'private:');
+                    }
+                }
+
+                return $ticket;
+            });
+        } catch (\Throwable $e) {
+            if ($storedDiskPath !== null && Storage::disk('local')->exists($storedDiskPath)) {
+                Storage::disk('local')->delete($storedDiskPath);
             }
 
-            return $ticket;
-        });
+            throw $e;
+        }
 
         Cache::forget('dashboard_stats');
 
@@ -470,6 +509,10 @@ class TicketService
 
         if ($oldStatus === 'CANCELLED' && $newStatus !== 'CANCELLED') {
             throw new BusinessException('Không thể thay đổi trạng thái yêu cầu đã hủy.', 422);
+        }
+
+        if ($newStatus === 'CLOSED') {
+            throw new BusinessException('Không thể chuyển thẳng yêu cầu sang Đã đóng. Vui lòng thực hiện nghiệm thu bởi Quản lý.', 422);
         }
 
         if ($newStatus === 'ASSIGNED' && ! $ticket->assignment()->exists()) {
@@ -672,6 +715,10 @@ class TicketService
         ?string $notes = null,
         ?UploadedFile $afterImage = null
     ): array {
+        if (strtoupper((string) $manager->Role) !== 'MANAGER') {
+            throw new BusinessException('Chỉ Quản lý mới có quyền nghiệm thu yêu cầu.', 403);
+        }
+
         if ($ticket->Status === 'CLOSED') {
             throw new BusinessException("Yêu cầu #{$ticket->TicketId} đã được nghiệm thu và đóng trước đó.");
         }
