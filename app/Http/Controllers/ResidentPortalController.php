@@ -126,13 +126,15 @@ class ResidentPortalController extends Controller
         $meterReadings = $apartment
             ? MeterReading::with('feeType')
                 ->where('ApartmentId', $apartment->ApartmentId)
+                ->orderByRaw("CASE WHEN BillingPeriod LIKE '__/____' THEN SUBSTR(BillingPeriod, 4, 4) ELSE SUBSTR(BillingPeriod, 1, 4) END DESC")
+                ->orderByRaw("CASE WHEN BillingPeriod LIKE '__/____' THEN SUBSTR(BillingPeriod, 1, 2) ELSE SUBSTR(BillingPeriod, 6, 2) END DESC")
+                ->orderByDesc('MeterReadingId')
+                ->take(12)
                 ->get()
-                ->sortByDesc(fn (MeterReading $mr): int => BillingPeriod::toSortKey((string) $mr->BillingPeriod) * 1000000 + (int) $mr->MeterReadingId)
-                ->values()
             : collect([]);
 
         $utilityPeriods = $meterReadings
-            ->groupBy('BillingPeriod')
+            ->groupBy(fn (MeterReading $mr): string => BillingPeriod::normalize((string) $mr->BillingPeriod))
             ->take(4)
             ->map(function ($items, $period) {
                 $electric = 0;

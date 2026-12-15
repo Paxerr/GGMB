@@ -17,10 +17,14 @@ class StoreFirstTimeReadingRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $rawPeriod = $this->input('BillingPeriod') ?? $this->input('period');
+
         $this->merge([
             'ApartmentId' => $this->input('ApartmentId') ?? $this->input('apartment_id'),
             'FeeTypeId' => $this->input('FeeTypeId') ?? $this->input('fee_type_id'),
-            'BillingPeriod' => $this->input('BillingPeriod') ?? $this->input('period'),
+            'BillingPeriod' => is_string($rawPeriod) && BillingPeriod::isValid($rawPeriod)
+                ? BillingPeriod::normalize($rawPeriod)
+                : $rawPeriod,
             'PreviousReading' => $this->input('PreviousReading') ?? $this->input('old_num') ?? 0,
             'CurrentReading' => $this->input('CurrentReading') ?? $this->input('new_num'),
         ]);

@@ -15,9 +15,13 @@ class StoreInvoiceRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $rawPeriod = $this->input('BillingPeriod') ?? $this->input('period');
+
         $this->merge([
             'ApartmentId' => $this->input('ApartmentId') ?? $this->input('apartment_id'),
-            'BillingPeriod' => $this->input('BillingPeriod') ?? $this->input('period'),
+            'BillingPeriod' => is_string($rawPeriod) && BillingPeriod::isValid($rawPeriod)
+                ? BillingPeriod::normalize($rawPeriod)
+                : $rawPeriod,
             'DueDate' => $this->input('DueDate') ?? $this->input('due_date'),
             'total_amount' => $this->input('total_amount') ?? $this->input('TotalAmount'),
         ]);

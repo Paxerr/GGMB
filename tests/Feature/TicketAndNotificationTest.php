@@ -7,6 +7,7 @@ use App\Models\ApartmentResident;
 use App\Models\Building;
 use App\Models\Floor;
 use App\Models\Ticket;
+use App\Models\TicketAssignment;
 use App\Models\TicketAttachment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -306,5 +307,56 @@ class TicketAndNotificationTest extends TestCase
             'success' => true,
             'recipients_count' => 1,
         ]);
+    }
+
+    public function test_chan_tai_file_ticket_khi_cu_dan_ngung_cu_tru_hoac_lien_ket_da_xoa_va_tai_khoan_khoa(): void
+    {
+        Storage::fake('local');
+
+        $support = User::factory()->create(['Role' => 'SUPPORT', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $assignedTech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        $otherTech = User::factory()->create(['Role' => 'TECHNICIAN', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$building, $floor, $apt, $owner] = $this->seedApartmentWithResident();
+
+        $file = UploadedFile::fake()->image('issue.jpg');
+        $this->actingAs($owner)->post('/portal/tickets', [
+            'ApartmentId' => $apt->ApartmentId,
+            'Category' => 'TECHNICAL',
+            'Subject' => 'Kiểm tra ống nước',
+            'Description' => 'Đính kèm ảnh minh họa.',
+            'attachment' => $file,
+        ])->assertRedirect();
+
+        $ticket = Ticket::latest('TicketId')->firstOrFail();
+        $attachment = TicketAttachment::latest('TicketAttachmentId')->firstOrFail();
+        TicketAssignment::create([
+            'TicketId' => $ticket->TicketId,
+            'AssignedToUserId' => $assignedTech->UserId,
+            'AssignedByUserId' => $support->UserId,
+            'AssignedAt' => now(),
+            'IsDeleted' => false,
+        ]);
+
+        $downloadUrl = route('tickets.attachments.download', ['attachmentId' => $attachment->TicketAttachmentId]);
+
+        // Support và kỹ thuật viên được gán tải thành công, kỹ thuật viên khác bị 403
+        $this->actingAs($support)->get($downloadUrl)->assertStatus(200);
+        $this->actingAs($assignedTech)->get($downloadUrl)->assertStatus(200);
+        $this->actingAs($otherTech)->get($downloadUrl)->assertStatus(403);
+
+        // Nếu ApartmentResident bị xóa mềm (IsDeleted = true) dù Status vẫn ACTIVE -> cư dân bị chặn 403
+        ApartmentResident::where('UserId', $owner->UserId)
+            ->where('ApartmentId', $apt->ApartmentId)
+            ->update(['IsDeleted' => true]);
+
+        $this->actingAs($owner)->get($downloadUrl)->assertStatus(403);
+
+        // Khôi phục liên kết nhưng khóa tài khoản -> cũng bị chặn 403
+        ApartmentResident::where('UserId', $owner->UserId)
+            ->where('ApartmentId', $apt->ApartmentId)
+            ->update(['IsDeleted' => false]);
+        $owner->update(['Status' => 'LOCKED']);
+
+        $this->actingAs($owner->fresh())->get($downloadUrl)->assertStatus(403);
     }
 }

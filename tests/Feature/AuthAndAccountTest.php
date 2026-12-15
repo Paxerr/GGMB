@@ -119,7 +119,11 @@ class AuthAndAccountTest extends TestCase
     public function test_quen_mat_khau_khong_lo_demo_otp_khi_moi_truong_production(): void
     {
         Mail::fake();
-        config(['mail.default' => 'smtp']);
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => 'smtp.mailtrap.io',
+            'mail.from.address' => 'noreply@ggmb.vn',
+        ]);
 
         User::factory()->create([
             'Email' => 'resident_otp@example.com',
@@ -152,7 +156,11 @@ class AuthAndAccountTest extends TestCase
             'identifier' => '0910000010',
         ])->assertStatus(422)->assertJsonValidationErrors(['channel']);
 
-        config(['mail.default' => 'log']);
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => '',
+            'mail.from.address' => 'noreply@ggmb.local',
+        ]);
         app()->detectEnvironment(fn (): string => 'production');
 
         try {

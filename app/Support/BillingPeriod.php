@@ -64,6 +64,26 @@ class BillingPeriod
     }
 
     /**
+     * Trả về tất cả biến thể chuỗi của kỳ (MM/YYYY và YYYY-MM) để truy vấn tương thích dữ liệu cũ.
+     *
+     * @return array<int, string>
+     */
+    public static function variants(string $period): array
+    {
+        $trimmed = trim($period);
+        $parsed = self::parse($trimmed);
+        if (! $parsed) {
+            return $trimmed !== '' ? [$trimmed] : [];
+        }
+
+        return array_values(array_unique([
+            sprintf('%02d/%04d', $parsed['month'], $parsed['year']),
+            sprintf('%04d-%02d', $parsed['year'], $parsed['month']),
+            $trimmed,
+        ]));
+    }
+
+    /**
      * Trả về ngày đầu kỳ và cuối kỳ (YYYY-MM-DD) để đối chiếu hiệu lực biểu phí.
      *
      * @return array{start: string, end: string}|null

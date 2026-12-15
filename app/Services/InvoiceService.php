@@ -13,6 +13,7 @@ use App\Models\MeterReading;
 use App\Models\Vehicle;
 use App\Support\BillingPeriod;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ class InvoiceService
 
         $period = trim((string) ($filters['period'] ?? ''));
         if ($period !== '') {
-            $query->where('BillingPeriod', $period);
+            $query->whereIn('BillingPeriod', BillingPeriod::variants($period));
         }
 
         $paginated = $query->orderByDesc('BillingPeriod')->orderBy('InvoiceId')->paginate(10)->withQueryString();
@@ -103,7 +104,7 @@ class InvoiceService
         $existingPeriodsByApt = Invoice::query()
             ->get(['ApartmentId', 'BillingPeriod'])
             ->groupBy('ApartmentId')
-            ->map(fn ($rows) => $rows->pluck('BillingPeriod')->values()->all())
+            ->map(fn ($rows) => $rows->pluck('BillingPeriod')->map(fn ($p): string => BillingPeriod::normalize((string) $p))->unique()->values()->all())
             ->toArray();
 
         $vehicleCountsByApt = Vehicle::where('IsDeleted', false)
@@ -136,7 +137,7 @@ class InvoiceService
             ->get(['ApartmentId', 'FeeTypeId', 'BillingPeriod', 'Consumption', 'CurrentReading', 'PreviousReading']);
 
         foreach ($allReadings as $mr) {
-            $key = $mr->ApartmentId.'|'.$mr->BillingPeriod;
+            $key = $mr->ApartmentId.'|'.BillingPeriod::normalize((string) $mr->BillingPeriod);
             $code = strtoupper((string) ($mr->feeType?->Code ?? ''));
             $usage = max(0, (float) ($mr->Consumption ?? ((float) $mr->CurrentReading - (float) $mr->PreviousReading)));
             if (in_array($code, ['ELECTRIC', 'ELEC'], true)) {
@@ -150,14 +151,11 @@ class InvoiceService
             ->select('BillingPeriod')
             ->distinct()
             ->pluck('BillingPeriod')
+            ->map(fn (string $p): string => BillingPeriod::normalize($p))
             ->push(now()->format('m/Y'))
             ->filter()
             ->unique()
-            ->sortByDesc(function (string $p): string {
-                $parts = explode('/', $p);
-
-                return count($parts) === 2 ? "{$parts[1]}-{$parts[0]}" : $p;
-            })
+            ->sortByDesc(fn (string $p): int => BillingPeriod::toSortKey($p))
             ->values();
 
         $unitPrices = [
@@ -276,78 +274,91 @@ class InvoiceService
      */
     public function createInvoice(InvoiceDTO $dto): Invoice
     {
-        $exists = Invoice::where('ApartmentId', $dto->apartmentId)
-            ->where('BillingPeriod', $dto->billingPeriod)
-            ->exists();
-
-        if ($exists) {
-            throw new BusinessException("Căn hộ này đã có hóa đơn cho kỳ {$dto->billingPeriod} (bao gồm hóa đơn đã hủy).");
-        }
-
         if (empty($dto->items)) {
             throw new BusinessException('Vui lòng chọn ít nhất một khoản phí để lập hóa đơn.');
         }
 
-        $createdInvoice = DB::transaction(function () use ($dto): Invoice {
-            $apartment = Apartment::findOrFail($dto->apartmentId);
-            $today = now()->toDateString();
-            $periodRange = BillingPeriod::periodDateRange($dto->billingPeriod);
-            $periodStart = $periodRange['start'] ?? $today;
-            $periodEnd = $periodRange['end'] ?? $today;
-            $serverTotal = 0.0;
-            $resolvedItems = [];
+        $normalizedPeriod = BillingPeriod::normalize($dto->billingPeriod);
+        $periodVariants = BillingPeriod::variants($normalizedPeriod);
 
-            foreach ($dto->items as $item) {
-                $feeType = FeeType::where('FeeTypeId', $item['fee_type_id'])
-                    ->where('IsActive', true)
-                    ->first();
+        try {
+            $createdInvoice = DB::transaction(function () use ($dto, $normalizedPeriod, $periodVariants): Invoice {
+                $exists = Invoice::where('ApartmentId', $dto->apartmentId)
+                    ->whereIn('BillingPeriod', $periodVariants)
+                    ->lockForUpdate()
+                    ->exists();
 
-                if (! $feeType) {
-                    throw new BusinessException("Loại phí #{$item['fee_type_id']} không tồn tại hoặc đã ngừng áp dụng.");
+                if ($exists) {
+                    throw new BusinessException("Căn hộ này đã có hóa đơn cho kỳ {$normalizedPeriod} (bao gồm hóa đơn đã hủy).");
                 }
 
-                $rate = FeeRate::where('FeeTypeId', $feeType->FeeTypeId)
-                    ->where('EffectiveFrom', '<=', $periodEnd)
-                    ->where(function ($q) use ($periodStart): void {
-                        $q->whereNull('EffectiveTo')
-                            ->orWhere('EffectiveTo', '>=', $periodStart);
-                    })
-                    ->orderByDesc('EffectiveFrom')
-                    ->orderByDesc('FeeRateId')
-                    ->first();
+                $apartment = Apartment::findOrFail($dto->apartmentId);
+                $today = now()->toDateString();
+                $periodRange = BillingPeriod::periodDateRange($normalizedPeriod);
+                $periodStart = $periodRange['start'] ?? $today;
+                $periodEnd = $periodRange['end'] ?? $today;
+                $serverTotal = 0.0;
+                $resolvedItems = [];
 
-                if (! $rate) {
-                    throw new BusinessException("Loại phí {$feeType->Name} chưa có đơn giá hiệu lực.");
+                foreach ($dto->items as $item) {
+                    $feeType = FeeType::where('FeeTypeId', $item['fee_type_id'])
+                        ->where('IsActive', true)
+                        ->first();
+
+                    if (! $feeType) {
+                        throw new BusinessException("Loại phí #{$item['fee_type_id']} không tồn tại hoặc đã ngừng áp dụng.");
+                    }
+
+                    $rate = FeeRate::where('FeeTypeId', $feeType->FeeTypeId)
+                        ->where('EffectiveFrom', '<=', $periodEnd)
+                        ->where(function ($q) use ($periodStart): void {
+                            $q->whereNull('EffectiveTo')
+                                ->orWhere('EffectiveTo', '>=', $periodStart);
+                        })
+                        ->orderByDesc('EffectiveFrom')
+                        ->orderByDesc('FeeRateId')
+                        ->first();
+
+                    if (! $rate) {
+                        throw new BusinessException("Loại phí {$feeType->Name} chưa có đơn giá hiệu lực.");
+                    }
+
+                    $qty = $this->resolveServerQuantity($apartment, $feeType, $normalizedPeriod, (float) $item['quantity']);
+                    $unitPrice = (float) $rate->UnitPrice;
+                    $amount = round($qty * $unitPrice);
+                    $serverTotal += $amount;
+
+                    $resolvedItems[] = [
+                        'FeeTypeId' => $feeType->FeeTypeId,
+                        'FeeRateId' => $rate->FeeRateId,
+                        'Quantity' => $qty,
+                        'UnitPrice' => $unitPrice,
+                        'Amount' => $amount,
+                    ];
                 }
 
-                $qty = $this->resolveServerQuantity($apartment, $feeType, $dto->billingPeriod, (float) $item['quantity']);
-                $unitPrice = (float) $rate->UnitPrice;
-                $amount = round($qty * $unitPrice);
-                $serverTotal += $amount;
+                $invoiceData = $dto->toModelArray();
+                $invoiceData['BillingPeriod'] = $normalizedPeriod;
+                $invoiceData['TotalAmount'] = $serverTotal;
 
-                $resolvedItems[] = [
-                    'FeeTypeId' => $feeType->FeeTypeId,
-                    'FeeRateId' => $rate->FeeRateId,
-                    'Quantity' => $qty,
-                    'UnitPrice' => $unitPrice,
-                    'Amount' => $amount,
-                ];
+                $invoice = Invoice::create($invoiceData);
+
+                foreach ($resolvedItems as $resolved) {
+                    InvoiceItem::create([
+                        'InvoiceId' => $invoice->InvoiceId,
+                        ...$resolved,
+                    ]);
+                }
+
+                return $invoice;
+            });
+        } catch (QueryException $e) {
+            if ((string) $e->getCode() === '23000' || str_contains($e->getMessage(), 'UQ_Invoice_Apartment_BillingPeriod')) {
+                throw new BusinessException("Căn hộ này đã có hóa đơn cho kỳ {$normalizedPeriod} (bao gồm hóa đơn đã hủy).");
             }
 
-            $invoiceData = $dto->toModelArray();
-            $invoiceData['TotalAmount'] = $serverTotal;
-
-            $invoice = Invoice::create($invoiceData);
-
-            foreach ($resolvedItems as $resolved) {
-                InvoiceItem::create([
-                    'InvoiceId' => $invoice->InvoiceId,
-                    ...$resolved,
-                ]);
-            }
-
-            return $invoice;
-        });
+            throw $e;
+        }
 
         Cache::forget('dashboard_stats');
 
@@ -447,7 +458,8 @@ class InvoiceService
         if (in_array($code, ['ELECTRIC', 'ELEC', 'WATER'], true)) {
             $reading = MeterReading::where('ApartmentId', $apartment->ApartmentId)
                 ->where('FeeTypeId', $feeType->FeeTypeId)
-                ->where('BillingPeriod', $billingPeriod)
+                ->whereIn('BillingPeriod', BillingPeriod::variants($billingPeriod))
+                ->orderByDesc('MeterReadingId')
                 ->first();
 
             if (! $reading) {
