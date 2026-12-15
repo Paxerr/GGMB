@@ -585,19 +585,27 @@
     <!-- Global AJAX Form Submission & Zero-F5 Page Content Refresh -->
     <script>
         (function() {
+            window.ggmbSyncScrollLock = function(forceOpen) {
+                const hasOpenOverlay = typeof forceOpen === 'boolean'
+                    ? forceOpen
+                    : Boolean(document.querySelector('[id$="Modal"]:not(.hidden), [id$="Drawer"]:not(.hidden)'));
+                const mainScroll = document.getElementById('adminMainScroll');
+                document.documentElement.classList.toggle('overflow-hidden', hasOpenOverlay);
+                document.body.classList.toggle('overflow-hidden', hasOpenOverlay);
+                if (mainScroll) {
+                    mainScroll.style.overflowY = hasOpenOverlay ? 'hidden' : '';
+                }
+            };
+
             window.refreshPageContent = async function() {
                 window.location.reload();
             };
 
             let liveFilterTimer = null;
-            let liveFilterController = null;
 
-            window.submitFilterFormAjax = async function(form) {
+            window.navigateWithFilterForm = function(form) {
                 if (!form) return;
-                if (liveFilterController) {
-                    liveFilterController.abort();
-                }
-                liveFilterController = new AbortController();
+                clearTimeout(liveFilterTimer);
 
                 const actionUrl = new URL(form.getAttribute('action') || window.location.href, window.location.origin);
                 actionUrl.search = '';
@@ -615,6 +623,7 @@
 
                 window.location.assign(actionUrl.toString());
             };
+            window.submitFilterFormAjax = window.navigateWithFilterForm;
 
             // Live Auto-Filter for GET filter forms (single unified handler; skip forms with data-no-global-filter="true")
             document.addEventListener('change', function(e) {
@@ -625,7 +634,8 @@
                 const method = (form.getAttribute('method') || 'GET').toUpperCase();
                 if (method !== 'GET') return;
 
-                window.submitFilterFormAjax(form);
+                clearTimeout(liveFilterTimer);
+                window.navigateWithFilterForm(form);
             });
 
             document.addEventListener('input', function(e) {
@@ -639,9 +649,18 @@
 
                 clearTimeout(liveFilterTimer);
                 liveFilterTimer = setTimeout(() => {
-                    window.submitFilterFormAjax(form);
+                    window.navigateWithFilterForm(form);
                 }, 400);
             });
+
+            document.addEventListener('submit', function(e) {
+                const form = e.target;
+                if (!form || form.tagName !== 'FORM') return;
+                const method = (form.getAttribute('method') || 'GET').toUpperCase();
+                if (method === 'GET') {
+                    clearTimeout(liveFilterTimer);
+                }
+            }, true);
 
             document.addEventListener('change', function(e) {
                 if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'file' && window.ggmbOptimizeInputFiles) {
@@ -961,11 +980,17 @@
                         return opt ? opt.textContent.replace(/▾/g, '').trim() : '';
                     };
 
+                    let customSelectSeq = window.__ggmbCustomSelectSeq || 0;
+                    customSelectSeq += 1;
+                    window.__ggmbCustomSelectSeq = customSelectSeq;
+                    const menuId = 'ggmb-custom-select-menu-' + customSelectSeq;
+
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = 'w-full h-[40px] pl-3.5 pr-3 bg-white hover:bg-[#fafafa] border border-[#e5e7eb] hover:border-[#cbd5e1] rounded-[10px] text-[13.5px] text-[#111827] font-medium flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs focus:outline-hidden focus:border-[#0e4d3c] focus:ring-2 focus:ring-[#0e4d3c]/15 text-left';
                     btn.setAttribute('aria-haspopup', 'listbox');
                     btn.setAttribute('aria-expanded', 'false');
+                    btn.setAttribute('aria-controls', menuId);
 
                     const labelSpan = document.createElement('span');
                     labelSpan.className = 'truncate flex-1';
@@ -982,17 +1007,85 @@
                     btn.appendChild(chevron);
 
                     const menu = document.createElement('div');
-                    menu.className = 'hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#e5e7eb] rounded-[12px] shadow-[0_14px_32px_-6px_rgba(0,0,0,0.12),0_4px_10px_-2px_rgba(0,0,0,0.04)] p-1.5 z-50 max-h-[260px] overflow-y-auto custom-select-menu transition-all duration-150 origin-top transform scale-95 opacity-0';
+                    menu.id = menuId;
+                    menu.className = 'hidden fixed bg-white border border-[#e5e7eb] rounded-[12px] shadow-[0_14px_32px_-6px_rgba(0,0,0,0.12),0_4px_10px_-2px_rgba(0,0,0,0.04)] p-1.5 z-[95] overflow-y-auto overscroll-contain custom-select-menu transition-opacity duration-150 opacity-0';
                     menu.setAttribute('role', 'listbox');
+                    menu.style.maxHeight = '260px';
+
+                    let activeIndex = -1;
+                    let optionEntries = [];
+
+                    function setActiveOption(idx) {
+                        if (!optionEntries.length) {
+                            activeIndex = -1;
+                            btn.removeAttribute('aria-activedescendant');
+                            return;
+                        }
+                        activeIndex = ((idx % optionEntries.length) + optionEntries.length) % optionEntries.length;
+                        optionEntries.forEach(function(entry, i) {
+                            entry.item.classList.toggle('ring-2', i === activeIndex);
+                            entry.item.classList.toggle('ring-[#0e4d3c]/25', i === activeIndex);
+                            entry.item.classList.toggle('bg-[#f4f7f5]', i === activeIndex && !entry.opt.selected);
+                        });
+                        const activeEntry = optionEntries[activeIndex];
+                        btn.setAttribute('aria-activedescendant', activeEntry.item.id);
+                        activeEntry.item.scrollIntoView({ block: 'nearest' });
+                    }
+
+                    function positionMenu() {
+                        const rect = btn.getBoundingClientRect();
+                        const vpW = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+                        const vpH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+                        const pad = 8;
+                        const gap = 6;
+
+                        if (rect.bottom < 0 || rect.top > vpH || rect.right < 0 || rect.left > vpW) {
+                            closeMenu(false);
+                            return;
+                        }
+
+                        const maxWidth = Math.max(120, vpW - pad * 2);
+                        const width = Math.min(Math.max(rect.width, 160), maxWidth);
+                        let left = Math.max(pad, Math.min(rect.left, vpW - width - pad));
+
+                        const spaceBelow = Math.max(0, vpH - rect.bottom - gap - pad);
+                        const spaceAbove = Math.max(0, rect.top - gap - pad);
+                        const openUpward = spaceBelow < 180 && spaceAbove > spaceBelow;
+                        const availableHeight = openUpward ? spaceAbove : spaceBelow;
+                        const maxHeight = Math.min(280, Math.max(64, availableHeight));
+
+                        menu.style.left = left + 'px';
+                        menu.style.width = width + 'px';
+                        menu.style.maxHeight = maxHeight + 'px';
+                        if (openUpward) {
+                            menu.style.top = 'auto';
+                            menu.style.bottom = (vpH - rect.top + gap) + 'px';
+                        } else {
+                            menu.style.bottom = 'auto';
+                            menu.style.top = (rect.bottom + gap) + 'px';
+                        }
+                    }
+
+                    function selectEntry(entry) {
+                        select.value = entry.opt.value;
+                        labelSpan.textContent = entry.text;
+                        closeMenu(true);
+                        renderOptions();
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
 
                     function renderOptions() {
                         menu.innerHTML = '';
-                        Array.from(select.options).forEach(function(opt) {
+                        optionEntries = [];
+                        Array.from(select.options).forEach(function(opt, idx) {
                             if (opt.disabled) return;
                             const optText = opt.textContent.replace(/▾/g, '').trim();
                             const isSelected = opt.selected;
 
                             const item = document.createElement('div');
+                            item.id = menuId + '-opt-' + idx;
+                            item.setAttribute('role', 'option');
+                            item.setAttribute('aria-selected', isSelected ? 'true' : 'false');
                             item.className = 'px-3 py-2 rounded-[8px] text-[13.5px] cursor-pointer transition-colors flex items-center justify-between ' +
                                 (isSelected ? 'bg-[#e4efe9] text-[#0e4d3c] font-semibold' : 'text-[#374151] hover:text-[#0e4d3c] hover:bg-[#f4f7f5] font-medium');
 
@@ -1011,13 +1104,12 @@
                                 item.appendChild(check);
                             }
 
+                            const entry = { opt: opt, item: item, text: optText };
+                            optionEntries.push(entry);
+
                             item.addEventListener('click', function(e) {
                                 e.stopPropagation();
-                                select.value = opt.value;
-                                labelSpan.textContent = optText;
-                                closeMenu();
-                                renderOptions();
-                                select.dispatchEvent(new Event('change', { bubbles: true }));
+                                selectEntry(entry);
                             });
 
                             menu.appendChild(item);
@@ -1028,54 +1120,89 @@
 
                     function openMenu() {
                         document.querySelectorAll('.custom-select-menu').forEach(function(m) {
-                            if (m !== menu) {
-                                m.classList.add('hidden', 'scale-95', 'opacity-0');
-                                m.classList.remove('scale-100', 'opacity-100');
-                                const p = m.parentElement;
-                                if (p) {
-                                    const c = p.querySelector('svg');
-                                    if (c) c.classList.remove('rotate-180');
-                                }
+                            if (m !== menu && typeof m.__ggmbClose === 'function') {
+                                m.__ggmbClose(false);
                             }
                         });
 
+                        if (menu.parentElement !== document.body) {
+                            document.body.appendChild(menu);
+                        }
                         menu.classList.remove('hidden');
+                        positionMenu();
                         requestAnimationFrame(() => {
-                            menu.classList.remove('scale-95', 'opacity-0');
-                            menu.classList.add('scale-100', 'opacity-100');
+                            menu.classList.remove('opacity-0');
+                            menu.classList.add('opacity-100');
                         });
                         chevron.classList.add('rotate-180');
                         btn.setAttribute('aria-expanded', 'true');
 
-                        const rect = btn.getBoundingClientRect();
-                        const spaceBelow = window.innerHeight - rect.bottom;
-                        if (spaceBelow < 260 && rect.top > 260) {
-                            menu.classList.remove('top-full', 'mt-1.5', 'origin-top');
-                            menu.classList.add('bottom-full', 'mb-1.5', 'origin-bottom');
-                        } else {
-                            menu.classList.remove('bottom-full', 'mb-1.5', 'origin-bottom');
-                            menu.classList.add('top-full', 'mt-1.5', 'origin-top');
+                        const selectedIdx = optionEntries.findIndex(function(entry) { return entry.opt.selected; });
+                        if (selectedIdx >= 0) {
+                            setActiveOption(selectedIdx);
                         }
                     }
 
-                    function closeMenu() {
-                        menu.classList.remove('scale-100', 'opacity-100');
-                        menu.classList.add('scale-95', 'opacity-0');
+                    function closeMenu(restoreFocus) {
+                        menu.classList.remove('opacity-100');
+                        menu.classList.add('opacity-0');
                         chevron.classList.remove('rotate-180');
                         btn.setAttribute('aria-expanded', 'false');
-                        setTimeout(() => {
-                            if (btn.getAttribute('aria-expanded') === 'false') {
-                                menu.classList.add('hidden');
-                            }
-                        }, 150);
+                        btn.removeAttribute('aria-activedescendant');
+                        menu.classList.add('hidden');
+                        if (menu.parentElement === document.body) {
+                            wrapper.appendChild(menu);
+                        }
+                        if (restoreFocus) {
+                            btn.focus();
+                        }
                     }
+
+                    menu.__ggmbClose = closeMenu;
+                    menu.__ggmbReposition = function(e) {
+                        if (menu.classList.contains('hidden')) return;
+                        if (e && e.target === menu) return;
+                        positionMenu();
+                    };
 
                     btn.addEventListener('click', function(e) {
                         e.stopPropagation();
                         if (menu.classList.contains('hidden')) {
                             openMenu();
                         } else {
-                            closeMenu();
+                            closeMenu(false);
+                        }
+                    });
+
+                    btn.addEventListener('keydown', function(e) {
+                        const isOpen = !menu.classList.contains('hidden');
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            if (!isOpen) {
+                                openMenu();
+                            } else {
+                                setActiveOption(activeIndex + 1);
+                            }
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            if (!isOpen) {
+                                openMenu();
+                            } else {
+                                setActiveOption(activeIndex - 1);
+                            }
+                        } else if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            if (!isOpen) {
+                                openMenu();
+                            } else if (activeIndex >= 0 && optionEntries[activeIndex]) {
+                                selectEntry(optionEntries[activeIndex]);
+                            }
+                        } else if (e.key === 'Escape' && isOpen) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            closeMenu(true);
+                        } else if (e.key === 'Tab' && isOpen) {
+                            closeMenu(false);
                         }
                     });
 
@@ -1129,31 +1256,44 @@
                 });
             }
 
-            document.addEventListener('click', function(e) {
-                if (!e.target.closest('.custom-select-wrapper')) {
+            if (!window.__ggmbCustomSelectGlobalBound) {
+                window.__ggmbCustomSelectGlobalBound = true;
+                const closeAllCustomSelects = function(restoreFocus) {
                     document.querySelectorAll('.custom-select-menu').forEach(function(m) {
-                        m.classList.add('hidden');
-                        const p = m.parentElement;
-                        if (p) {
-                            const c = p.querySelector('svg');
-                            if (c) c.classList.remove('rotate-180');
+                        if (typeof m.__ggmbClose === 'function') {
+                            m.__ggmbClose(restoreFocus);
+                        } else {
+                            m.classList.add('hidden');
                         }
                     });
-                }
-            });
+                };
+                const repositionOpenCustomSelects = function(e) {
+                    document.querySelectorAll('.custom-select-menu:not(.hidden)').forEach(function(m) {
+                        if (typeof m.__ggmbReposition === 'function') {
+                            m.__ggmbReposition(e);
+                        }
+                    });
+                };
 
-            document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape') {
-                    document.querySelectorAll('.custom-select-menu').forEach(function(m) {
-                        m.classList.add('hidden');
-                        const p = m.parentElement;
-                        if (p) {
-                            const c = p.querySelector('svg');
-                            if (c) c.classList.remove('rotate-180');
-                        }
-                    });
+                document.addEventListener('click', function(e) {
+                    if (!e.target.closest('.custom-select-wrapper') && !e.target.closest('.custom-select-menu')) {
+                        closeAllCustomSelects(false);
+                    }
+                });
+
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape') {
+                        closeAllCustomSelects(false);
+                    }
+                });
+
+                window.addEventListener('resize', repositionOpenCustomSelects);
+                window.addEventListener('scroll', repositionOpenCustomSelects, true);
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('resize', repositionOpenCustomSelects);
+                    window.visualViewport.addEventListener('scroll', repositionOpenCustomSelects);
                 }
-            });
+            }
 
             document.addEventListener('DOMContentLoaded', initCustomDropdowns);
             window.initCustomDropdowns = initCustomDropdowns;

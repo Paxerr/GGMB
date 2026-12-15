@@ -320,6 +320,14 @@
             updateProgress();
         });
 
+        function scheduleAutoSaveMeterInput(input) {
+            if (!input) return;
+            clearTimeout(input._autoSaveTimer);
+            input._autoSaveTimer = setTimeout(() => {
+                autoSaveMeterInput(input);
+            }, 350);
+        }
+
         async function autoSaveMeterInput(input) {
             const raw = input.value.trim();
             if (raw === '') return;
@@ -329,12 +337,20 @@
             if (isNaN(val) || val < prev) return;
             if (input.dataset.lastSaved !== undefined && parseFloat(input.dataset.lastSaved) === val) return;
 
+            if (input._saving) {
+                input._queued = true;
+                return;
+            }
+            input._saving = true;
+            input._queued = false;
+
             const card = input.closest('.meter-card');
             const kind = input.dataset.kind;
             const usageEl = card ? card.querySelector(`.meter-usage[data-kind="${kind}"]`) : null;
             const unit = kind === 'water' ? 'm³' : 'kWh';
 
             if (usageEl) {
+                usageEl.className = 'meter-usage font-mono font-bold text-[#0E4D3C]';
                 usageEl.textContent = `${(val - prev).toFixed(1)} ${unit} · Đang lưu...`;
             }
 
@@ -344,6 +360,7 @@
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
                     },
                     body: JSON.stringify({
@@ -362,12 +379,14 @@
                     throw new Error(data.message || 'Không thể lưu chỉ số.');
                 }
 
+                input.dataset.lastSaved = String(val);
                 if (parseFloat(input.value.trim()) !== val) {
+                    input._queued = true;
                     return;
                 }
 
-                input.dataset.lastSaved = String(val);
                 if (usageEl) {
+                    usageEl.className = 'meter-usage font-mono font-bold text-[#0E4D3C]';
                     usageEl.textContent = `${(val - prev).toFixed(1)} ${unit} · ✓ Đã lưu`;
                 }
             } catch (err) {
@@ -376,12 +395,25 @@
                     usageEl.className = 'meter-usage font-mono font-bold text-rose-600';
                 }
                 if (window.showToast) window.showToast(err.message || 'Có lỗi xảy ra khi tự động lưu.', 'error');
+            } finally {
+                input._saving = false;
+                if (input._queued) {
+                    input._queued = false;
+                    autoSaveMeterInput(input);
+                }
             }
         }
+
+        document.addEventListener('input', function (e) {
+            const input = e.target.closest('.meter-input');
+            if (!input) return;
+            scheduleAutoSaveMeterInput(input);
+        });
 
         document.addEventListener('change', function (e) {
             const input = e.target.closest('.meter-input');
             if (!input) return;
+            clearTimeout(input._autoSaveTimer);
             autoSaveMeterInput(input);
         });
 

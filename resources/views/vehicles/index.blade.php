@@ -138,9 +138,9 @@
         @endphp
         @forelse ($vehicles as $veh)
             @php
-                $aptNumber = $veh->apartment?->ApartmentNumber ?? ('010' . $veh->ApartmentId);
-                $building = $veh->apartment?->floor?->building?->BuildingName ?? 'Tòa A';
-                $floorNum = $veh->apartment?->floor?->FloorNumber ?? '1';
+                $aptNumber = $veh->apartment?->ApartmentNumber ?? '—';
+                $building = $veh->apartment?->floor?->building?->BuildingName ?? '—';
+                $floorNum = $veh->apartment?->floor?->FloorNumber ?? '—';
                 $isCar = ($veh->VehicleType === 'CAR');
                 $isElec = ($veh->VehicleType === 'ELECTRIC_BIKE');
                 $isBike = ($veh->VehicleType === 'BICYCLE');
@@ -161,7 +161,7 @@
                     'apartmentNumber' => $aptNumber,
                     'buildingName' => $building,
                     'floorNumber' => $floorNum,
-                    'createdAt' => !empty($veh->CreatedAt) ? \Carbon\Carbon::parse($veh->CreatedAt)->format('d/m/Y') : '01/01/2026',
+                    'createdAt' => !empty($veh->CreatedAt) ? \Carbon\Carbon::parse($veh->CreatedAt)->format('d/m/Y') : '—',
                 ];
                 $vehiclesMap[$veh->VehicleId] = $jsData;
             @endphp
@@ -295,7 +295,12 @@
     window.vehicleTypesCatalog = @json($vehicleTypes ?? ['MOTORBIKE' => 'Xe máy', 'CAR' => 'Ô tô']);
 
     window.lockBodyScroll = function(lock) {
+        if (typeof window.ggmbSyncScrollLock === 'function') {
+            window.ggmbSyncScrollLock();
+            return;
+        }
         if (lock) {
+            document.documentElement.classList.add('overflow-hidden');
             document.body.style.overflow = 'hidden';
         } else {
             const anyModalOpen = ['createVehicleModal', 'editVehicleModal', 'vehicleDetailModal', 'cancelVehicleModal', 'apartmentPickerModal']
@@ -304,6 +309,7 @@
                     return el && !el.classList.contains('hidden');
                 });
             if (!anyModalOpen) {
+                document.documentElement.classList.remove('overflow-hidden');
                 document.body.style.overflow = '';
             }
         }
@@ -470,30 +476,50 @@
 
         function positionMenu(menu, trigger) {
             const rect = trigger.getBoundingClientRect();
-            const spaceBelow = window.innerHeight - rect.bottom - 12;
-            const spaceAbove = rect.top - 12;
-            const openUpward = spaceBelow < 180 && spaceAbove > spaceBelow;
-            const maxH = Math.max(120, Math.min(260, openUpward ? spaceAbove : spaceBelow));
+            const vpW = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+            const vpH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            const pad = 8;
+            const gap = 4;
 
-            menu.style.left = `${rect.left}px`;
-            menu.style.width = `${rect.width}px`;
+            if (rect.bottom < 0 || rect.top > vpH || rect.right < 0 || rect.left > vpW) {
+                window.closeAllVehicleTypeDropdowns?.();
+                return;
+            }
+
+            const maxWidth = Math.max(120, vpW - pad * 2);
+            const width = Math.min(rect.width, maxWidth);
+            const left = Math.max(pad, Math.min(rect.left, vpW - width - pad));
+
+            const spaceBelow = Math.max(0, vpH - rect.bottom - gap - pad);
+            const spaceAbove = Math.max(0, rect.top - gap - pad);
+            const openUpward = spaceBelow < 160 && spaceAbove > spaceBelow;
+            const available = openUpward ? spaceAbove : spaceBelow;
+            const maxH = Math.min(280, Math.max(64, available));
+
+            menu.style.left = `${left}px`;
+            menu.style.width = `${width}px`;
             menu.style.maxHeight = `${maxH}px`;
 
             if (openUpward) {
                 menu.style.top = 'auto';
-                menu.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+                menu.style.bottom = `${vpH - rect.top + gap}px`;
             } else {
                 menu.style.bottom = 'auto';
-                menu.style.top = `${rect.bottom + 4}px`;
+                menu.style.top = `${rect.bottom + gap}px`;
             }
         }
 
         function syncHighlight(menu) {
             const items = menu.querySelectorAll('[role="option"]');
+            const trigger = activeInstance ? document.getElementById(activeInstance.triggerId) : null;
             items.forEach((el, idx) => {
+                if (!el.id) {
+                    el.id = `vehicle-type-opt-${idx}`;
+                }
                 if (idx === highlightedIndex) {
                     el.classList.add('ring-1', 'ring-inset', 'ring-[#0E4D3C]', 'bg-[#F2F6F4]');
                     el.scrollIntoView({ block: 'nearest' });
+                    if (trigger) trigger.setAttribute('aria-activedescendant', el.id);
                 } else {
                     el.classList.remove('ring-1', 'ring-inset', 'ring-[#0E4D3C]');
                     if (el.getAttribute('aria-selected') !== 'true') {
@@ -501,6 +527,9 @@
                     }
                 }
             });
+            if (highlightedIndex < 0 && trigger) {
+                trigger.removeAttribute('aria-activedescendant');
+            }
         }
 
         window.closeAllVehicleTypeDropdowns = function() {
@@ -508,7 +537,10 @@
             if (menu) menu.classList.add('hidden');
             if (activeInstance) {
                 const tr = document.getElementById(activeInstance.triggerId);
-                if (tr) tr.setAttribute('aria-expanded', 'false');
+                if (tr) {
+                    tr.setAttribute('aria-expanded', 'false');
+                    tr.removeAttribute('aria-activedescendant');
+                }
             }
             activeInstance = null;
         };
@@ -542,6 +574,7 @@
         function registerDropdown(triggerId, hiddenId, textId) {
             const trigger = document.getElementById(triggerId);
             if (!trigger) return;
+            trigger.setAttribute('aria-controls', 'vehicleTypeDropdownMenu');
             const inst = { triggerId, hiddenId, textId };
             instances[hiddenId] = inst;
 
@@ -582,6 +615,8 @@
                     e.stopPropagation();
                     window.closeAllVehicleTypeDropdowns();
                     trigger.focus();
+                } else if (e.key === 'Tab' && isOpen) {
+                    window.closeAllVehicleTypeDropdowns();
                 }
             });
         }
@@ -610,7 +645,7 @@
             }
         });
 
-        window.addEventListener('resize', () => {
+        const repositionActiveVehicleMenu = () => {
             if (activeInstance) {
                 const menu = document.getElementById('vehicleTypeDropdownMenu');
                 const trigger = document.getElementById(activeInstance.triggerId);
@@ -618,7 +653,13 @@
                     positionMenu(menu, trigger);
                 }
             }
-        });
+        };
+
+        window.addEventListener('resize', repositionActiveVehicleMenu);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', repositionActiveVehicleMenu);
+            window.visualViewport.addEventListener('scroll', repositionActiveVehicleMenu);
+        }
 
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
