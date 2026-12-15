@@ -129,7 +129,7 @@
                 XE THUỘC CĂN HỘ · Vehicle
             </div>
             @php
-                $drawerVehicleTypes = \App\Models\FeeType::parkingTypes();
+                $drawerVehicleTypes = \App\Models\FeeType::vehicleTypeLabels();
             @endphp
             <div id="drawer-vehicles-list" class="border border-[#E5E7EB] rounded-[8px] overflow-hidden bg-white">
                 @if (isset($selectedApartment) && $selectedApartment->vehicles->isNotEmpty())
@@ -231,7 +231,7 @@
         <div data-name="Ghi chú nghiệp vụ - Nợ phí">
             @php
                 $drawerUnpaid = isset($selectedApartment)
-                    ? $selectedApartment->invoices->whereIn('Status', ['UNPAID', 'OVERDUE'])
+                    ? $selectedApartment->invoices->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING'])
                     : collect([]);
             @endphp
             <div

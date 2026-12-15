@@ -7,6 +7,7 @@ use App\Models\ApartmentResident;
 use App\Models\Building;
 use App\Models\Floor;
 use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -143,5 +144,50 @@ class ResidentTest extends TestCase
             'apartment_id' => (string) $apt1->ApartmentId,
         ])->assertStatus(422)->assertJsonValidationErrors(['Password']);
     }
-}
 
+    public function test_cu_dan_locked_roi_can_khong_bi_tu_mo_khoa_va_dong_bo_xoa_phuong_tien_khi_can_trong(): void
+    {
+        $manager = User::factory()->create(['Role' => 'MANAGER', 'Status' => 'ACTIVE', 'IsDeleted' => false]);
+        [$apt1, $apt2] = $this->seedTwoApartments();
+        $resident = User::factory()->create(['Role' => 'RESIDENT', 'Status' => 'LOCKED', 'IsDeleted' => false]);
+
+        ApartmentResident::create([
+            'UserId' => $resident->UserId,
+            'ApartmentId' => $apt1->ApartmentId,
+            'StartDate' => now()->toDateString(),
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+        $res2 = ApartmentResident::create([
+            'UserId' => $resident->UserId,
+            'ApartmentId' => $apt2->ApartmentId,
+            'StartDate' => now()->toDateString(),
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+        ]);
+
+        $apt1->update(['Status' => 'OCCUPIED']);
+        $apt2->update(['Status' => 'OCCUPIED']);
+
+        $veh1 = Vehicle::create(['ApartmentId' => $apt1->ApartmentId, 'LicensePlate' => '29A1-11111', 'VehicleType' => 'MOTORBIKE', 'IsDeleted' => false]);
+        $veh2 = Vehicle::create(['ApartmentId' => $apt2->ApartmentId, 'LicensePlate' => '29A1-22222', 'VehicleType' => 'MOTORBIKE', 'IsDeleted' => false]);
+
+        // Rời căn 1 qua ResidentService -> tài khoản LOCKED vẫn phải giữ nguyên LOCKED, xe căn 1 bị soft-delete
+        $this->actingAs($manager)->patchJson("/residents/{$resident->UserId}/status", [
+            'Status' => 'INACTIVE',
+            'leave_apartment_ids' => [$apt1->ApartmentId],
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertSame('LOCKED', $resident->fresh()->Status);
+        $this->assertSame('VACANT', $apt1->fresh()->Status);
+        $this->assertTrue((bool) $veh1->fresh()->IsDeleted);
+
+        // Gỡ cư dân khỏi căn 2 từ ApartmentService -> căn 2 VACANT, xe căn 2 cũng bị soft-delete đồng bộ, tài khoản vẫn LOCKED
+        $this->actingAs($manager)->deleteJson("/apartments/{$apt2->ApartmentId}/residents/{$res2->ApartmentResidentId}")
+            ->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertSame('VACANT', $apt2->fresh()->Status);
+        $this->assertTrue((bool) $veh2->fresh()->IsDeleted);
+        $this->assertSame('LOCKED', $resident->fresh()->Status);
+    }
+}

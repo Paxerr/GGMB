@@ -221,6 +221,11 @@
             @endif
 
             <!-- Action Bar -->
+            @if (!empty($missingUtilityConfig))
+                <div class="mb-3 px-4 py-3 rounded-[10px] bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-medium">
+                    Hệ thống chưa cấu hình đầy đủ loại phí Điện (ELECTRIC) và Nước (WATER) đang hoạt động. Vui lòng liên hệ Quản lý trước khi ghi chỉ số.
+                </div>
+            @endif
             <div class="pt-4 border-t border-[#E5E7EB] flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div class="text-[12.5px] text-[#6B7280]">
                     Chỉ số mới phải lớn hơn hoặc bằng chỉ số kỳ trước. Có thể lưu từng phần hoặc lưu toàn bộ.
@@ -229,7 +234,8 @@
                     <button
                         type="submit"
                         id="saveTechUtilityBtn"
-                        class="h-[42px] px-6 rounded-[10px] bg-[#0E4D3C] hover:bg-[#0A3D2F] text-white text-[13.5px] font-semibold shadow-xs transition-all cursor-pointer inline-flex items-center gap-2"
+                        @if (!empty($missingUtilityConfig)) disabled @endif
+                        class="h-[42px] px-6 rounded-[10px] bg-[#0E4D3C] hover:bg-[#0A3D2F] disabled:opacity-50 disabled:cursor-not-allowed text-white text-[13.5px] font-semibold shadow-xs transition-all cursor-pointer inline-flex items-center gap-2"
                     >
                         <span>Lưu chỉ số điện nước</span>
                     </button>

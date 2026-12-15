@@ -38,19 +38,23 @@
                     <label class="block text-[12.5px] font-semibold text-[#374151] mb-1.5">
                         Tiêu đề yêu cầu <span class="text-rose-500">*</span>
                     </label>
-                    <input type="text" name="title" value="Đèn trong căn hộ bị hỏng" required class="w-full h-[42px] px-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] focus:outline-none transition-colors shadow-2xs">
+                    <input type="text" name="title" value="{{ old('title') }}" placeholder="Ví dụ: Đèn trong căn hộ bị hỏng" required class="w-full h-[42px] px-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none transition-colors shadow-2xs">
+                    @error('Subject')
+                        <p class="mt-1 text-[12px] text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div>
                     <label class="block text-[12.5px] font-semibold text-[#374151] mb-1.5">
                         Nhóm nghiệp vụ <span class="text-rose-500">*</span>
                     </label>
                     <select name="category" class="w-full h-[42px] px-3 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] focus:outline-none transition-colors shadow-2xs cursor-pointer">
-                        <option value="TECHNICAL" selected>Kỹ thuật & Sửa chữa</option>
-                        <option value="ACCOUNT">Tài khoản & Hồ sơ</option>
-                        <option value="VEHICLE">Phương tiện & Thẻ xe</option>
-                        <option value="BILLING">Hóa đơn & Biểu phí</option>
-                        <option value="COMPLAINT">Phản ánh dịch vụ</option>
-                        <option value="OTHER">Vấn đề khác</option>
+                        @php $oldCat = old('category', 'TECHNICAL'); @endphp
+                        <option value="TECHNICAL" {{ $oldCat === 'TECHNICAL' ? 'selected' : '' }}>Kỹ thuật & Sửa chữa</option>
+                        <option value="ACCOUNT" {{ $oldCat === 'ACCOUNT' ? 'selected' : '' }}>Tài khoản & Hồ sơ</option>
+                        <option value="VEHICLE" {{ $oldCat === 'VEHICLE' ? 'selected' : '' }}>Phương tiện & Thẻ xe</option>
+                        <option value="BILLING" {{ $oldCat === 'BILLING' ? 'selected' : '' }}>Hóa đơn & Biểu phí</option>
+                        <option value="COMPLAINT" {{ $oldCat === 'COMPLAINT' ? 'selected' : '' }}>Phản ánh dịch vụ</option>
+                        <option value="OTHER" {{ $oldCat === 'OTHER' ? 'selected' : '' }}>Vấn đề khác</option>
                     </select>
                 </div>
             </div>
@@ -60,12 +64,29 @@
                 <label class="block text-[12.5px] font-semibold text-[#374151] mb-1.5">
                     Căn hộ phát sinh sự cố <span class="text-rose-500">*</span>
                 </label>
-                <div class="relative">
-                    <input type="text" value="{{ isset($apartment) && $apartment ? "Căn {$apartment->ApartmentNumber} · {$apartment->floor?->building?->BuildingName}" : 'Chưa gán căn hộ' }}" readonly class="w-full h-[42px] px-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px] text-[13px] text-[#6B7280] select-none cursor-not-allowed font-medium">
-                    <div class="absolute right-3.5 top-2.5 text-[#0E4D3C] text-[12px] font-semibold flex items-center gap-1">
-                        <span>{{ isset($apartment) && $apartment ? '✓ Đã xác thực' : '—' }}</span>
+                @if (isset($apartments) && $apartments->count() > 1)
+                    <select name="ApartmentId" required class="w-full h-[42px] px-3 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] focus:outline-none transition-colors shadow-2xs cursor-pointer">
+                        <option value="">-- Chọn căn hộ phát sinh sự cố --</option>
+                        @foreach ($apartments as $aptItem)
+                            <option value="{{ $aptItem->ApartmentId }}" {{ (string) old('ApartmentId', $apartmentId ?? '') === (string) $aptItem->ApartmentId ? 'selected' : '' }}>
+                                Căn {{ $aptItem->ApartmentNumber }} · {{ $aptItem->floor?->building?->BuildingName ?? 'Tòa nhà' }}
+                            </option>
+                        @endforeach
+                    </select>
+                @else
+                    <div class="relative">
+                        @if (isset($apartment) && $apartment)
+                            <input type="hidden" name="ApartmentId" value="{{ $apartment->ApartmentId }}">
+                        @endif
+                        <input type="text" value="{{ isset($apartment) && $apartment ? "Căn {$apartment->ApartmentNumber} · {$apartment->floor?->building?->BuildingName}" : 'Chưa gán căn hộ' }}" readonly class="w-full h-[42px] px-3.5 bg-[#F8FAF8] border border-[#E5E7EB] rounded-[10px] text-[13px] text-[#6B7280] select-none cursor-not-allowed font-medium">
+                        <div class="absolute right-3.5 top-2.5 text-[#0E4D3C] text-[12px] font-semibold flex items-center gap-1">
+                            <span>{{ isset($apartment) && $apartment ? '✓ Đã xác thực' : '—' }}</span>
+                        </div>
                     </div>
-                </div>
+                @endif
+                @error('ApartmentId')
+                    <p class="mt-1 text-[12px] text-rose-600">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Row 3: Mô tả sự cố -->
@@ -73,7 +94,10 @@
                 <label class="block text-[12.5px] font-semibold text-[#374151] mb-1.5">
                     Mô tả chi tiết sự cố <span class="text-rose-500">*</span>
                 </label>
-                <textarea name="description" rows="4" placeholder="Nhập vị trí và hiện tượng cần kiểm tra (ví dụ: đèn chùm phòng khách nhấp nháy, vòi sen rò rỉ nước...)" class="w-full p-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none transition-colors shadow-2xs"></textarea>
+                <textarea name="description" rows="4" required placeholder="Nhập vị trí và hiện tượng cần kiểm tra (ví dụ: đèn chùm phòng khách nhấp nháy, vòi sen rò rỉ nước...)" class="w-full p-3.5 bg-white border border-[#E5E7EB] focus:border-[#0E4D3C] rounded-[10px] text-[13.5px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none transition-colors shadow-2xs">{{ old('description') }}</textarea>
+                @error('Description')
+                    <p class="mt-1 text-[12px] text-rose-600">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Row 4: Ảnh / video minh chứng -->

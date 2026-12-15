@@ -88,10 +88,17 @@
                 <div class="w-[190px] min-w-[150px] font-semibold text-[#111827] pr-2 truncate">{{ $rate->name }}</div>
                 <div class="w-[130px] min-w-[100px] text-[#4B5563]">{{ $rate->unit }}</div>
                 <div class="w-[130px] min-w-[100px]">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]"></span>
-                        Áp dụng
-                    </span>
+                    @if ($rate->status === 'ACTIVE')
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E4EFE9] text-[#0E4D3C]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#0E4D3C]"></span>
+                            {{ $rate->status_label }}
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-[#6B7280]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#9CA3AF]"></span>
+                            {{ $rate->status_label }}
+                        </span>
+                    @endif
                 </div>
                 <div class="w-[150px] min-w-[120px] font-bold text-[#111827] font-mono">{{ number_format($rate->price, 0, ',', '.') }} đ</div>
                 <div class="w-[140px] min-w-[110px] font-mono text-[13px] text-[#6B7280]">{{ $rate->effective_from }}</div>

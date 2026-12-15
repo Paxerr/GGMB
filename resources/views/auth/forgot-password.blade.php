@@ -92,7 +92,7 @@
                         Quên mật khẩu?
                     </h1>
                     <p class="text-[14px] sm:text-[15px] text-white/90 font-normal max-w-[500px] leading-relaxed drop-shadow-xs">
-                        Chọn nhận mã xác thực 6 chữ số qua <strong class="font-semibold text-white">Email</strong> hoặc <strong class="font-semibold text-white">Số điện thoại</strong> đã liên kết với tài khoản cư dân hoặc nhân sự GGMB của bạn.
+                        Nhập địa chỉ <strong class="font-semibold text-white">Email</strong> đã liên kết với tài khoản cư dân hoặc nhân sự GGMB để nhận mã xác thực 6 chữ số.
                     </p>
                     <div class="w-16 h-1 bg-white/80 rounded-full mt-4 shadow-sm"></div>
                 </div>
@@ -137,29 +137,7 @@
 
                     <form action="{{ route('password.send') }}" method="POST" class="space-y-5 relative z-10" id="forgotPasswordForm">
                         @csrf
-                        <input type="hidden" name="channel" id="channelInput" value="{{ old('channel', 'email') }}">
-
-                        <!-- Segmented Channel Selector: Email vs Số điện thoại -->
-                        <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#F3F4F6] rounded-[12px] border border-[#E5E7EB]">
-                            <button
-                                type="button"
-                                onclick="switchChannel('email')"
-                                id="tab-email"
-                                class="py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                                <span>Email liên kết</span>
-                            </button>
-                            <button
-                                type="button"
-                                onclick="switchChannel('phone')"
-                                id="tab-phone"
-                                class="py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                                <span>Số điện thoại</span>
-                            </button>
-                        </div>
+                        <input type="hidden" name="channel" id="channelInput" value="email">
 
                         <!-- Input Field -->
                         <div class="space-y-1.5">
@@ -200,35 +178,16 @@
     </main>
 
     <script>
-        function switchChannel(channel) {
-            const channelInput = document.getElementById('channelInput');
-            const tabEmail = document.getElementById('tab-email');
-            const tabPhone = document.getElementById('tab-phone');
+        document.addEventListener('DOMContentLoaded', function() {
             const identifierInput = document.getElementById('identifier');
             const identifierLabel = document.getElementById('identifierLabel');
-
-            channelInput.value = channel;
-
-            const activeCls = 'py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-white text-[#2563EB] shadow-xs';
-            const inactiveCls = 'py-2 px-3 rounded-[9px] text-[13px] font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer text-[#6B7280] hover:text-[#111827]';
-
-            if (channel === 'phone') {
-                tabPhone.className = activeCls;
-                tabEmail.className = inactiveCls;
-                identifierInput.type = 'tel';
-                identifierInput.placeholder = '0910000010';
-                identifierLabel.innerHTML = '<span>Số điện thoại liên kết</span>';
-            } else {
-                tabEmail.className = activeCls;
-                tabPhone.className = inactiveCls;
+            if (identifierInput) {
                 identifierInput.type = 'email';
                 identifierInput.placeholder = 'nguyenan123@gmail.com';
+            }
+            if (identifierLabel) {
                 identifierLabel.innerHTML = '<span>Địa chỉ Email liên kết</span>';
             }
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            switchChannel(@json(old('channel', 'email')));
         });
     </script>
 </body>

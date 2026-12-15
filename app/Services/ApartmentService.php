@@ -192,6 +192,13 @@ class ApartmentService
     {
         if ($confirmEvict && $newStatus !== 'OCCUPIED') {
             DB::transaction(function () use ($apartment, $newStatus): void {
+                $affectedUserIds = $apartment->residents()
+                    ->where('Status', 'ACTIVE')
+                    ->where('IsDeleted', false)
+                    ->pluck('UserId')
+                    ->unique()
+                    ->values();
+
                 $apartment->residents()
                     ->where('Status', 'ACTIVE')
                     ->where('IsDeleted', false)
@@ -204,6 +211,10 @@ class ApartmentService
                     ->where('IsDeleted', false)
                     ->get()
                     ->each(fn (Vehicle $vehicle) => $vehicle->delete());
+
+                foreach ($affectedUserIds as $uid) {
+                    $this->syncResidentAccountStatusAfterLeaving((int) $uid);
+                }
 
                 $this->ensureCanLeaveOccupiedStatus($apartment, $newStatus);
                 $apartment->update(['Status' => $newStatus]);
@@ -232,11 +243,15 @@ class ApartmentService
         $residentName = $resident->user?->FullName ?? "Cư dân #{$resident->UserId}";
 
         DB::transaction(function () use ($apartment, $resident): void {
+            $residentUserId = (int) $resident->UserId;
+
             $resident->update([
                 'Status' => 'INACTIVE',
                 'EndDate' => now()->toDateString(),
             ]);
             $resident->delete();
+
+            $this->syncResidentAccountStatusAfterLeaving($residentUserId);
 
             if ($apartment->Status === 'OCCUPIED') {
                 $hasRemainingActiveResidents = $apartment->residents()
@@ -246,6 +261,10 @@ class ApartmentService
 
                 if (! $hasRemainingActiveResidents) {
                     $apartment->update(['Status' => 'VACANT']);
+                    $apartment->vehicles()
+                        ->where('IsDeleted', false)
+                        ->get()
+                        ->each(fn (Vehicle $vehicle) => $vehicle->delete());
                 }
             }
         });
@@ -253,6 +272,26 @@ class ApartmentService
         Cache::forget('dashboard_stats');
 
         return $residentName;
+    }
+
+    /**
+     * Đồng bộ trạng thái INACTIVE cho cư dân nếu không còn căn hộ ACTIVE nào (giữ nguyên LOCKED).
+     */
+    private function syncResidentAccountStatusAfterLeaving(int $userId): void
+    {
+        $user = User::where('UserId', $userId)->where('IsDeleted', false)->first();
+        if (! $user || $user->Status === 'LOCKED') {
+            return;
+        }
+
+        $hasOtherActive = ApartmentResident::where('UserId', $userId)
+            ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
+            ->exists();
+
+        if (! $hasOtherActive) {
+            $user->update(['Status' => 'INACTIVE']);
+        }
     }
 
     /**

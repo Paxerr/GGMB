@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Invoice;
 
+use App\Support\BillingPeriod;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -29,7 +30,7 @@ class StoreInvoiceRequest extends FormRequest
     {
         return [
             'ApartmentId' => ['required', 'integer', 'exists:Apartment,ApartmentId'],
-            'BillingPeriod' => ['required', 'string', 'max:7'],
+            'BillingPeriod' => ['required', 'string', 'max:7', BillingPeriod::validationRule()],
             'DueDate' => ['required', 'date'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.selected' => ['nullable'],

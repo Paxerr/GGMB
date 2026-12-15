@@ -10,9 +10,13 @@
     $aptCode = $apartment?->ApartmentNumber ?? 'CHUA_GAN';
     $buildingName = $apartment?->building?->BuildingName ?? 'Chưa gán tòa';
     $unpaidInvoices = $invoices->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE'])->values();
+    $reconcilingInvoices = $invoices->where('Status', 'RECONCILING')->values();
+    $debtInvoices = $invoices->whereIn('Status', ['PENDING', 'UNPAID', 'OVERDUE', 'RECONCILING'])->values();
     $unpaidCount = $unpaidInvoices->count();
-    $unpaidPeriods = $unpaidInvoices->pluck('BillingPeriod')->filter()->unique()->implode(', ');
-    $firstInvoice = $unpaidInvoices->first() ?? $invoices->first();
+    $reconcilingCount = $reconcilingInvoices->count();
+    $debtCount = $debtInvoices->count();
+    $unpaidPeriods = $debtInvoices->pluck('BillingPeriod')->filter()->unique()->implode(', ');
+    $firstInvoice = $unpaidInvoices->first() ?? $reconcilingInvoices->first() ?? $invoices->first();
 
     $statusMeta = function (?string $status): array {
         return match (strtoupper((string) $status)) {
@@ -80,7 +84,7 @@
             </h1>
             <span class="sr-only">Hóa đơn & thanh toán</span>
             <p class="mt-1.5 text-[13.5px] text-[#6B7280]">
-                Căn {{ $aptNum }} · {{ $unpaidCount }} hóa đơn chờ thanh toán · Công nợ: {{ number_format((float) $debtTotal, 0, ',', '.') }} đ · Chỉ xem hóa đơn thuộc căn hộ của bạn.
+                Căn {{ $aptNum }} · {{ $unpaidCount }} chờ thanh toán{{ $reconcilingCount > 0 ? " · {$reconcilingCount} chờ đối soát" : '' }} · Công nợ: {{ number_format((float) $debtTotal, 0, ',', '.') }} đ · Chỉ xem hóa đơn thuộc căn hộ của bạn.
             </p>
         </div>
 
@@ -129,8 +133,8 @@
                 {{ number_format((float) $debtTotal, 0, ',', '.') }} đ
             </div>
             <div class="text-[13px] text-[#6B7280] mt-1">
-                @if($unpaidCount > 0)
-                    Bao gồm {{ $unpaidCount }} hóa đơn chưa thanh toán (Kỳ {{ $unpaidPeriods }})
+                @if($debtCount > 0)
+                    Bao gồm {{ $unpaidCount }} chờ thanh toán{{ $reconcilingCount > 0 ? " và {$reconcilingCount} chờ đối soát" : '' }} (Kỳ {{ $unpaidPeriods }})
                 @else
                     Không có hóa đơn tồn đọng cho căn {{ $aptNum }}
                 @endif
