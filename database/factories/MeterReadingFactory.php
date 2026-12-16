@@ -23,8 +23,8 @@ class MeterReadingFactory extends Factory
         return [
             'ApartmentId' => Apartment::factory(),
             'FeeTypeId' => FeeType::factory(),
-            'RecordedByUserId' => User::factory(),
-            'BillingPeriod' => '02/2026',
+            'RecordedByUserId' => User::factory()->technician(),
+            'BillingPeriod' => now()->format('m/Y'),
             'PreviousReading' => $prev,
             'CurrentReading' => $curr,
             'Consumption' => $curr - $prev,

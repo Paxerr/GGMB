@@ -17,15 +17,45 @@ class TicketFactory extends Factory
     public function definition(): array
     {
         return [
-            'CreatedByUserId' => User::factory(),
+            'CreatedByUserId' => User::factory()->resident(),
             'ApartmentId' => Apartment::factory(),
             'Subject' => fake()->sentence(5),
             'Description' => fake()->paragraph(),
-            'Status' => fake()->randomElement(['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED']),
+            'Status' => 'WAITING',
             'Category' => fake()->randomElement(['ACCOUNT', 'VEHICLE', 'TECHNICAL', 'BILLING', 'COMPLAINT', 'OTHER']),
             'ResolvedAt' => null,
             'IsDeleted' => false,
             'DeletedAt' => null,
         ];
+    }
+
+    public function waiting(): static
+    {
+        return $this->state(fn () => ['Status' => 'WAITING', 'ResolvedAt' => null]);
+    }
+
+    public function assigned(): static
+    {
+        return $this->state(fn () => ['Status' => 'ASSIGNED', 'ResolvedAt' => null]);
+    }
+
+    public function processing(): static
+    {
+        return $this->state(fn () => ['Status' => 'PROCESSING', 'ResolvedAt' => null]);
+    }
+
+    public function resolved(): static
+    {
+        return $this->state(fn () => ['Status' => 'RESOLVED', 'ResolvedAt' => now()->subHours(6)]);
+    }
+
+    public function closed(): static
+    {
+        return $this->state(fn () => ['Status' => 'CLOSED', 'ResolvedAt' => now()->subDays(4)]);
+    }
+
+    public function cancelled(): static
+    {
+        return $this->state(fn () => ['Status' => 'CANCELLED', 'ResolvedAt' => null]);
     }
 }
