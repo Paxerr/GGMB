@@ -16,15 +16,70 @@ class InvoiceFactory extends Factory
 
     public function definition(): array
     {
+        $status = fake()->randomElement(['UNPAID', 'PAID', 'OVERDUE', 'RECONCILING', 'CANCELLED']);
+        $isPaid = $status === 'PAID';
+        $isReconciling = $status === 'RECONCILING';
+
         return [
             'ApartmentId' => Apartment::factory(),
-            'BillingPeriod' => '02/2026',
-            'TotalAmount' => fake()->numberBetween(800000, 1000000),
-            'DueDate' => '2026-03-10',
-            'Status' => fake()->randomElement(['UNPAID', 'PAID', 'OVERDUE', 'CANCELLED']),
+            'BillingPeriod' => now()->format('m/Y'),
+            'TotalAmount' => fake()->numberBetween(800000, 1500000),
+            'DueDate' => $status === 'OVERDUE'
+                ? now()->subDays(10)->toDateString()
+                : now()->addDays(10)->toDateString(),
+            'Status' => $status,
+            'PaymentType' => $isPaid
+                ? fake()->randomElement(['CASH', 'TRANSFER'])
+                : ($isReconciling ? 'TRANSFER' : null),
+            'PaidAt' => $isPaid ? now()->subDays(1) : null,
+            'CreatedByUserId' => User::factory()->manager(),
+        ];
+    }
+
+    public function unpaid(): static
+    {
+        return $this->state(fn () => [
+            'Status' => 'UNPAID',
+            'DueDate' => now()->addDays(10)->toDateString(),
             'PaymentType' => null,
             'PaidAt' => null,
-            'CreatedByUserId' => User::factory(),
-        ];
+        ]);
+    }
+
+    public function paid(string $paymentType = 'TRANSFER'): static
+    {
+        return $this->state(fn () => [
+            'Status' => 'PAID',
+            'PaymentType' => $paymentType,
+            'PaidAt' => now()->subDays(1),
+        ]);
+    }
+
+    public function overdue(): static
+    {
+        return $this->state(fn () => [
+            'Status' => 'OVERDUE',
+            'DueDate' => now()->subDays(10)->toDateString(),
+            'PaymentType' => null,
+            'PaidAt' => null,
+        ]);
+    }
+
+    public function reconciling(): static
+    {
+        return $this->state(fn () => [
+            'Status' => 'RECONCILING',
+            'PaymentType' => 'TRANSFER',
+            'PaidAt' => null,
+        ]);
+    }
+
+    public function cancelled(): static
+    {
+        return $this->state(fn () => [
+            'Status' => 'CANCELLED',
+            'PaymentType' => null,
+            'PaidAt' => null,
+        ]);
     }
 }

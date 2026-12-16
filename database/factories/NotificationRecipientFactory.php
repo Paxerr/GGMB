@@ -18,7 +18,7 @@ class NotificationRecipientFactory extends Factory
     {
         return [
             'NotificationId' => Notification::factory(),
-            'UserId' => User::factory(),
+            'UserId' => User::factory()->resident(),
             'IsRead' => fake()->boolean(),
             'IsDeleted' => false,
             'DeletedAt' => null,

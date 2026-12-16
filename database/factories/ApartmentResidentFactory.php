@@ -18,12 +18,20 @@ class ApartmentResidentFactory extends Factory
     {
         return [
             'ApartmentId' => Apartment::factory(),
-            'UserId' => User::factory(),
-            'StartDate' => '2024-01-01',
+            'UserId' => User::factory()->resident(),
+            'StartDate' => now()->subMonths(6)->toDateString(),
             'EndDate' => null,
             'Status' => 'ACTIVE',
             'IsDeleted' => false,
             'DeletedAt' => null,
         ];
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn () => [
+            'Status' => 'INACTIVE',
+            'EndDate' => now()->subDays(7)->toDateString(),
+        ]);
     }
 }
