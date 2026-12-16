@@ -23,7 +23,12 @@ class InvoiceItemFactory extends Factory
         return [
             'InvoiceId' => Invoice::factory(),
             'FeeTypeId' => FeeType::factory(),
-            'FeeRateId' => FeeRate::factory(),
+            'FeeRateId' => function (array $attributes): int {
+                return FeeRate::factory()->create([
+                    'FeeTypeId' => $attributes['FeeTypeId'],
+                    'UnitPrice' => $attributes['UnitPrice'] ?? $price,
+                ])->FeeRateId;
+            },
             'Quantity' => $qty,
             'UnitPrice' => $price,
             'Amount' => $qty * $price,

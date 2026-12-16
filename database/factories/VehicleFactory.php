@@ -17,7 +17,7 @@ class VehicleFactory extends Factory
     {
         return [
             'ApartmentId' => Apartment::factory(),
-            'LicensePlate' => fake()->bothify('29A-#####'),
+            'LicensePlate' => fake()->unique()->bothify('29A-#####'),
             'VehicleType' => fake()->randomElement(['MOTORBIKE', 'CAR']),
             'IsDeleted' => false,
             'DeletedAt' => null,

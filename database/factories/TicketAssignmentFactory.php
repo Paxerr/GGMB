@@ -18,7 +18,7 @@ class TicketAssignmentFactory extends Factory
     {
         return [
             'TicketId' => Ticket::factory(),
-            'AssignedToUserId' => User::factory(),
+            'AssignedToUserId' => User::factory()->technician(),
             'AssignedAt' => now(),
         ];
     }

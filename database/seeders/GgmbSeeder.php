@@ -31,78 +31,96 @@ class GgmbSeeder extends Seeder
         if (app()->isProduction()) {
             throw new \RuntimeException('Không được phép chạy GgmbSeeder (truncate dữ liệu mẫu) trên môi trường production.');
         }
-        // Tắt kiểm tra khóa ngoại để làm sạch và gieo mầm dữ liệu
+
         Schema::disableForeignKeyConstraints();
 
+        try {
+            $this->truncateAllTables();
+            $this->seedAll();
+        } finally {
+            Schema::enableForeignKeyConstraints();
+        }
+    }
+
+    private function truncateAllTables(): void
+    {
+        NotificationRecipient::truncate();
+        NotificationTarget::truncate();
+        Notification::truncate();
+        TicketAttachment::truncate();
+        TicketResponse::truncate();
+        TicketAssignment::truncate();
+        Ticket::truncate();
+        InvoiceItem::truncate();
+        Invoice::truncate();
+        MeterReading::truncate();
+        FeeRate::truncate();
+        FeeType::truncate();
+        Vehicle::truncate();
+        ApartmentResident::truncate();
+        User::truncate();
+        Apartment::truncate();
+        Floor::truncate();
+        Building::truncate();
+    }
+
+    private function seedAll(): void
+    {
+        $now = now();
         $defaultPassword = Hash::make('password123');
 
         // ==========================================
-        // 1. TÒA NHÀ (Building) - 2 Tòa Hiện Đại
+        // 1. TÒA NHÀ (Building) - 2 Tòa
         // ==========================================
-        Building::truncate();
         Building::insert([
             [
                 'BuildingId' => 1,
                 'BuildingName' => 'GGMB Residence · Tòa A',
                 'IsDeleted' => false,
-                'CreatedAt' => now(),
+                'CreatedAt' => $now->copy()->subYears(2),
             ],
             [
                 'BuildingId' => 2,
                 'BuildingName' => 'GGMB Residence · Tòa B',
                 'IsDeleted' => false,
-                'CreatedAt' => now(),
+                'CreatedAt' => $now->copy()->subYears(2),
             ],
         ]);
 
         // ==========================================
         // 2. TẦNG (Floor) - Mỗi Tòa 5 Tầng
         // ==========================================
-        Floor::truncate();
         $floors = [];
         $floorId = 1;
-        // Tòa A (Tầng 1 -> 5, FloorId: 1..5)
-        for ($f = 1; $f <= 5; $f++) {
-            $floors[] = [
-                'FloorId' => $floorId++,
-                'BuildingId' => 1,
-                'FloorNumber' => $f,
-                'IsDeleted' => false,
-                'CreatedAt' => now(),
-            ];
-        }
-        // Tòa B (Tầng 1 -> 5, FloorId: 6..10)
-        for ($f = 1; $f <= 5; $f++) {
-            $floors[] = [
-                'FloorId' => $floorId++,
-                'BuildingId' => 2,
-                'FloorNumber' => $f,
-                'IsDeleted' => false,
-                'CreatedAt' => now(),
-            ];
+        for ($b = 1; $b <= 2; $b++) {
+            for ($f = 1; $f <= 5; $f++) {
+                $floors[] = [
+                    'FloorId' => $floorId++,
+                    'BuildingId' => $b,
+                    'FloorNumber' => $f,
+                    'IsDeleted' => false,
+                    'CreatedAt' => $now->copy()->subYears(2),
+                ];
+            }
         }
         Floor::insert($floors);
 
         // ==========================================
-        // 3. CĂN HỘ (Apartment) - 80 Căn Hộ Phong Phú
+        // 3. CĂN HỘ (Apartment) - 80 Căn Hộ (Status chuẩn: OCCUPIED, VACANT, SUSPENDED)
         // ==========================================
-        Apartment::truncate();
         $apartments = [];
+        $apartmentById = [];
         $aptId = 1;
 
-        // Tòa A: 40 căn (ID 1 -> 40, FloorId 1..5)
+        // Tòa A: 40 căn (ID 1..40, FloorId 1..5)
         for ($f = 1; $f <= 5; $f++) {
             for ($num = 1; $num <= 8; $num++) {
                 $aptNum = sprintf('%02d%02d', $f, $num);
-
-                // Trạng thái đa dạng: Đang ở, Trống, Đang hoàn thiện nội thất, Tạm ngừng
                 $status = 'OCCUPIED';
-                if ($aptId == 31 || $aptId == 32 || ($aptId >= 35 && $aptId <= 38)) {
+                if (in_array($aptId, [30, 31, 32, 35, 36, 37, 38], true)) {
                     $status = 'VACANT';
-                } elseif ($aptId == 33 || $aptId == 34) {
-                    $status = 'MAINTENANCE';
-                } elseif ($aptId == 39 || $aptId == 40) {
-                    $status = 'INACTIVE';
+                } elseif (in_array($aptId, [33, 34, 39, 40], true)) {
+                    $status = 'SUSPENDED';
                 }
 
                 $areaValue = match ($num) {
@@ -112,7 +130,7 @@ class GgmbSeeder extends Seeder
                     7 => 48.0,
                     8 => 120.0,
                 };
-                $area = match ($num) {
+                $layoutDesc = match ($num) {
                     1, 2 => '68.5m² · 2PN 2WC · Ban công Đông Nam',
                     3, 4 => '85.0m² · 2PN+1 2WC · Hướng Nam thoáng mát',
                     5, 6 => '105.2m² · 3PN 2WC · Căn góc view hồ',
@@ -120,28 +138,30 @@ class GgmbSeeder extends Seeder
                     8 => '120.0m² · 3PN 3WC · Căn góc view nội khu',
                 };
 
-                $apartments[] = [
-                    'ApartmentId' => $aptId++,
+                $row = [
+                    'ApartmentId' => $aptId,
                     'FloorId' => $f,
                     'ApartmentNumber' => $aptNum,
                     'Area' => $areaValue,
                     'Status' => $status,
-                    'Description' => "Căn hộ Tòa A, Tầng $f, Số $aptNum ({$area})",
+                    'Description' => "Căn hộ Tòa A, Tầng $f, Số $aptNum ({$layoutDesc})",
                     'IsDeleted' => false,
-                    'CreatedAt' => now(),
+                    'CreatedAt' => $now->copy()->subYears(2),
                 ];
+                $apartments[] = $row;
+                $apartmentById[$aptId] = $row;
+                $aptId++;
             }
         }
 
-        // Tòa B: 40 căn (ID 41 -> 80, FloorId 6..10)
+        // Tòa B: 40 căn (ID 41..80, FloorId 6..10)
         for ($f = 1; $f <= 5; $f++) {
             for ($num = 1; $num <= 8; $num++) {
                 $floorDbId = 5 + $f;
                 $aptNum = sprintf('B%02d%02d', $f, $num);
-
-                $status = ($num === 7 || $num === 8) ? 'VACANT' : 'OCCUPIED';
+                $status = ($aptId >= 41 && $aptId <= 50) ? 'OCCUPIED' : 'VACANT';
                 if ($f === 5 && $num >= 6) {
-                    $status = 'MAINTENANCE';
+                    $status = 'SUSPENDED';
                 }
 
                 $areaValue = match ($num) {
@@ -150,33 +170,34 @@ class GgmbSeeder extends Seeder
                     5, 6 => 65.0,
                     default => 52.0,
                 };
-                $area = match ($num) {
+                $layoutDesc = match ($num) {
                     1, 2 => '72.0m² · 2PN 2WC · Ban công hướng mát',
                     3, 4 => '90.5m² · 3PN 2WC · Căn sáng tự nhiên',
                     5, 6 => '65.0m² · 2PN 1WC · Thiết kế hiện đại',
                     default => '52.0m² · 1PN+1 1WC · Tối ưu công năng',
                 };
 
-                $apartments[] = [
-                    'ApartmentId' => $aptId++,
+                $row = [
+                    'ApartmentId' => $aptId,
                     'FloorId' => $floorDbId,
                     'ApartmentNumber' => $aptNum,
                     'Area' => $areaValue,
                     'Status' => $status,
-                    'Description' => "Căn hộ Tòa B, Tầng $f, Số $aptNum ({$area})",
+                    'Description' => "Căn hộ Tòa B, Tầng $f, Số $aptNum ({$layoutDesc})",
                     'IsDeleted' => false,
-                    'CreatedAt' => now(),
+                    'CreatedAt' => $now->copy()->subYears(2),
                 ];
+                $apartments[] = $row;
+                $apartmentById[$aptId] = $row;
+                $aptId++;
             }
         }
         Apartment::insert($apartments);
 
         // ==========================================
-        // 4. NGƯỜI DÙNG & NHÂN SỰ (User) - ~60 Người Dùng
+        // 4. NGƯỜI DÙNG & NHÂN SỰ (User) - Duy nhất Phone/Email/CCCD/UserName
         // ==========================================
-        User::truncate();
         $users = [
-            // Ban quản lý (Manager)
             ['UserId' => 1, 'UserName' => 'manager01', 'FullName' => 'Nguyễn Minh Quản lý', 'Phone' => '0901000001', 'Email' => 'manager01@ggmb.example', 'CitizenId' => '001085001111', 'Role' => 'MANAGER', 'Department' => 'Ban quản lý', 'Status' => 'ACTIVE'],
             ['UserId' => 2, 'UserName' => 'support01', 'FullName' => 'Trần Thu Hỗ trợ', 'Phone' => '0902000002', 'Email' => 'support01@ggmb.example', 'CitizenId' => '001088002222', 'Role' => 'SUPPORT', 'Department' => 'Chăm sóc cư dân', 'Status' => 'ACTIVE'],
             ['UserId' => 3, 'UserName' => 'support02', 'FullName' => 'Lê Anh Hỗ trợ', 'Phone' => '0903000003', 'Email' => 'support02@ggmb.example', 'CitizenId' => '001090003333', 'Role' => 'SUPPORT', 'Department' => 'Chăm sóc cư dân', 'Status' => 'ACTIVE'],
@@ -188,49 +209,50 @@ class GgmbSeeder extends Seeder
             ['UserId' => 9, 'UserName' => 'tech04', 'FullName' => 'Phan Nam Kỹ thuật', 'Phone' => '0909000009', 'Email' => 'tech04@ggmb.example', 'CitizenId' => '001093009999', 'Role' => 'TECHNICIAN', 'Department' => 'Kỹ thuật', 'Status' => 'ACTIVE'],
         ];
 
-        // Danh sách tên cư dân đa dạng, tự nhiên
         $residentProfiles = [
-            ['name' => 'Nguyễn An', 'phone' => '0910000010', 'email' => 'nguyenan123@gmail.com', 'cccd' => '079000000010', 'status' => 'ACTIVE'],
-            ['name' => 'Trần Thái Bình', 'phone' => '0912111222', 'email' => 'binh.tran@fpt.com.vn', 'cccd' => '001090112233', 'status' => 'ACTIVE'],
-            ['name' => 'Lê Khánh Chi', 'phone' => '0983222333', 'email' => 'khanhchi.le@gmail.com', 'cccd' => '031192334455', 'status' => 'ACTIVE'],
-            ['name' => 'Phạm Tiến Dũng', 'phone' => '0974333444', 'email' => 'tiendung.pham@viettel.com.vn', 'cccd' => '001088445566', 'status' => 'ACTIVE'],
-            ['name' => 'Hoàng Trường Giang', 'phone' => '0965444555', 'email' => 'giang.truong@techcombank.com.vn', 'cccd' => '038094556677', 'status' => 'ACTIVE'],
-            ['name' => 'Vũ Thị Thanh Hà', 'phone' => '0906555666', 'email' => 'thanhha.vu@gmail.com', 'cccd' => '001195667788', 'status' => 'ACTIVE'],
-            ['name' => 'Đặng Quang Huy', 'phone' => '0937666777', 'email' => 'quanghuy.dang@vinfast.vn', 'cccd' => '079089778899', 'status' => 'ACTIVE'],
-            ['name' => 'Bùi Mai Lan', 'phone' => '0988777888', 'email' => 'mailan.bui@gmail.com', 'cccd' => '001193889900', 'status' => 'ACTIVE'],
-            ['name' => 'Đỗ Nhật Minh', 'phone' => '0919888999', 'email' => 'nhatminh.do@vietcombank.com.vn', 'cccd' => '024091990011', 'status' => 'ACTIVE'],
-            ['name' => 'Phan Hoài Nam', 'phone' => '0901999000', 'email' => 'hoainam.phan@gmail.com', 'cccd' => '048087001122', 'status' => 'ACTIVE'],
-            ['name' => 'Nguyễn Hoàng Oanh', 'phone' => '0982000111', 'email' => 'hoangoanh.nguyen@vinschool.edu.vn', 'cccd' => '001196112233', 'status' => 'ACTIVE'],
-            ['name' => 'Trần Hồng Phúc', 'phone' => '0973111222', 'email' => 'hongphuc.tran@gmail.com', 'cccd' => '036092223344', 'status' => 'ACTIVE'],
-            ['name' => 'Lê Minh Quân', 'phone' => '0964222333', 'email' => 'minhquan.le@vnpt.vn', 'cccd' => '001089334455', 'status' => 'ACTIVE'],
-            ['name' => 'Phạm Thu Trang', 'phone' => '0905333444', 'email' => 'thutrang.pham@gmail.com', 'cccd' => '001197445566', 'status' => 'ACTIVE'],
-            ['name' => 'Hoàng Anh Tú', 'phone' => '0936444555', 'email' => 'anhtu.hoang@mb.com.vn', 'cccd' => '079093556677', 'status' => 'ACTIVE'],
-            ['name' => 'Vũ Hải An', 'phone' => '0987555666', 'email' => 'haian.vu@gmail.com', 'cccd' => '001094667788', 'status' => 'ACTIVE'],
-            ['name' => 'Đặng Trọng Bình', 'phone' => '0918666777', 'email' => 'trongbinh.dang@sun.vn', 'cccd' => '048086778899', 'status' => 'ACTIVE'],
-            ['name' => 'Bùi Quỳnh Chi', 'phone' => '0909777888', 'email' => 'quynhchi.bui@gmail.com', 'cccd' => '001198889900', 'status' => 'ACTIVE'],
-            ['name' => 'Đỗ Việt Dũng', 'phone' => '0981888999', 'email' => 'vietdung.do@gmail.com', 'cccd' => '001085990011', 'status' => 'LOCKED'], // Khóa do nợ phí quá hạn
-            ['name' => 'Phan Hương Giang', 'phone' => '0972999000', 'email' => 'huonggiang.phan@gmail.com', 'cccd' => '031194001122', 'status' => 'ACTIVE'],
-            ['name' => 'Nguyễn Mạnh Hà', 'phone' => '0963000111', 'email' => 'manhha.nguyen@tiki.vn', 'cccd' => '001090112233', 'status' => 'ACTIVE'],
-            ['name' => 'Trần Gia Huy', 'phone' => '0904111222', 'email' => 'giahuy.tran@gmail.com', 'cccd' => '079095223344', 'status' => 'ACTIVE'],
-            ['name' => 'Lê Phương Lan', 'phone' => '0935222333', 'email' => 'phuonglan.le@bav.edu.vn', 'cccd' => '001191334455', 'status' => 'ACTIVE'],
-            ['name' => 'Phạm Quang Minh', 'phone' => '0986333444', 'email' => 'quangminh.pham@gmail.com', 'cccd' => '038088445566', 'status' => 'ACTIVE'],
-            ['name' => 'Hoàng Phương Nam', 'phone' => '0917444555', 'email' => 'phuongnam.hoang@gmail.com', 'cccd' => '001092556677', 'status' => 'ACTIVE'],
-            ['name' => 'Vũ Kiều Oanh', 'phone' => '0908555666', 'email' => 'kieuoanh.vu@gmail.com', 'cccd' => '001195667788', 'status' => 'ACTIVE'],
-            ['name' => 'Đặng Vĩnh Phúc', 'phone' => '0979666777', 'email' => 'vinhphuc.dang@shb.com.vn', 'cccd' => '079089778899', 'status' => 'ACTIVE'],
-            ['name' => 'Bùi Minh Quân', 'phone' => '0961777888', 'email' => 'minhquan.bui@gmail.com', 'cccd' => '001093889900', 'status' => 'ACTIVE'],
-            ['name' => 'Đỗ Huyền Trang', 'phone' => '0902888999', 'email' => 'huyentrang.do@gmail.com', 'cccd' => '001197990011', 'status' => 'ACTIVE'],
-            ['name' => 'Phan Cẩm Tú', 'phone' => '0933999000', 'email' => 'camtu.phan@gmail.com', 'cccd' => '048196001122', 'status' => 'INACTIVE'], // Đã chuyển nhượng
-            // Thêm các cư dân cho Tòa B & Thành viên gia đình
-            ['name' => 'Ngô Bảo Châu', 'phone' => '0984111222', 'email' => 'baochau.ngo@gmail.com', 'cccd' => '001092113355', 'status' => 'ACTIVE'],
-            ['name' => 'Dương Thùy Linh', 'phone' => '0975222333', 'email' => 'thuylinh.duong@gmail.com', 'cccd' => '001194224466', 'status' => 'ACTIVE'],
-            ['name' => 'Lý Quốc Tuấn', 'phone' => '0966333444', 'email' => 'quoctuan.ly@gmail.com', 'cccd' => '079090335577', 'status' => 'ACTIVE'],
-            ['name' => 'Hồ Ngọc Mai', 'phone' => '0907444555', 'email' => 'ngocmai.ho@gmail.com', 'cccd' => '001198446688', 'status' => 'ACTIVE'],
-            ['name' => 'Tạ Quang Khải', 'phone' => '0938555666', 'email' => 'quangkhai.ta@gmail.com', 'cccd' => '031087557799', 'status' => 'ACTIVE'],
-            ['name' => 'Đoàn Thị Thơm', 'phone' => '0989666777', 'email' => 'thithom.doan@gmail.com', 'cccd' => '036195668800', 'status' => 'ACTIVE'],
-            ['name' => 'Vương Đình Huệ', 'phone' => '0911777888', 'email' => 'dinhhue.vuong@gmail.com', 'cccd' => '001089779911', 'status' => 'ACTIVE'],
-            ['name' => 'Đinh Tiến Đạt', 'phone' => '0902888999', 'email' => 'tiendat.dinh@gmail.com', 'cccd' => '079093880022', 'status' => 'ACTIVE'],
-            ['name' => 'Lưu Thị Bích', 'phone' => '0973999000', 'email' => 'thibich.luu@gmail.com', 'cccd' => '001192991133', 'status' => 'ACTIVE'],
-            ['name' => 'Chu Văn An', 'phone' => '0964000111', 'email' => 'vanan.chu@gmail.com', 'cccd' => '001084002244', 'status' => 'ACTIVE'],
+            ['name' => 'Nguyễn An', 'phone' => '0910000010', 'email' => 'nguyenan123@ggmb.example', 'cccd' => '079000000010', 'status' => 'ACTIVE'],
+            ['name' => 'Trần Thái Bình', 'phone' => '0912111222', 'email' => 'binh.tran@ggmb.example', 'cccd' => '001090112233', 'status' => 'ACTIVE'],
+            ['name' => 'Lê Khánh Chi', 'phone' => '0983222333', 'email' => 'khanhchi.le@ggmb.example', 'cccd' => '031192334455', 'status' => 'ACTIVE'],
+            ['name' => 'Phạm Tiến Dũng', 'phone' => '0974333444', 'email' => 'tiendung.pham@ggmb.example', 'cccd' => '001088445566', 'status' => 'ACTIVE'],
+            ['name' => 'Hoàng Trường Giang', 'phone' => '0965444555', 'email' => 'giang.hoang@ggmb.example', 'cccd' => '038094556677', 'status' => 'ACTIVE'],
+            ['name' => 'Vũ Thị Thanh Hà', 'phone' => '0906555666', 'email' => 'thanhha.vu@ggmb.example', 'cccd' => '001195667788', 'status' => 'ACTIVE'],
+            ['name' => 'Đặng Quang Huy', 'phone' => '0937666777', 'email' => 'quanghuy.dang@ggmb.example', 'cccd' => '079089778899', 'status' => 'ACTIVE'],
+            ['name' => 'Bùi Mai Lan', 'phone' => '0988777888', 'email' => 'mailan.bui@ggmb.example', 'cccd' => '001193889900', 'status' => 'ACTIVE'],
+            ['name' => 'Đỗ Nhật Minh', 'phone' => '0919888999', 'email' => 'nhatminh.do@ggmb.example', 'cccd' => '024091990011', 'status' => 'ACTIVE'],
+            ['name' => 'Phan Hoài Nam', 'phone' => '0901999000', 'email' => 'hoainam.phan@ggmb.example', 'cccd' => '048087001122', 'status' => 'ACTIVE'],
+            ['name' => 'Nguyễn Hoàng Oanh', 'phone' => '0982000111', 'email' => 'hoangoanh.nguyen@ggmb.example', 'cccd' => '001196112233', 'status' => 'ACTIVE'],
+            ['name' => 'Trần Hồng Phúc', 'phone' => '0973111222', 'email' => 'hongphuc.tran@ggmb.example', 'cccd' => '036092223344', 'status' => 'ACTIVE'],
+            ['name' => 'Lê Minh Quân', 'phone' => '0964222333', 'email' => 'minhquan.le@ggmb.example', 'cccd' => '001089334455', 'status' => 'ACTIVE'],
+            ['name' => 'Phạm Thu Trang', 'phone' => '0905333444', 'email' => 'thutrang.pham@ggmb.example', 'cccd' => '001197445566', 'status' => 'ACTIVE'],
+            ['name' => 'Hoàng Anh Tú', 'phone' => '0936444555', 'email' => 'anhtu.hoang@ggmb.example', 'cccd' => '079093556677', 'status' => 'ACTIVE'],
+            ['name' => 'Vũ Hải An', 'phone' => '0987555666', 'email' => 'haian.vu@ggmb.example', 'cccd' => '001094667788', 'status' => 'ACTIVE'],
+            ['name' => 'Đặng Trọng Bình', 'phone' => '0918666777', 'email' => 'trongbinh.dang@ggmb.example', 'cccd' => '048086778899', 'status' => 'ACTIVE'],
+            ['name' => 'Bùi Quỳnh Chi', 'phone' => '0909777888', 'email' => 'quynhchi.bui@ggmb.example', 'cccd' => '001198889900', 'status' => 'ACTIVE'],
+            ['name' => 'Đỗ Việt Dũng', 'phone' => '0981888999', 'email' => 'vietdung.do@ggmb.example', 'cccd' => '001085990011', 'status' => 'LOCKED'], // Khóa do nợ phí quá hạn, vẫn cư trú ACTIVE
+            ['name' => 'Phan Hương Giang', 'phone' => '0972999000', 'email' => 'huonggiang.phan@ggmb.example', 'cccd' => '031194001122', 'status' => 'ACTIVE'],
+            ['name' => 'Nguyễn Mạnh Hà', 'phone' => '0963000111', 'email' => 'manhha.nguyen@ggmb.example', 'cccd' => '001090112244', 'status' => 'ACTIVE'],
+            ['name' => 'Trần Gia Huy', 'phone' => '0904111222', 'email' => 'giahuy.tran@ggmb.example', 'cccd' => '079095223344', 'status' => 'ACTIVE'],
+            ['name' => 'Lê Phương Lan', 'phone' => '0935222333', 'email' => 'phuonglan.le@ggmb.example', 'cccd' => '001191334455', 'status' => 'ACTIVE'],
+            ['name' => 'Phạm Quang Minh', 'phone' => '0986333444', 'email' => 'quangminh.pham@ggmb.example', 'cccd' => '038088445566', 'status' => 'ACTIVE'],
+            ['name' => 'Hoàng Phương Nam', 'phone' => '0917444555', 'email' => 'phuongnam.hoang@ggmb.example', 'cccd' => '001092556677', 'status' => 'ACTIVE'],
+            ['name' => 'Vũ Kiều Oanh', 'phone' => '0908555666', 'email' => 'kieuoanh.vu@ggmb.example', 'cccd' => '001195667799', 'status' => 'ACTIVE'],
+            ['name' => 'Đặng Vĩnh Phúc', 'phone' => '0979666777', 'email' => 'vinhphuc.dang@ggmb.example', 'cccd' => '079089778800', 'status' => 'ACTIVE'],
+            ['name' => 'Bùi Minh Quân', 'phone' => '0961777888', 'email' => 'minhquan.bui@ggmb.example', 'cccd' => '001093889900', 'status' => 'ACTIVE'],
+            ['name' => 'Đỗ Huyền Trang', 'phone' => '0902888991', 'email' => 'huyentrang.do@ggmb.example', 'cccd' => '001197990011', 'status' => 'ACTIVE'],
+            ['name' => 'Phan Cẩm Tú', 'phone' => '0933999000', 'email' => 'camtu.phan@ggmb.example', 'cccd' => '048196001122', 'status' => 'INACTIVE'], // Đã chuyển đi
+            // 10 cư dân Tòa B (UserId 40..49 -> ApartmentId 41..50)
+            ['name' => 'Ngô Bảo Châu', 'phone' => '0984111222', 'email' => 'baochau.ngo@ggmb.example', 'cccd' => '001092113355', 'status' => 'ACTIVE'],
+            ['name' => 'Dương Thùy Linh', 'phone' => '0975222333', 'email' => 'thuylinh.duong@ggmb.example', 'cccd' => '001194224466', 'status' => 'ACTIVE'],
+            ['name' => 'Lý Quốc Tuấn', 'phone' => '0966333444', 'email' => 'quoctuan.ly@ggmb.example', 'cccd' => '079090335577', 'status' => 'ACTIVE'],
+            ['name' => 'Hồ Ngọc Mai', 'phone' => '0907444555', 'email' => 'ngocmai.ho@ggmb.example', 'cccd' => '001198446688', 'status' => 'ACTIVE'],
+            ['name' => 'Tạ Quang Khải', 'phone' => '0938555666', 'email' => 'quangkhai.ta@ggmb.example', 'cccd' => '031087557799', 'status' => 'ACTIVE'],
+            ['name' => 'Đoàn Thị Thơm', 'phone' => '0989666777', 'email' => 'thithom.doan@ggmb.example', 'cccd' => '036195668800', 'status' => 'ACTIVE'],
+            ['name' => 'Vương Đình Huệ', 'phone' => '0911777888', 'email' => 'dinhhue.vuong@ggmb.example', 'cccd' => '001089779911', 'status' => 'ACTIVE'],
+            ['name' => 'Đinh Tiến Đạt', 'phone' => '0902888999', 'email' => 'tiendat.dinh@ggmb.example', 'cccd' => '079093880022', 'status' => 'ACTIVE'],
+            ['name' => 'Lưu Thị Bích', 'phone' => '0973999000', 'email' => 'thibich.luu@ggmb.example', 'cccd' => '001192991133', 'status' => 'ACTIVE'],
+            ['name' => 'Chu Văn An', 'phone' => '0964000111', 'email' => 'vanan.chu@ggmb.example', 'cccd' => '001084002244', 'status' => 'ACTIVE'],
+            // Thành viên gia đình căn hộ 0102
+            ['name' => 'Hoàng Minh Đức', 'phone' => '0968112233', 'email' => 'minhduc.hoang@ggmb.example', 'cccd' => '001095112299', 'status' => 'ACTIVE'],
         ];
 
         foreach ($residentProfiles as $idx => $profile) {
@@ -248,7 +270,7 @@ class GgmbSeeder extends Seeder
             ];
         }
 
-        // Tài khoản mẫu trực quan (ngắn gọn, dễ nhớ để đăng nhập ngay)
+        // Tài khoản demo ngắn gọn để đăng nhập nhanh
         $users[] = [
             'UserId' => 90,
             'UserName' => 'manager',
@@ -282,122 +304,122 @@ class GgmbSeeder extends Seeder
             'Department' => 'Kỹ thuật',
             'Status' => 'ACTIVE',
         ];
-        $users[] = [
-            'UserId' => 93,
-            'UserName' => 'admin',
-            'FullName' => 'Quản Trị Viên Hệ Thống',
-            'Phone' => '0909999999',
-            'Email' => 'admin@ggmb.example',
-            'CitizenId' => '001088999999',
-            'Role' => 'ADMIN',
-            'Department' => 'Ban giám đốc',
-            'Status' => 'ACTIVE',
-        ];
 
         foreach ($users as &$u) {
             $u['PasswordHash'] = $defaultPassword;
             $u['IsDeleted'] = false;
-            $u['CreatedAt'] = now();
+            $u['CreatedAt'] = $now->copy()->subYear();
         }
+        unset($u);
         User::insert($users);
 
         // ==========================================
-        // 5. CƯ TRÚ (ApartmentResident) - Đa Dạng Hộ Gia Đình
+        // 5. CƯ TRÚ (ApartmentResident) - Nhất quán với Apartment.Status & User.Status
         // ==========================================
-        ApartmentResident::truncate();
         $residents = [];
         $resId = 1;
 
-        // Căn hộ 0101 (ApartmentId 1): Cư dân chính Nguyễn An (UserId 10) + cư dân mẫu 'resident' (UserId 91)
+        // Căn hộ 0101 (ApartmentId 1): Nguyễn An (10) + Trần Thị Cư Dân (91) cùng hộ gia đình
         $residents[] = [
             'ApartmentResidentId' => $resId++,
             'ApartmentId' => 1,
             'UserId' => 10,
-            'StartDate' => '2024-01-01',
+            'StartDate' => $now->copy()->subMonths(18)->toDateString(),
             'EndDate' => null,
             'Status' => 'ACTIVE',
             'IsDeleted' => false,
-            'CreatedAt' => now(),
+            'CreatedAt' => $now->copy()->subMonths(18),
         ];
         $residents[] = [
             'ApartmentResidentId' => $resId++,
             'ApartmentId' => 1,
             'UserId' => 91,
-            'StartDate' => '2025-01-01',
+            'StartDate' => $now->copy()->subMonths(12)->toDateString(),
             'EndDate' => null,
             'Status' => 'ACTIVE',
             'IsDeleted' => false,
-            'CreatedAt' => now(),
+            'CreatedAt' => $now->copy()->subMonths(12),
         ];
 
-        // Gán các căn hộ 2 -> 30 cho cư dân tương ứng
-        for ($i = 2; $i <= 30; $i++) {
-            $userId = 9 + $i; // resident02 -> resident30
-            $st = ($i === 30) ? 'INACTIVE' : 'ACTIVE';
-            $startDate = match ($i % 4) {
-                0 => '2023-06-15',
-                1 => '2024-01-01',
-                2 => '2024-08-20',
-                default => '2025-03-10',
-            };
+        // Căn hộ 0102 (ApartmentId 2): Trần Thái Bình (11) + Hoàng Minh Đức (50) cùng hộ gia đình
+        $residents[] = [
+            'ApartmentResidentId' => $resId++,
+            'ApartmentId' => 2,
+            'UserId' => 11,
+            'StartDate' => $now->copy()->subMonths(15)->toDateString(),
+            'EndDate' => null,
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+            'CreatedAt' => $now->copy()->subMonths(15),
+        ];
+        $residents[] = [
+            'ApartmentResidentId' => $resId++,
+            'ApartmentId' => 2,
+            'UserId' => 50,
+            'StartDate' => $now->copy()->subMonths(10)->toDateString(),
+            'EndDate' => null,
+            'Status' => 'ACTIVE',
+            'IsDeleted' => false,
+            'CreatedAt' => $now->copy()->subMonths(10),
+        ];
+
+        // Căn hộ 3..29 (OCCUPIED) và căn hộ 30 (VACANT, resident30 đã rời đi INACTIVE)
+        for ($i = 3; $i <= 30; $i++) {
+            $userId = 9 + $i; // resident03 (12) -> resident30 (39)
+            $isLeft = ($i === 30);
+            $monthsAgo = 6 + ($i % 12);
 
             $residents[] = [
                 'ApartmentResidentId' => $resId++,
                 'ApartmentId' => $i,
                 'UserId' => $userId,
-                'StartDate' => $startDate,
-                'EndDate' => ($st === 'INACTIVE') ? '2026-01-31' : null,
-                'Status' => $st,
+                'StartDate' => $now->copy()->subMonths($monthsAgo)->toDateString(),
+                'EndDate' => $isLeft ? $now->copy()->subDays(15)->toDateString() : null,
+                'Status' => $isLeft ? 'INACTIVE' : 'ACTIVE',
                 'IsDeleted' => false,
-                'CreatedAt' => now(),
+                'CreatedAt' => $now->copy()->subMonths($monthsAgo),
             ];
         }
 
-        // Căn hộ Tòa B (41 -> 50) có thêm cư dân
+        // Căn hộ Tòa B 41..50 (OCCUPIED) -> UserId 40..49
         for ($k = 0; $k < 10; $k++) {
-            $aptNumId = 41 + $k;
-            $uId = 40 + $k; // Các user mở rộng
             $residents[] = [
                 'ApartmentResidentId' => $resId++,
-                'ApartmentId' => $aptNumId,
-                'UserId' => $uId,
-                'StartDate' => '2025-05-01',
+                'ApartmentId' => 41 + $k,
+                'UserId' => 40 + $k,
+                'StartDate' => $now->copy()->subMonths(9)->toDateString(),
                 'EndDate' => null,
                 'Status' => 'ACTIVE',
                 'IsDeleted' => false,
-                'CreatedAt' => now(),
+                'CreatedAt' => $now->copy()->subMonths(9),
             ];
         }
         ApartmentResident::insert($residents);
 
         // ==========================================
-        // 6. PHƯƠNG TIỆN (Vehicle) - Biển Số Đẹp, Đủ Loại Xe
+        // 6. PHƯƠNG TIỆN (Vehicle) - Chỉ gắn với căn hộ OCCUPIED
         // ==========================================
-        Vehicle::truncate();
         $vehiclesList = [
-            // Căn hộ 1 (0101): Xe máy theo test + 1 ô tô sang
             ['apt' => 1, 'plate' => '29A-10001', 'type' => 'MOTORBIKE'],
             ['apt' => 1, 'plate' => '30H-888.68', 'type' => 'CAR'],
-
-            // Các căn hộ khác
             ['apt' => 2, 'plate' => '29-E1 123.45', 'type' => 'MOTORBIKE'],
             ['apt' => 2, 'plate' => '30F-567.89', 'type' => 'CAR'],
             ['apt' => 3, 'plate' => '29-G1 456.78', 'type' => 'MOTORBIKE'],
             ['apt' => 4, 'plate' => '51K-999.28', 'type' => 'CAR'],
-            ['apt' => 4, 'plate' => '29-MĐ1 888.88', 'type' => 'MOTORBIKE'],
+            ['apt' => 4, 'plate' => '29-M1 888.88', 'type' => 'MOTORBIKE'],
             ['apt' => 5, 'plate' => '29-B1 789.01', 'type' => 'MOTORBIKE'],
             ['apt' => 6, 'plate' => '30A-666.88', 'type' => 'CAR'],
             ['apt' => 7, 'plate' => '29-P1 345.67', 'type' => 'MOTORBIKE'],
             ['apt' => 8, 'plate' => '15A-345.67', 'type' => 'CAR'],
             ['apt' => 9, 'plate' => '29-H2 567.89', 'type' => 'MOTORBIKE'],
-            ['apt' => 10, 'plate' => '29-MĐ2 222.33', 'type' => 'MOTORBIKE'],
+            ['apt' => 10, 'plate' => '29-M2 222.33', 'type' => 'MOTORBIKE'],
             ['apt' => 11, 'plate' => '30E-456.78', 'type' => 'CAR'],
             ['apt' => 12, 'plate' => '29-K1 890.12', 'type' => 'MOTORBIKE'],
             ['apt' => 13, 'plate' => '43A-678.90', 'type' => 'CAR'],
             ['apt' => 14, 'plate' => '29-D1 234.56', 'type' => 'MOTORBIKE'],
             ['apt' => 15, 'plate' => '29-L5 678.90', 'type' => 'MOTORBIKE'],
             ['apt' => 16, 'plate' => '30G-789.01', 'type' => 'CAR'],
-            ['apt' => 17, 'plate' => '29-MĐ3 777.99', 'type' => 'MOTORBIKE'],
+            ['apt' => 17, 'plate' => '29-M3 777.99', 'type' => 'MOTORBIKE'],
             ['apt' => 18, 'plate' => '29-S1 112.23', 'type' => 'MOTORBIKE'],
             ['apt' => 19, 'plate' => '29-T1 334.45', 'type' => 'MOTORBIKE'],
             ['apt' => 20, 'plate' => '51H-123.45', 'type' => 'CAR'],
@@ -415,6 +437,7 @@ class GgmbSeeder extends Seeder
             ['apt' => 43, 'plate' => '30H-444.55', 'type' => 'CAR'],
         ];
 
+        $vehicleCounts = [];
         $vehicles = [];
         foreach ($vehiclesList as $vId => $v) {
             $vehicles[] = [
@@ -423,196 +446,219 @@ class GgmbSeeder extends Seeder
                 'LicensePlate' => $v['plate'],
                 'VehicleType' => $v['type'],
                 'IsDeleted' => false,
-                'CreatedAt' => now(),
+                'CreatedAt' => $now->copy()->subMonths(6),
             ];
+            $vehicleCounts[$v['apt']][$v['type']] = ($vehicleCounts[$v['apt']][$v['type']] ?? 0) + 1;
         }
         Vehicle::insert($vehicles);
 
         // ==========================================
         // 7. LOẠI PHÍ (FeeType) & ĐƠN GIÁ (FeeRate)
         // ==========================================
-        FeeType::truncate();
-        $feeTypes = [
+        FeeType::insert([
             ['FeeTypeId' => 1, 'Code' => 'ELECTRIC', 'Name' => 'Điện', 'Description' => 'Điện năng tiêu thụ sinh hoạt theo chỉ số công tơ', 'IsActive' => true],
             ['FeeTypeId' => 2, 'Code' => 'WATER', 'Name' => 'Nước', 'Description' => 'Nước sạch sinh hoạt theo chỉ số đồng hồ', 'IsActive' => true],
             ['FeeTypeId' => 3, 'Code' => 'MANAGEMENT', 'Name' => 'Phí quản lý', 'Description' => 'Phí quản lý vận hành tòa nhà và tiện ích chung', 'IsActive' => true],
             ['FeeTypeId' => 4, 'Code' => 'PARKING_MOTO', 'Name' => 'Gửi xe máy', 'Description' => 'Phí trông giữ phương tiện xe máy theo tháng', 'IsActive' => true],
             ['FeeTypeId' => 5, 'Code' => 'PARKING_CAR', 'Name' => 'Gửi ô tô', 'Description' => 'Phí trông giữ ô tô theo vị trí đỗ cố định hàng tháng', 'IsActive' => true],
             ['FeeTypeId' => 6, 'Code' => 'INTERNET', 'Name' => 'Internet', 'Description' => 'Dịch vụ mạng cáp quang băng thông rộng tòa nhà', 'IsActive' => true],
-        ];
-        FeeType::insert($feeTypes);
+        ]);
 
-        FeeRate::truncate();
-        $feeRates = [
-            ['FeeRateId' => 1, 'FeeTypeId' => 1, 'UnitPrice' => 3500.00, 'EffectiveFrom' => '2025-01-01', 'EffectiveTo' => null, 'CreatedAt' => now()],
-            ['FeeRateId' => 2, 'FeeTypeId' => 2, 'UnitPrice' => 18000.00, 'EffectiveFrom' => '2025-01-01', 'EffectiveTo' => null, 'CreatedAt' => now()],
-            ['FeeRateId' => 3, 'FeeTypeId' => 3, 'UnitPrice' => 12000.00, 'EffectiveFrom' => '2025-01-01', 'EffectiveTo' => null, 'CreatedAt' => now()],
-            ['FeeRateId' => 4, 'FeeTypeId' => 4, 'UnitPrice' => 100000.00, 'EffectiveFrom' => '2025-01-01', 'EffectiveTo' => null, 'CreatedAt' => now()],
-            ['FeeRateId' => 5, 'FeeTypeId' => 5, 'UnitPrice' => 1200000.00, 'EffectiveFrom' => '2025-01-01', 'EffectiveTo' => null, 'CreatedAt' => now()],
-            ['FeeRateId' => 6, 'FeeTypeId' => 6, 'UnitPrice' => 220000.00, 'EffectiveFrom' => '2025-01-01', 'EffectiveTo' => null, 'CreatedAt' => now()],
+        $effectiveFrom = $now->copy()->subYear()->startOfYear()->toDateString();
+        $unitPrices = [
+            1 => 3500.00,
+            2 => 18000.00,
+            3 => 12000.00,
+            4 => 100000.00,
+            5 => 1200000.00,
+            6 => 220000.00,
         ];
+        $feeRates = [];
+        foreach ($unitPrices as $feeTypeId => $price) {
+            $feeRates[] = [
+                'FeeRateId' => $feeTypeId,
+                'FeeTypeId' => $feeTypeId,
+                'UnitPrice' => $price,
+                'EffectiveFrom' => $effectiveFrom,
+                'EffectiveTo' => null,
+                'CreatedAt' => $now->copy()->subYear(),
+            ];
+        }
         FeeRate::insert($feeRates);
 
         // ==========================================
-        // 8. SỔ CHỈ SỐ ĐIỆN NƯỚC (MeterReading) - 3 Kỳ Liên Kế
+        // 8. CHỈ SỐ ĐIỆN NƯỚC (MeterReading) - 3 Kỳ Liên Tiếp (MM/YYYY tương đối với now())
         // ==========================================
-        MeterReading::truncate();
+        $periodDates = [
+            $now->copy()->subMonthsNoOverflow(2)->startOfMonth(),
+            $now->copy()->subMonthNoOverflow()->startOfMonth(),
+            $now->copy()->startOfMonth(),
+        ];
+        $periodStrings = array_map(fn ($d): string => $d->format('m/Y'), $periodDates);
+
+        $occupiedAptIds = array_merge(range(1, 29), range(41, 50));
+        $techUserIds = [5, 6, 7, 9, 92];
         $readings = [];
+        $readingMap = [];
         $readingId = 1;
 
-        // Căn 1 (0101): Số điện kỳ 02/2026 bắt buộc Previous = 103, Current = 142, Consumption = 39 (theo Test)
-        $elecPrev = [103, 115, 140, 210, 185, 320, 160, 240, 195, 280, 130, 225, 310, 175, 260, 145, 230, 305, 190, 275, 150, 235, 315, 180, 265, 155, 245, 325, 200, 285];
-        $elecCurr = [142, 168, 198, 295, 248, 415, 225, 335, 272, 388, 188, 312, 422, 245, 355, 208, 318, 412, 265, 378, 215, 322, 428, 252, 362, 222, 338, 438, 282, 395];
+        foreach ($occupiedAptIds as $idx => $aId) {
+            $elecBase = 100 + ($idx * 15);
+            $waterBase = 35 + ($idx * 3);
 
-        $waterPrev = [41, 55, 68, 92, 78, 120, 62, 85, 74, 110, 50, 88, 115, 70, 98, 56, 82, 112, 76, 105, 58, 86, 118, 72, 102, 60, 90, 122, 80, 108];
-        $waterCurr = [48, 66, 81, 110, 94, 142, 75, 102, 89, 131, 62, 104, 136, 85, 118, 68, 99, 133, 91, 126, 71, 103, 140, 87, 121, 73, 107, 145, 96, 129];
+            foreach ($periodDates as $pIdx => $pDate) {
+                $pStr = $pDate->format('m/Y');
+                $techId = $techUserIds[($idx + $pIdx) % count($techUserIds)];
+                $recordedDay = $pDate->copy()->addDays(min(25, 20 + ($idx % 6)));
 
-        // Kỳ 01/2026
-        for ($i = 0; $i < 30; $i++) {
-            $apt = $i + 1;
-            $techId = ($i % 3 === 0) ? 5 : (($i % 3 === 1) ? 6 : 7);
-            $day = sprintf('%02d', ($i % 25) + 1);
+                $eCons = 38 + (($idx * 7 + $pIdx * 11) % 65);
+                $ePrev = $elecBase;
+                $eCurr = $ePrev + $eCons;
+                $elecBase = $eCurr;
 
-            $readings[] = [
-                'MeterReadingId' => $readingId++,
-                'ApartmentId' => $apt,
-                'FeeTypeId' => 1,
-                'RecordedByUserId' => $techId,
-                'BillingPeriod' => '01/2026',
-                'PreviousReading' => max(0, $elecPrev[$i] - 45),
-                'CurrentReading' => $elecPrev[$i],
-                'Consumption' => 45,
-                'RecordedAt' => "2026-01-$day 08:30:00",
-            ];
-            $readings[] = [
-                'MeterReadingId' => $readingId++,
-                'ApartmentId' => $apt,
-                'FeeTypeId' => 2,
-                'RecordedByUserId' => $techId,
-                'BillingPeriod' => '01/2026',
-                'PreviousReading' => max(0, $waterPrev[$i] - 8),
-                'CurrentReading' => $waterPrev[$i],
-                'Consumption' => 8,
-                'RecordedAt' => "2026-01-$day 08:35:00",
-            ];
-        }
+                $wCons = 7 + (($idx * 3 + $pIdx * 2) % 14);
+                $wPrev = $waterBase;
+                $wCurr = $wPrev + $wCons;
+                $waterBase = $wCurr;
 
-        // Kỳ 02/2026
-        for ($i = 0; $i < 30; $i++) {
-            $apt = $i + 1;
-            $techId = ($i % 2 === 0) ? 5 : 7;
-            $day = sprintf('%02d', ($i % 26) + 1);
-            $eCons = $elecCurr[$i] - $elecPrev[$i];
-            $wCons = $waterCurr[$i] - $waterPrev[$i];
+                $readings[] = [
+                    'MeterReadingId' => $readingId++,
+                    'ApartmentId' => $aId,
+                    'FeeTypeId' => 1,
+                    'RecordedByUserId' => $techId,
+                    'BillingPeriod' => $pStr,
+                    'PreviousReading' => $ePrev,
+                    'CurrentReading' => $eCurr,
+                    'Consumption' => $eCons,
+                    'RecordedAt' => $recordedDay->copy()->setTime(8, 30),
+                ];
+                $readingMap[$aId][$pStr][1] = (float) $eCons;
 
-            $readings[] = [
-                'MeterReadingId' => $readingId++,
-                'ApartmentId' => $apt,
-                'FeeTypeId' => 1,
-                'RecordedByUserId' => $techId,
-                'BillingPeriod' => '02/2026',
-                'PreviousReading' => $elecPrev[$i],
-                'CurrentReading' => $elecCurr[$i],
-                'Consumption' => $eCons,
-                'RecordedAt' => "2026-02-$day 09:00:00",
-            ];
-            $readings[] = [
-                'MeterReadingId' => $readingId++,
-                'ApartmentId' => $apt,
-                'FeeTypeId' => 2,
-                'RecordedByUserId' => $techId,
-                'BillingPeriod' => '02/2026',
-                'PreviousReading' => $waterPrev[$i],
-                'CurrentReading' => $waterCurr[$i],
-                'Consumption' => $wCons,
-                'RecordedAt' => "2026-02-$day 09:10:00",
-            ];
+                $readings[] = [
+                    'MeterReadingId' => $readingId++,
+                    'ApartmentId' => $aId,
+                    'FeeTypeId' => 2,
+                    'RecordedByUserId' => $techId,
+                    'BillingPeriod' => $pStr,
+                    'PreviousReading' => $wPrev,
+                    'CurrentReading' => $wCurr,
+                    'Consumption' => $wCons,
+                    'RecordedAt' => $recordedDay->copy()->setTime(8, 35),
+                ];
+                $readingMap[$aId][$pStr][2] = (float) $wCons;
+            }
         }
         MeterReading::insert($readings);
 
         // ==========================================
-        // 9. HÓA ĐƠN & CHI TIẾT (Invoice & InvoiceItem)
+        // 9. HÓA ĐƠN & CHI TIẾT (Invoice & InvoiceItem) - Khớp 100% quy tắc server
         // ==========================================
-        Invoice::truncate();
         $invoices = [];
-        $amounts1 = [842500, 860000, 877500, 895000, 912500, 930000, 947500, 825000, 842500, 860000, 877500, 895000, 912500, 930000, 947500, 825000, 842500, 860000, 877500, 895000];
-        $status1 = ['UNPAID', 'UNPAID', 'OVERDUE', 'PAID', 'UNPAID', 'OVERDUE', 'UNPAID', 'PAID', 'OVERDUE', 'CANCELLED', 'UNPAID', 'PAID', 'UNPAID', 'UNPAID', 'OVERDUE', 'PAID', 'UNPAID', 'OVERDUE', 'UNPAID', 'CANCELLED'];
-        $payType1 = [null, null, null, 'OFFLINE', null, null, null, 'ONLINE_MOCK', null, null, null, 'OFFLINE', null, null, null, 'ONLINE_MOCK', null, null, null, null];
-        $paidAt1 = [null, null, null, '2026-02-04 10:30:00', null, null, null, '2026-02-08 10:30:00', null, null, null, '2026-02-12 10:30:00', null, null, null, '2026-02-16 10:30:00', null, null, null, null];
+        $invoiceItems = [];
+        $invoiceId = 1;
+        $itemId = 1;
 
-        // Kỳ 01/2026 (Hóa đơn 1..20)
-        for ($i = 0; $i < 20; $i++) {
-            $invoices[] = [
-                'InvoiceId' => $i + 1,
-                'ApartmentId' => $i + 1,
-                'BillingPeriod' => '01/2026',
-                'TotalAmount' => $amounts1[$i],
-                'DueDate' => '2026-02-10',
-                'Status' => $status1[$i],
-                'PaymentType' => $payType1[$i],
-                'PaidAt' => $paidAt1[$i],
-                'CreatedByUserId' => 1,
-                'CreatedAt' => '2026-01-02 08:00:00',
-                'UpdatedAt' => null,
-            ];
-        }
+        // Sinh hóa đơn cho 20 căn hộ (1..20) ở kỳ trước ($periodDates[1]) và kỳ hiện tại ($periodDates[2])
+        $prevStatuses = [
+            'PAID', 'PAID', 'OVERDUE', 'PAID', 'UNPAID',
+            'OVERDUE', 'PAID', 'RECONCILING', 'OVERDUE', 'CANCELLED',
+            'PAID', 'PAID', 'UNPAID', 'RECONCILING', 'OVERDUE',
+            'PAID', 'PAID', 'OVERDUE', 'UNPAID', 'CANCELLED',
+        ];
+        $currStatuses = [
+            'UNPAID', 'PAID', 'UNPAID', 'RECONCILING', 'UNPAID',
+            'PAID', 'UNPAID', 'UNPAID', 'RECONCILING', 'CANCELLED',
+            'PAID', 'UNPAID', 'UNPAID', 'PAID', 'UNPAID',
+            'PAID', 'UNPAID', 'RECONCILING', 'UNPAID', 'CANCELLED',
+        ];
 
-        // Kỳ 02/2026 (Hóa đơn 21..40)
-        $status2 = ['UNPAID', 'UNPAID', 'UNPAID', 'PAID', 'UNPAID', 'UNPAID', 'UNPAID', 'PAID', 'UNPAID', 'CANCELLED', 'UNPAID', 'PAID', 'UNPAID', 'UNPAID', 'UNPAID', 'PAID', 'UNPAID', 'UNPAID', 'UNPAID', 'CANCELLED'];
-        $payType2 = [null, null, null, 'OFFLINE', null, null, null, 'ONLINE_MOCK', null, null, null, 'OFFLINE', null, null, null, 'ONLINE_MOCK', null, null, null, null];
-        $paidAt2 = [null, null, null, '2026-03-04 10:30:00', null, null, null, '2026-03-08 10:30:00', null, null, null, '2026-03-12 10:30:00', null, null, null, '2026-03-16 10:30:00', null, null, null, null];
+        $invoiceConfigs = [
+            ['date' => $periodDates[1], 'statuses' => $prevStatuses],
+            ['date' => $periodDates[2], 'statuses' => $currStatuses],
+        ];
 
-        for ($i = 0; $i < 20; $i++) {
-            $invoices[] = [
-                'InvoiceId' => 20 + $i + 1,
-                'ApartmentId' => $i + 1,
-                'BillingPeriod' => '02/2026',
-                'TotalAmount' => $amounts1[$i],
-                'DueDate' => '2026-03-10',
-                'Status' => $status2[$i],
-                'PaymentType' => $payType2[$i],
-                'PaidAt' => $paidAt2[$i],
-                'CreatedByUserId' => 1,
-                'CreatedAt' => '2026-02-02 08:00:00',
-                'UpdatedAt' => null,
-            ];
+        foreach ($invoiceConfigs as $cfg) {
+            $pDate = $cfg['date'];
+            $pStr = $pDate->format('m/Y');
+            $createdAt = $pDate->copy()->endOfMonth()->setTime(9, 0);
+            if ($createdAt->greaterThan($now)) {
+                $createdAt = $pDate->copy()->addDays(2)->setTime(9, 0);
+            }
+
+            for ($i = 0; $i < 20; $i++) {
+                $aId = $i + 1;
+                $status = $cfg['statuses'][$i];
+                $aptArea = (float) $apartmentById[$aId]['Area'];
+                $motoCount = (float) ($vehicleCounts[$aId]['MOTORBIKE'] ?? 0);
+                $carCount = (float) ($vehicleCounts[$aId]['CAR'] ?? 0);
+
+                $lineSpecs = [
+                    ['feeTypeId' => 1, 'qty' => $readingMap[$aId][$pStr][1]],
+                    ['feeTypeId' => 2, 'qty' => $readingMap[$aId][$pStr][2]],
+                    ['feeTypeId' => 3, 'qty' => $aptArea],
+                ];
+                if ($motoCount > 0) {
+                    $lineSpecs[] = ['feeTypeId' => 4, 'qty' => $motoCount];
+                }
+                if ($carCount > 0) {
+                    $lineSpecs[] = ['feeTypeId' => 5, 'qty' => $carCount];
+                }
+                $lineSpecs[] = ['feeTypeId' => 6, 'qty' => 1.0];
+
+                $totalAmount = 0.0;
+                foreach ($lineSpecs as $spec) {
+                    $ftId = $spec['feeTypeId'];
+                    $qty = $spec['qty'];
+                    $price = $unitPrices[$ftId];
+                    $amount = round($qty * $price, 2);
+                    $totalAmount += $amount;
+
+                    $invoiceItems[] = [
+                        'InvoiceItemId' => $itemId++,
+                        'InvoiceId' => $invoiceId,
+                        'FeeTypeId' => $ftId,
+                        'FeeRateId' => $ftId,
+                        'Quantity' => $qty,
+                        'UnitPrice' => $price,
+                        'Amount' => $amount,
+                    ];
+                }
+
+                $dueDate = $status === 'OVERDUE'
+                    ? $now->copy()->subDays(5 + ($i % 10))->toDateString()
+                    : $now->copy()->addDays(10 + ($i % 5))->toDateString();
+
+                $paymentType = null;
+                $paidAt = null;
+                if ($status === 'PAID') {
+                    $paymentType = ($i % 2 === 0) ? 'CASH' : 'TRANSFER';
+                    $paidAt = $createdAt->copy()->addDays(2);
+                } elseif ($status === 'RECONCILING') {
+                    $paymentType = 'TRANSFER';
+                }
+
+                $invoices[] = [
+                    'InvoiceId' => $invoiceId,
+                    'ApartmentId' => $aId,
+                    'BillingPeriod' => $pStr,
+                    'TotalAmount' => round($totalAmount, 2),
+                    'DueDate' => $dueDate,
+                    'Status' => $status,
+                    'PaymentType' => $paymentType,
+                    'PaidAt' => $paidAt,
+                    'CreatedByUserId' => 1,
+                    'CreatedAt' => $createdAt,
+                    'UpdatedAt' => $paidAt,
+                ];
+                $invoiceId++;
+            }
         }
         Invoice::insert($invoices);
-
-        InvoiceItem::truncate();
-        $invoiceItems = [];
-        $itemId = 1;
-        $elecQty = [35, 40, 45, 50, 55, 60, 65, 30, 35, 40, 45, 50, 55, 60, 65, 30, 35, 40, 45, 50];
-
-        for ($inv = 1; $inv <= 40; $inv++) {
-            $q = $elecQty[($inv - 1) % 20];
-            $invoiceItems[] = [
-                'InvoiceItemId' => $itemId++,
-                'InvoiceId' => $inv,
-                'FeeTypeId' => 1,
-                'FeeRateId' => 1,
-                'Quantity' => $q,
-                'UnitPrice' => 3500.00,
-                'Amount' => $q * 3500.00,
-            ];
-            $invoiceItems[] = [
-                'InvoiceItemId' => $itemId++,
-                'InvoiceId' => $inv,
-                'FeeTypeId' => 3,
-                'FeeRateId' => 3,
-                'Quantity' => 60.00,
-                'UnitPrice' => 12000.00,
-                'Amount' => 720000.00,
-            ];
-        }
         InvoiceItem::insert($invoiceItems);
 
         // ==========================================
-        // 10. PHIẾU YÊU CẦU HỖ TRỢ (Ticket) - 100 Phiếu Thực Tế
+        // 10. PHIẾU YÊU CẦU HỖ TRỢ (Ticket, Assignment, Response, Attachment)
         // ==========================================
-        Ticket::truncate();
-        $tickets = [];
-
         $subjectMap = [
             'ACCOUNT' => [
                 'Không xem được thông báo phí trên ứng dụng',
@@ -630,14 +676,13 @@ class GgmbSeeder extends Seeder
             ],
             'TECHNICAL' => [
                 'Đèn hành lang tầng 1 không sáng',
-                'Vòi nước khu vực bếp bị rò rỉ rỉ nước liên tục',
+                'Vòi nước khu vực bếp bị rò rỉ nước liên tục',
                 'Áp lực nước sinh hoạt yếu vào khung giờ cao điểm',
                 'Cửa kính ban công bị kẹt khó đóng mở',
                 'Thang máy số 2 phát ra tiếng kêu lạ ở tầng 4',
-                'Aptomat tổng bị nhảy khi bật bình nóng lạnh',
             ],
             'BILLING' => [
-                'Đối chiếu tiền điện kỳ 02/2026',
+                'Đối chiếu tiền điện kỳ '.$periodStrings[1],
                 'Thắc mắc khoản phí dịch vụ quản lý căn hộ tháng trước',
                 'Đã chuyển khoản ngân hàng nhưng hóa đơn chưa cập nhật',
                 'Yêu cầu xuất hóa đơn VAT điện tử cho công ty',
@@ -653,49 +698,67 @@ class GgmbSeeder extends Seeder
             'OTHER' => [
                 'Đăng ký mượn sảnh sinh hoạt cộng đồng để họp nhóm',
                 'Xin cấp phép thi công sửa chữa nội thất căn hộ',
-                'Nhờ bảo vệ nhận bưu phẩm bưu kiện kích thước lớn',
+                'Nhờ bảo vệ nhận bưu phẩm kích thước lớn',
                 'Hỏi lịch phun thuốc diệt muỗi định kỳ toàn tòa nhà',
                 'Ý kiến đóng góp cải tạo khu vui chơi trẻ em ngoài trời',
             ],
         ];
 
         $categories = ['ACCOUNT', 'VEHICLE', 'TECHNICAL', 'BILLING', 'COMPLAINT', 'OTHER'];
-        $statuses = ['WAITING', 'PROCESSING', 'RESOLVED', 'CANCELLED'];
+        $ticketStatuses = ['WAITING', 'ASSIGNED', 'PROCESSING', 'RESOLVED', 'CLOSED', 'CANCELLED'];
+        $techStaff = [5, 6, 7, 9];
+        $supportStaff = [2, 3, 4, 8];
 
-        for ($i = 1; $i <= 100; $i++) {
-            $userNum = 10 + (($i - 1) % 30);
-            $aptId = (($i - 1) % 30) + 1;
-            if (in_array($i, [13, 26, 39, 52, 65, 78, 91])) {
-                $aptId = null;
-            }
+        $tickets = [];
+        $assignments = [];
+        $responses = [];
+        $attachments = [];
+        $assignId = 1;
+        $respId = 1;
+        $attId = 1;
 
-            // Ticket 1 và Ticket 3 phải giữ nguyên theo Feature Test
+        for ($i = 1; $i <= 60; $i++) {
+            $aptId = (($i - 1) % 29) + 1;
+            $userNum = 9 + $aptId; // cư dân đang ở căn $aptId (10..38)
+            $cat = $categories[($i - 1) % count($categories)];
+            $st = $ticketStatuses[($i - 1) % count($ticketStatuses)];
+
             if ($i === 1) {
                 $cat = 'ACCOUNT';
                 $st = 'WAITING';
                 $subject = 'Không xem được thông báo phí';
                 $desc = 'Tôi đăng nhập cổng cư dân nhưng không thấy bảng thông báo phí tháng này hiển thị, nhờ BQL kiểm tra giúp.';
+            } elseif ($i === 2) {
+                $cat = 'BILLING';
+                $st = 'ASSIGNED';
+                $subject = 'Đối chiếu tiền điện kỳ '.$periodStrings[1];
+                $desc = 'Nhờ ban quản lý gửi bảng chi tiết đo chỉ số công tơ điện kỳ '.$periodStrings[1].' để đối chiếu lại.';
             } elseif ($i === 3) {
                 $cat = 'TECHNICAL';
                 $st = 'PROCESSING';
                 $subject = 'Đèn hành lang tầng 1 không sáng';
-                $desc = 'Bóng đèn chiếu sáng hành lang trước cửa căn hộ 0103 bị chập chờn rồi tắt ngóm, hành lang rất tối.';
-            } elseif ($i === 2) {
-                $cat = 'BILLING';
-                $st = 'PROCESSING';
-                $subject = 'Đối chiếu tiền điện kỳ 02/2026';
-                $desc = 'Nhờ ban quản lý gửi bảng chi tiết đo chỉ số công tơ điện kỳ 02/2026 để đối chiếu lại.';
+                $desc = 'Bóng đèn chiếu sáng hành lang trước cửa căn hộ 0103 bị chập chờn rồi tắt, hành lang rất tối.';
             } else {
-                $cat = $categories[($i - 1) % 6];
-                $st = $statuses[($i - 1) % count($statuses)];
                 $list = $subjectMap[$cat];
                 $subject = $list[($i - 1) % count($list)]." (#$i)";
-                $desc = "Cư dân gửi yêu cầu phản ánh #$i liên quan đến $cat. Đề nghị bộ phận chuyên trách kiểm tra hiện trường và phản hồi sớm.";
+                $desc = "Cư dân gửi yêu cầu phản ánh #$i liên quan đến $cat. Đề nghị bộ phận chuyên trách kiểm tra và phản hồi.";
             }
 
-            $day = sprintf('%02d', (($i - 1) % 27) + 1);
-            $createdAt = "2026-02-$day 08:30:00";
-            $resolvedAt = ($st === 'RESOLVED') ? "2026-02-$day 16:30:00" : null;
+            if (in_array($cat, ['ACCOUNT', 'OTHER'], true) && $i % 12 === 0) {
+                $aptId = null;
+            }
+
+            $createdAt = $now->copy()->subDays(15 - ($i % 12))->setTime(8, 30);
+            $resolvedAt = null;
+            if ($st === 'RESOLVED') {
+                $resolvedAt = $now->copy()->subHours(6 + ($i % 18));
+                if ($createdAt->greaterThanOrEqualTo($resolvedAt)) {
+                    $createdAt = $resolvedAt->copy()->subHours(4);
+                }
+            } elseif ($st === 'CLOSED') {
+                $resolvedAt = $now->copy()->subDays(4 + ($i % 5))->setTime(16, 0);
+                $createdAt = $resolvedAt->copy()->subDays(2)->setTime(9, 0);
+            }
 
             $tickets[] = [
                 'TicketId' => $i,
@@ -706,136 +769,103 @@ class GgmbSeeder extends Seeder
                 'Status' => $st,
                 'Category' => $cat,
                 'CreatedAt' => $createdAt,
-                'UpdatedAt' => null,
+                'UpdatedAt' => $resolvedAt ?? $createdAt,
                 'ResolvedAt' => $resolvedAt,
                 'IsDeleted' => false,
                 'DeletedAt' => null,
             ];
+
+            if (in_array($st, ['ASSIGNED', 'PROCESSING', 'RESOLVED', 'CLOSED'], true)) {
+                $assigneeId = ($i === 3)
+                    ? 7
+                    : ($cat === 'TECHNICAL'
+                        ? $techStaff[$i % count($techStaff)]
+                        : $supportStaff[$i % count($supportStaff)]);
+
+                $assignedAt = $createdAt->copy()->addMinutes(45);
+                $assignments[] = [
+                    'TicketAssignmentId' => $assignId++,
+                    'TicketId' => $i,
+                    'AssignedToUserId' => $assigneeId,
+                    'AssignedAt' => $assignedAt,
+                ];
+
+                if (in_array($st, ['PROCESSING', 'RESOLVED', 'CLOSED'], true)) {
+                    $responses[] = [
+                        'TicketResponseId' => $respId++,
+                        'TicketId' => $i,
+                        'RespondedByUserId' => $assigneeId,
+                        'Content' => ($i === 3)
+                            ? 'Kỹ thuật viên đã kiểm tra hiện trường, xác nhận hỏng tăng phô đèn LED. Đang tiến hành thay bóng mới.'
+                            : "Nhân sự phụ trách đã tiếp nhận yêu cầu #$i và cập nhật tiến độ xử lý.",
+                        'CreatedAt' => $assignedAt->copy()->addMinutes(30),
+                    ];
+                }
+
+                if (in_array($st, ['RESOLVED', 'CLOSED'], true)) {
+                    $responses[] = [
+                        'TicketResponseId' => $respId++,
+                        'TicketId' => $i,
+                        'RespondedByUserId' => $st === 'CLOSED' ? 1 : $assigneeId,
+                        'Content' => $st === 'CLOSED'
+                            ? 'Ban quản lý đã nghiệm thu kết quả xử lý và đóng yêu cầu.'
+                            : 'Đã hoàn tất xử lý yêu cầu tại hiện trường, mời cư dân kiểm tra lại.',
+                        'CreatedAt' => $resolvedAt,
+                    ];
+                }
+            }
+
+            if ($i % 10 === 0) {
+                $attachments[] = [
+                    'TicketAttachmentId' => $attId++,
+                    'TicketId' => $i,
+                    'FileName' => "minh-chung-$i.jpg",
+                    'FilePath' => "/demo/tickets/$i/minh-chung-$i.jpg",
+                    'ContentType' => 'image/jpeg',
+                    'FileSize' => 125000 + ($i * 512),
+                    'UploadedByUserId' => $userNum,
+                    'UploadedAt' => $createdAt->copy()->addMinutes(5),
+                    'IsDeleted' => false,
+                    'DeletedAt' => null,
+                ];
+            }
         }
         Ticket::insert($tickets);
-
-        // ==========================================
-        // 11. PHÂN CÔNG XỬ LÝ (TicketAssignment)
-        // ==========================================
-        TicketAssignment::truncate();
-        $assignments = [];
-        $assignId = 1;
-
-        for ($i = 1; $i <= 100; $i++) {
-            $mod = ($i - 1) % 6;
-            // Ticket 3 gán cho tech03 (UserId 7) theo Test
-            if ($i === 3) {
-                $assignments[] = [
-                    'TicketAssignmentId' => $assignId++,
-                    'TicketId' => 3,
-                    'AssignedToUserId' => 7, // tech03
-                    'AssignedAt' => '2026-02-03 09:15:00',
-                ];
-
-                continue;
-            }
-
-            // Các ticket khác có trạng thái ASSIGNED, PROCESSING, RESOLVED, CLOSED
-            if ($mod >= 1 && $mod <= 4) {
-                // Phân bổ nhân sự kỹ thuật (5, 6, 7) và hỗ trợ (2, 3, 4)
-                $assignee = match ($mod) {
-                    1 => 6, // tech02
-                    2 => 7, // tech03
-                    3 => 2, // support01
-                    4 => 3, // support02
-                    default => 5,
-                };
-                $day = sprintf('%02d', (($i - 1) % 27) + 1);
-                $assignments[] = [
-                    'TicketAssignmentId' => $assignId++,
-                    'TicketId' => $i,
-                    'AssignedToUserId' => $assignee,
-                    'AssignedAt' => "2026-02-$day 09:30:00",
-                ];
-            }
-        }
         TicketAssignment::insert($assignments);
-
-        // ==========================================
-        // 12. PHẢN HỒI YÊU CẦU (TicketResponse)
-        // ==========================================
-        TicketResponse::truncate();
-        $responses = [];
-        $respId = 1;
-
-        for ($i = 1; $i <= 100; $i++) {
-            if ($i % 2 === 0 || $i === 3) {
-                $respUser = ($i % 3 === 0) ? 5 : (($i % 3 === 1) ? 2 : 7);
-                $day = sprintf('%02d', (($i - 1) % 27) + 1);
-
-                $responses[] = [
-                    'TicketResponseId' => $respId++,
-                    'TicketId' => $i,
-                    'RespondedByUserId' => $respUser,
-                    'Content' => ($i === 3)
-                        ? 'Kỹ thuật viên đã kiểm tra hiện trường, xác nhận hỏng tăng phô đèn led. Đang tiến hành thay bóng mới.'
-                        : "Ban quản lý đã tiếp nhận thông tin yêu cầu #$i và đang phối hợp xử lý theo quy trình.",
-                    'CreatedAt' => "2026-02-$day 10:15:00",
-                ];
-            }
-        }
         TicketResponse::insert($responses);
-
-        // ==========================================
-        // 13. FILE ĐÍNH KÈM (TicketAttachment)
-        // ==========================================
-        TicketAttachment::truncate();
-        $attachments = [];
-        for ($k = 1; $k <= 10; $k++) {
-            $tId = $k * 10;
-            $uId = 10 + (($k - 1) % 15);
-            $attachments[] = [
-                'TicketAttachmentId' => $k,
-                'TicketId' => $tId,
-                'FileName' => "minh-chung-$tId.jpg",
-                'FilePath' => "/demo/tickets/$tId/minh-chung-$tId.jpg",
-                'ContentType' => 'image/jpeg',
-                'FileSize' => 125000 + ($k * 1024),
-                'UploadedByUserId' => $uId,
-                'UploadedAt' => now(),
-                'IsDeleted' => false,
-                'DeletedAt' => null,
-            ];
-        }
         TicketAttachment::insert($attachments);
 
         // ==========================================
-        // 14. BẢNG TIN & THÔNG BÁO (Notification & Targets)
+        // 11. THÔNG BÁO (Notification, Target, Recipient) - Đúng 100% phạm vi thực tế
         // ==========================================
-        Notification::truncate();
         $notifications = [
             [
                 'NotificationId' => 1,
                 'CreatedByUserId' => 1,
-                'Title' => 'Thông báo lịch bảo trì thang máy',
-                'Content' => 'Ban quản lý xin thông báo lịch bảo trì kỹ thuật định kỳ hệ thống thang máy Tòa A vào Chủ nhật, từ 08:00 đến 11:30. Quý cư dân vui lòng sử dụng thang máy phụ hoặc thang bộ trong thời gian trên.',
+                'Title' => 'Thông báo lịch bảo trì thang máy Tòa A',
+                'Content' => 'Ban quản lý xin thông báo lịch bảo trì kỹ thuật định kỳ hệ thống thang máy Tòa A vào Chủ nhật, từ 08:00 đến 11:30.',
                 'TargetType' => 'BUILDING',
-                'CreatedAt' => '2026-02-01 08:00:00',
+                'CreatedAt' => $now->copy()->subDays(12),
                 'IsDeleted' => false,
                 'DeletedAt' => null,
             ],
             [
                 'NotificationId' => 2,
                 'CreatedByUserId' => 1,
-                'Title' => 'Nhắc thanh toán phí tháng 02/2026',
-                'Content' => 'Kính gửi Quý cư dân, thông báo phí dịch vụ, tiền điện nước sinh hoạt kỳ tháng 02/2026 đã được phát hành. Kính đề nghị Quý cư dân hoàn tất thanh toán trước ngày 10/03/2026 để tránh gián đoạn dịch vụ.',
+                'Title' => 'Nhắc thanh toán phí kỳ '.$periodStrings[2],
+                'Content' => 'Kính gửi Quý cư dân, thông báo phí dịch vụ và điện nước kỳ '.$periodStrings[2].' đã được phát hành trên cổng cư dân.',
                 'TargetType' => 'ALL',
-                'CreatedAt' => '2026-03-01 08:00:00',
+                'CreatedAt' => $now->copy()->subDays(5),
                 'IsDeleted' => false,
                 'DeletedAt' => null,
             ],
             [
                 'NotificationId' => 3,
                 'CreatedByUserId' => 2,
-                'Title' => 'Cập nhật xử lý yêu cầu kỹ thuật tầng 2',
-                'Content' => 'Đội kỹ thuật tòa nhà đang thực hiện kiểm tra áp lực nước và bảo dưỡng hộp gen kỹ thuật tại Tầng 2.',
+                'Title' => 'Cập nhật xử lý kỹ thuật tầng 2 Tòa A',
+                'Content' => 'Đội kỹ thuật đang kiểm tra áp lực nước và bảo dưỡng hộp gen kỹ thuật tại Tầng 2 Tòa A.',
                 'TargetType' => 'FLOOR',
-                'CreatedAt' => '2026-02-15 14:00:00',
+                'CreatedAt' => $now->copy()->subDays(3),
                 'IsDeleted' => false,
                 'DeletedAt' => null,
             ],
@@ -843,104 +873,102 @@ class GgmbSeeder extends Seeder
                 'NotificationId' => 4,
                 'CreatedByUserId' => 1,
                 'Title' => 'Thông báo riêng căn hộ 0101',
-                'Content' => 'Vui lòng liên hệ ban quản lý để xác nhận thông tin cư trú.',
+                'Content' => 'Vui lòng kiểm tra thông tin thẻ gửi xe định kỳ của căn hộ 0101 tại sảnh lễ tân.',
                 'TargetType' => 'APARTMENT',
-                'CreatedAt' => '2026-02-20 09:00:00',
+                'CreatedAt' => $now->copy()->subDays(2),
                 'IsDeleted' => false,
                 'DeletedAt' => null,
             ],
             [
                 'NotificationId' => 5,
                 'CreatedByUserId' => 1,
-                'Title' => 'Kế hoạch diễn tập phương án Phòng cháy chữa cháy & Cứu hộ cứu nạn 2026',
-                'Content' => 'Nhằm nâng cao kỹ năng thoát hiểm và an toàn PCCC cho toàn thể cư dân, Ban quản lý phối hợp cùng Công an PCCC quận tổ chức buổi diễn tập thực tế vào sáng thứ 7 tuần này. Kính mời toàn thể cư dân tham gia đông đủ.',
+                'Title' => 'Kế hoạch diễn tập Phòng cháy chữa cháy toàn khu',
+                'Content' => 'Ban quản lý phối hợp cùng Công an PCCC tổ chức buổi diễn tập thực tế vào sáng thứ 7 tuần này.',
                 'TargetType' => 'ALL',
-                'CreatedAt' => '2026-02-25 10:00:00',
-                'IsDeleted' => false,
-                'DeletedAt' => null,
-            ],
-            [
-                'NotificationId' => 6,
-                'CreatedByUserId' => 1,
-                'Title' => 'Kế hoạch súc xả bể nước sinh hoạt ngầm toàn khu',
-                'Content' => 'Thông báo kế hoạch thau rửa bể nước ngầm định kỳ nhằm đảm bảo chất lượng nước sinh hoạt tốt nhất. Thời gian thực hiện: Từ 22h00 đêm thứ 6 đến 05h00 sáng thứ 7. Nước sinh hoạt sẽ tạm ngắt trong thời gian này.',
-                'TargetType' => 'BUILDING',
-                'CreatedAt' => '2026-02-28 15:00:00',
+                'CreatedAt' => $now->copy()->subDay(),
                 'IsDeleted' => false,
                 'DeletedAt' => null,
             ],
         ];
         Notification::insert($notifications);
 
-        NotificationTarget::truncate();
-        $notifTargets = [
+        // ALL không gắn BuildingId/FloorId/ApartmentId sai phạm vi
+        NotificationTarget::insert([
             ['NotificationTargetId' => 1, 'NotificationId' => 1, 'BuildingId' => 1, 'FloorId' => null, 'ApartmentId' => null, 'IsDeleted' => false, 'DeletedAt' => null],
-            ['NotificationTargetId' => 2, 'NotificationId' => 2, 'BuildingId' => 1, 'FloorId' => null, 'ApartmentId' => null, 'IsDeleted' => false, 'DeletedAt' => null],
-            ['NotificationTargetId' => 3, 'NotificationId' => 3, 'BuildingId' => null, 'FloorId' => 2, 'ApartmentId' => null, 'IsDeleted' => false, 'DeletedAt' => null],
-            ['NotificationTargetId' => 4, 'NotificationId' => 4, 'BuildingId' => null, 'FloorId' => null, 'ApartmentId' => 1, 'IsDeleted' => false, 'DeletedAt' => null],
-            ['NotificationTargetId' => 5, 'NotificationId' => 5, 'BuildingId' => 1, 'FloorId' => null, 'ApartmentId' => null, 'IsDeleted' => false, 'DeletedAt' => null],
-            ['NotificationTargetId' => 6, 'NotificationId' => 6, 'BuildingId' => 1, 'FloorId' => null, 'ApartmentId' => null, 'IsDeleted' => false, 'DeletedAt' => null],
-        ];
-        NotificationTarget::insert($notifTargets);
+            ['NotificationTargetId' => 2, 'NotificationId' => 3, 'BuildingId' => null, 'FloorId' => 2, 'ApartmentId' => null, 'IsDeleted' => false, 'DeletedAt' => null],
+            ['NotificationTargetId' => 3, 'NotificationId' => 4, 'BuildingId' => null, 'FloorId' => null, 'ApartmentId' => 1, 'IsDeleted' => false, 'DeletedAt' => null],
+        ]);
 
-        // Người nhận thông báo
-        NotificationRecipient::truncate();
+        // Tính người nhận chuẩn theo logic NotificationService::resolveRecipientUserIds()
+        $activeResidentUsersAll = ApartmentResident::whereHas('user', function ($q): void {
+            $q->where('Role', 'RESIDENT')->where('Status', 'ACTIVE')->where('IsDeleted', false);
+        })
+            ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
+            ->pluck('UserId')
+            ->unique()
+            ->values()
+            ->all();
+
+        $activeBuilding1Users = ApartmentResident::whereHas('apartment.floor', function ($q): void {
+            $q->where('BuildingId', 1);
+        })
+            ->whereHas('user', function ($q): void {
+                $q->where('Role', 'RESIDENT')->where('Status', 'ACTIVE')->where('IsDeleted', false);
+            })
+            ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
+            ->pluck('UserId')
+            ->unique()
+            ->values()
+            ->all();
+
+        $activeFloor2Users = ApartmentResident::whereHas('apartment', function ($q): void {
+            $q->where('FloorId', 2);
+        })
+            ->whereHas('user', function ($q): void {
+                $q->where('Role', 'RESIDENT')->where('Status', 'ACTIVE')->where('IsDeleted', false);
+            })
+            ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
+            ->pluck('UserId')
+            ->unique()
+            ->values()
+            ->all();
+
+        $activeApt1Users = ApartmentResident::where('ApartmentId', 1)
+            ->whereHas('user', function ($q): void {
+                $q->where('Role', 'RESIDENT')->where('Status', 'ACTIVE')->where('IsDeleted', false);
+            })
+            ->where('Status', 'ACTIVE')
+            ->where('IsDeleted', false)
+            ->pluck('UserId')
+            ->unique()
+            ->values()
+            ->all();
+
         $recipients = [];
         $recipId = 1;
-
-        // Notification 1, 2, 5, 6 gửi cho các cư dân
-        for ($u = 10; $u <= 40; $u++) {
-            $recipients[] = [
-                'NotificationRecipientId' => $recipId++,
-                'NotificationId' => 1,
-                'UserId' => $u,
-                'IsRead' => ($u % 3 === 0),
-                'IsDeleted' => false,
-                'DeletedAt' => null,
-            ];
-            $recipients[] = [
-                'NotificationRecipientId' => $recipId++,
-                'NotificationId' => 2,
-                'UserId' => $u,
-                'IsRead' => ($u % 2 === 0),
-                'IsDeleted' => false,
-                'DeletedAt' => null,
-            ];
-            $recipients[] = [
-                'NotificationRecipientId' => $recipId++,
-                'NotificationId' => 5,
-                'UserId' => $u,
-                'IsRead' => ($u % 4 === 0),
-                'IsDeleted' => false,
-                'DeletedAt' => null,
-            ];
-        }
-
-        // Notification 3 cho tầng 2 (UserId 18..25)
-        for ($u = 18; $u <= 25; $u++) {
-            $recipients[] = [
-                'NotificationRecipientId' => $recipId++,
-                'NotificationId' => 3,
-                'UserId' => $u,
-                'IsRead' => ($u % 2 === 0),
-                'IsDeleted' => false,
-                'DeletedAt' => null,
-            ];
-        }
-
-        // Notification 4 cho riêng căn hộ 0101 (UserId 10)
-        $recipients[] = [
-            'NotificationRecipientId' => $recipId++,
-            'NotificationId' => 4,
-            'UserId' => 10,
-            'IsRead' => false,
-            'IsDeleted' => false,
-            'DeletedAt' => null,
+        $targetMap = [
+            1 => $activeBuilding1Users,
+            2 => $activeResidentUsersAll,
+            3 => $activeFloor2Users,
+            4 => $activeApt1Users,
+            5 => $activeResidentUsersAll,
         ];
 
+        foreach ($targetMap as $ntfId => $uidList) {
+            foreach ($uidList as $idx => $uid) {
+                $recipients[] = [
+                    'NotificationRecipientId' => $recipId++,
+                    'NotificationId' => $ntfId,
+                    'UserId' => (int) $uid,
+                    'IsRead' => (($idx + $ntfId) % 3 === 0),
+                    'IsDeleted' => false,
+                    'DeletedAt' => null,
+                ];
+            }
+        }
         NotificationRecipient::insert($recipients);
-
-        // Bật lại kiểm tra khóa ngoại sau khi hoàn tất
-        Schema::enableForeignKeyConstraints();
     }
 }
